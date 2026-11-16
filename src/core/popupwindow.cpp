@@ -60,6 +60,8 @@ void PopupWindow::load()
     m_view->setTitle(u"Keek"_s);
     m_view->setFlags(Qt::Window | Qt::FramelessWindowHint);
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
+    m_view->setPersistentSceneGraph(false);
+    m_view->setPersistentGraphics(false);
     m_view->setInitialProperties({{u"controller"_s, QVariant::fromValue(m_controller)}});
     connect(m_view.get(), &QWindow::visibleChanged, this, &PopupWindow::visibleChanged);
     connect(m_view.get(), &QWindow::screenChanged, this, &PopupWindow::updateAvailableSize);

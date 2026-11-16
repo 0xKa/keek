@@ -230,6 +230,7 @@ StopAfterUnit=minutes
 - **A file being opened with Enter holds the timer** until `KIO::OpenUrlJob` finishes, so stopping at once does not cut the launch short.
 - **Measured in a headless KWin session** after showing one file of each kind: Keep ready held about 60 MB of the daemon's own memory, Free memory brought it down to about 35 MB, and reopening took no measurable extra time. What stays is loaded once per process, such as Qt Multimedia and the compiled QML types.
 - **Tests shorten the timers** with `Controller::setIdleInterval`.
+- **Every close hands memory back,** whatever the setting. The popup's window does not keep its scene graph or graphics context while hidden, and 2 seconds after it hides `Controller` calls `malloc_trim`, because glibc otherwise keeps what a preview freed. After a 1080p video this leaves about 35 MB of the daemon's own memory instead of 127 MB, and reopening takes about 15 ms longer.
 
 The Audio and video section shows the two mute settings from `[Media]`. Pressing M in the popup changes the same values.
 

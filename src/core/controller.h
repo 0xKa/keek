@@ -92,6 +92,7 @@ private:
     bool m_showing = false;
     int m_openingFiles = 0;
     QTimer m_idleTimer;
+    QTimer m_releaseTimer;
     std::optional<std::chrono::milliseconds> m_idleInterval;
     std::unique_ptr<MainWindow> m_mainWindow;
     std::unique_ptr<PopupWindow> m_window;

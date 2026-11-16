@@ -20,6 +20,7 @@ using namespace Qt::StringLiterals;
 namespace
 {
 constexpr std::chrono::seconds freeMemoryDelay(10);
+constexpr std::chrono::seconds releaseDelay(2);
 constexpr std::chrono::seconds startupGrace(5);
 
 void openWithDefaultApplication(const QString &file, const QString &activationToken, QObject *context, std::function<void()> finished)
@@ -52,9 +53,15 @@ Controller::Controller(QObject *parent)
     m_idleTimer.setSingleShot(true);
     connect(&m_idleTimer, &QTimer::timeout, this, &Controller::idleTimeout);
     connect(GeneralSettings::instance(), &GeneralSettings::changed, this, &Controller::updateIdleTimer);
+    m_releaseTimer.setSingleShot(true);
+    m_releaseTimer.setInterval(releaseDelay);
+    connect(&m_releaseTimer, &QTimer::timeout, this, &releaseFreedMemory);
     connect(m_window.get(), &PopupWindow::visibleChanged, this, [this] {
-        if (!m_window->isVisible()) {
+        if (m_window->isVisible()) {
+            m_releaseTimer.stop();
+        } else {
             setShowing(false);
+            m_releaseTimer.start();
         }
         updateIdleTimer();
     });
@@ -140,6 +147,7 @@ void Controller::show(const QStringList &paths, const QString &activationToken)
     selectCurrent();
     setShowing(true);
 
+    m_releaseTimer.stop();
     m_window->show(activationToken);
     qCInfo(lcKeek).noquote() << "show" << currentFile() << "renderer" << m_renderer->id;
 }
