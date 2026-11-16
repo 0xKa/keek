@@ -5,6 +5,7 @@
 #include <KSyntaxHighlighting/Theme>
 
 #include <QCoreApplication>
+#include <QQuickItem>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -25,6 +26,21 @@ void setLineDirections(QTextDocument *document)
     }
     cursor.endEditBlock();
 }
+
+void rehighlightWithLayoutSuspended(QSyntaxHighlighter &highlighter, QTextDocument *document)
+{
+    const QSizeF pageSize = document->pageSize();
+    document->setPageSize(QSizeF(0, 0));
+    highlighter.rehighlight();
+    document->setPageSize(pageSize);
+}
+
+void drawOnlyVisibleLines(const QQuickTextDocument *document)
+{
+    if (auto *edit = qobject_cast<QQuickItem *>(document->parent())) {
+        edit->setFlag(QQuickItem::ItemObservesViewport);
+    }
+}
 }
 
 TextHighlighter::TextHighlighter(QObject *parent)
@@ -43,6 +59,9 @@ void TextHighlighter::setDocument(QQuickTextDocument *document)
         return;
     }
     m_document = document;
+    if (m_document) {
+        drawOnlyVisibleLines(m_document);
+    }
     Q_EMIT documentChanged();
     apply();
 }
@@ -95,5 +114,5 @@ void TextHighlighter::apply()
     m_highlighter.setDefinition(repository->definitionForFileName(m_file->fileName()));
     m_highlighter.setTheme(repository->defaultTheme(m_dark ? KSyntaxHighlighting::Repository::DarkTheme : KSyntaxHighlighting::Repository::LightTheme));
     m_highlighter.setDocument(document);
-    m_highlighter.rehighlight();
+    rehighlightWithLayoutSuspended(m_highlighter, document);
 }

@@ -15,6 +15,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | Read QML state on demand | C++ asks the root item for `contentReady` and `contentError` when it needs them. Do not mirror them into C++ members; a missed change signal leaves the copy stale. |
 | File work is C++ | Reading, decoding and measuring files belong in a C++ type exposed to QML, such as `TextFile` and `ImageInfo`. QML does not read files. |
 | Highlight through `TextHighlighter` | It sets the text and the highlighting together. Do not use `SyntaxHighlighter` from `org.kde.syntaxhighlighting` in QML: it queues work on the old text's blocks, and replacing the text before that work runs crashed the daemon. |
+| Text work stays linear | In a Qt Quick `TextEdit`, `QSyntaxHighlighter::rehighlight()` lays the whole document out again after every line it formats, and text set straight on the `QTextDocument` is drawn in full, not just the lines in view. `TextHighlighter` suspends the layout while it highlights and sets `ItemObservesViewport` on the `TextEdit`. Without them a 512 KiB file took 11 seconds and 230 MB. |
 
 ## C++
 

@@ -4,11 +4,13 @@
 #include "imagecompare.h"
 #include "mediasettings.h"
 #include "popupwindow.h"
+#include "textfile.h"
 #include "thumbnail.h"
 
 #include <KIO/PreviewJob>
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QQuickItem>
@@ -291,6 +293,33 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_Home);
         QCOMPARE(stableGrab(window), before);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+    }
+
+    void textAtTheSizeLimitOpensWithoutStalling()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"large.txt"_s);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        for (int line = 0; file.pos() <= TextFile::maxBytes; ++line) {
+            file.write("line " + QByteArray::number(line) + " lorem ipsum dolor sit amet consectetur adipiscing elit\n");
+        }
+        file.close();
+
+        Controller controller;
+        QElapsedTimer timer;
+        timer.start();
+        controller.show({path});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QVERIFY2(timer.elapsed() < 4000, qPrintable(u"took %1 ms"_s.arg(timer.elapsed())));
+
+        QQuickWindow *window = controller.window()->quickWindow();
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        const QImage top = stableGrab(window);
+        QTest::keyClick(window, Qt::Key_End);
+        QVERIFY(differingFraction(top, stableGrab(window), 0) > 0.001);
     }
 
     void movingFromLongTextToMarkdownKeepsRunning()
