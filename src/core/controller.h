@@ -73,6 +73,7 @@ private:
     bool fail(const QString &problem, QString *error);
     void mainWindowClosed();
     void updateIdleTimer();
+    bool canStop() const;
     void idleTimeout();
     void setShowing(bool showing);
     bool moveBy(int step);

@@ -21,7 +21,6 @@ class GeneralSettings : public QObject
 public:
     enum class WhenClosed {
         KeepReady,
-        FreeMemory,
         Stop,
     };
     Q_ENUM(WhenClosed)

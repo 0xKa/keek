@@ -441,19 +441,16 @@ private Q_SLOTS:
         QQuickWindow *window = controller.mainWindow()->quickWindow();
         QVERIFY(QTest::qWaitForWindowExposed(window));
 
-        auto *keepReady = window->contentItem()->findChild<QQuickItem *>(u"keepReady"_s);
-        auto *freeMemory = window->contentItem()->findChild<QQuickItem *>(u"freeMemory"_s);
         auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
-        QVERIFY(keepReady && freeMemory && stop);
-        QVERIFY(keepReady->property("checked").toBool());
+        QVERIFY(stop);
+        QVERIFY(!stop->property("checked").toBool());
 
         GeneralSettings::instance()->setWhenClosed(GeneralSettings::WhenClosed::Stop);
         QVERIFY(stop->property("checked").toBool());
-        QVERIFY(!keepReady->property("checked").toBool());
 
-        QTest::mouseClick(window, Qt::LeftButton, {}, freeMemory->mapToScene(QPointF(freeMemory->width() / 2, freeMemory->height() / 2)).toPoint());
-        QCOMPARE(GeneralSettings::instance()->whenClosed(), GeneralSettings::WhenClosed::FreeMemory);
-        QVERIFY(freeMemory->property("checked").toBool());
+        const QPoint indicator = stop->mapToScene(QPointF(stop->height() / 2, stop->height() / 2)).toPoint();
+        QTest::mouseClick(window, Qt::LeftButton, {}, indicator);
+        QCOMPARE(GeneralSettings::instance()->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
         QVERIFY(!stop->property("checked").toBool());
 
         auto *count = window->contentItem()->findChild<QQuickItem *>(u"stopAfter"_s);
@@ -469,7 +466,7 @@ private Q_SLOTS:
         QCOMPARE(unit->property("currentIndex").toInt(), 0);
     }
 
-    void keepReadyKeepsThePopupLoaded()
+    void thePopupReopensAfterItsMemoryIsReleased()
     {
         Controller controller;
         controller.setIdleInterval(10ms);
@@ -477,25 +474,6 @@ private Q_SLOTS:
         QTRY_COMPARE(status(controller), u"ready"_s);
         controller.hide();
         QTest::qWait(100);
-        QCOMPARE(controller.state()["loaded"_L1].toBool(), true);
-    }
-
-    void freeMemoryUnloadsThePopupOnceClosed()
-    {
-        GeneralSettings::instance()->setWhenClosed(GeneralSettings::WhenClosed::FreeMemory);
-        Controller controller;
-        controller.setIdleInterval(10ms);
-        QTRY_COMPARE(controller.state()["loaded"_L1].toBool(), false);
-
-        controller.show({fileA()});
-        QCOMPARE(controller.state()["loaded"_L1].toBool(), true);
-        QTRY_COMPARE(status(controller), u"ready"_s);
-        QTest::qWait(50);
-        QCOMPARE(controller.state()["loaded"_L1].toBool(), true);
-
-        controller.hide();
-        QTRY_COMPARE(controller.state()["loaded"_L1].toBool(), false);
-        QCOMPARE(controller.state()["file"_L1].toString(), fileA());
 
         controller.show({fileB()});
         QTRY_COMPARE(status(controller), u"ready"_s);

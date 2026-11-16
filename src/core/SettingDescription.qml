@@ -5,7 +5,7 @@ import QtQuick.Layouts
 Label {
     id: description
 
-    property RadioButton button: null
+    property CheckBox button: null
 
     Layout.fillWidth: true
     Layout.maximumWidth: Metrics.messageWidth

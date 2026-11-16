@@ -1,7 +1,6 @@
 #include "popupwindow.h"
 
 #include "logging.h"
-#include "memory.h"
 
 #include <KWaylandExtras>
 #include <KWindowSystem>
@@ -93,21 +92,6 @@ void PopupWindow::load()
     updateAvailableSize();
 }
 
-void PopupWindow::unload()
-{
-    if (!m_view || isVisible()) {
-        return;
-    }
-    m_view.reset();
-    releaseFreedMemory();
-    qCInfo(lcKeek) << "popup unloaded";
-}
-
-bool PopupWindow::isLoaded() const
-{
-    return m_view != nullptr;
-}
-
 void PopupWindow::updateAvailableSize()
 {
     QQuickItem *root = m_view ? m_view->rootObject() : nullptr;
@@ -184,7 +168,6 @@ QQuickItem *PopupWindow::rootItem() const
 
 void PopupWindow::show(const QString &activationToken)
 {
-    load();
     if (!m_view) {
         return;
     }

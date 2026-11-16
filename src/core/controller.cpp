@@ -19,7 +19,6 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-constexpr std::chrono::seconds freeMemoryDelay(10);
 constexpr std::chrono::seconds releaseDelay(2);
 constexpr std::chrono::seconds startupGrace(5);
 
@@ -315,45 +314,36 @@ void Controller::mainWindowClosed()
 void Controller::setIdleInterval(std::chrono::milliseconds interval)
 {
     m_idleInterval = interval;
+    m_releaseTimer.setInterval(interval);
     updateIdleTimer();
 }
 
 void Controller::updateIdleTimer()
 {
     m_idleTimer.stop();
-    const GeneralSettings::WhenClosed whenClosed = GeneralSettings::instance()->whenClosed();
-    if (whenClosed == GeneralSettings::WhenClosed::KeepReady || m_window->isVisible() || m_mainWindow || m_openingFiles > 0) {
-        return;
-    }
-    if (whenClosed == GeneralSettings::WhenClosed::FreeMemory && !m_window->isLoaded()) {
+    if (!canStop()) {
         return;
     }
     if (m_idleInterval) {
         m_idleTimer.setInterval(*m_idleInterval);
-    } else if (whenClosed == GeneralSettings::WhenClosed::FreeMemory) {
-        m_idleTimer.setInterval(freeMemoryDelay);
     } else {
         m_idleTimer.setInterval(GeneralSettings::instance()->stopDelay());
     }
     m_idleTimer.start();
 }
 
+bool Controller::canStop() const
+{
+    return GeneralSettings::instance()->whenClosed() == GeneralSettings::WhenClosed::Stop && !m_window->isVisible() && !m_mainWindow && m_openingFiles == 0;
+}
+
 void Controller::idleTimeout()
 {
-    if (m_window->isVisible() || m_mainWindow || m_openingFiles > 0) {
+    if (!canStop()) {
         return;
     }
-    switch (GeneralSettings::instance()->whenClosed()) {
-    case GeneralSettings::WhenClosed::KeepReady:
-        break;
-    case GeneralSettings::WhenClosed::FreeMemory:
-        m_window->unload();
-        break;
-    case GeneralSettings::WhenClosed::Stop:
-        qCInfo(lcKeek) << "stopping after being idle";
-        Q_EMIT stopRequested();
-        break;
-    }
+    qCInfo(lcKeek) << "stopping after being idle";
+    Q_EMIT stopRequested();
 }
 
 QString Controller::status() const
@@ -391,7 +381,6 @@ QJsonObject Controller::state() const
         {u"width"_s, size.width()},
         {u"height"_s, size.height()},
         {u"activationToken"_s, m_hadActivationToken},
-        {u"loaded"_s, m_window->isLoaded()},
         {u"window"_s, m_mainWindow != nullptr && m_mainWindow->isVisible()},
         {u"lastError"_s, error.isEmpty() ? QJsonValue() : QJsonValue(error)},
     };

@@ -18,7 +18,6 @@ constexpr int maximumCount = 999;
 
 constexpr std::array whenClosedNames = {
     std::pair{GeneralSettings::WhenClosed::KeepReady, "keep"},
-    std::pair{GeneralSettings::WhenClosed::FreeMemory, "free"},
     std::pair{GeneralSettings::WhenClosed::Stop, "stop"},
 };
 

@@ -21,8 +21,6 @@ public:
     ~PopupWindow() override;
 
     void load();
-    void unload();
-    bool isLoaded() const;
     bool isReady() const;
     QQuickWindow *quickWindow() const;
 

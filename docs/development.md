@@ -96,7 +96,7 @@ The application ID is set once, as `KEEK_APP_ID` in the top-level `CMakeLists.tx
 
 - **`Controller`** holds the state: the list of files to move through, the current one, its renderer, the last error, and whether the last request carried an activation token. It is the object the QML binds to.
 - **`folderlisting`** builds the list the arrow keys move through, in Dolphin's default order.
-- **`PopupWindow`** is the one place that creates and shows the popup. A later move to a layer-shell overlay changes this class and nothing else. It can unload its QML and load it again on the next show.
+- **`PopupWindow`** is the one place that creates and shows the popup. A later move to a layer-shell overlay changes this class and nothing else.
 - **`MainWindow`** creates and shows the Keek window. `Controller` creates it when it is opened and destroys it when it is closed.
 - **`GeneralSettings`** and **`MediaSettings`** read and write `~/.config/keekrc`. Each is one object for the whole process, shared by the controller and both windows, so a change made in the Keek window reaches the popup at once.
 - **`RendererRegistry`** picks a renderer for a file from its MIME type.
@@ -217,18 +217,18 @@ StopAfter=10
 StopAfterUnit=minutes
 ```
 
-`WhenClosed` decides what `keekd` does once the popup has closed and the Keek window is not open:
+`WhenClosed` decides what `keekd` does once the popup has closed and the Keek window is not open. The window shows it as one checkbox, "Stop Keek after", with the number and its unit beside it:
 
-| Value | Shown as | What happens |
+| Value | Checkbox | What happens |
 |---|---|---|
-| `keep` | Keep Keek ready | Nothing. Everything stays loaded and the next preview opens instantly. This is the default and the value used for anything unknown. |
-| `free` | Free memory | 10 seconds after the popup closes, `PopupWindow` destroys its QML view and `malloc_trim` hands the freed memory back. The next `show` loads the view again. |
-| `stop` | Stop Keek after N seconds or minutes | After `StopAfter` units of `StopAfterUnit` (`seconds` or `minutes`), `Controller` emits `stopRequested` and `keekd` exits. `StopAfter` runs from 0 to 999, and 0 stops it as soon as the popup closes. D-Bus starts it again on the next `keek` call. |
+| `keep` | Off | `keekd` stays running and the next preview opens instantly. This is the default and the value used for anything unknown, such as the `free` of earlier versions. |
+| `stop` | On | After `StopAfter` units of `StopAfterUnit` (`seconds` or `minutes`), `Controller` emits `stopRequested` and `keekd` exits. `StopAfter` runs from 0 to 999, and 0 stops it as soon as the popup closes. D-Bus starts it again on the next `keek` call. |
 
-- **The timer starts when both are closed** and stops when either opens, so `keekd` never unloads or stops under an open window.
+- **The timer starts when both are closed** and stops when either opens, so `keekd` never stops under an open window.
 - **The first timer after start-up lasts at least 5 seconds.** D-Bus starts `keekd` to deliver a call such as `Show`, and with no delay it could otherwise stop before that call arrives.
 - **A file being opened with Enter holds the timer** until `KIO::OpenUrlJob` finishes, so stopping at once does not cut the launch short.
-- **Measured in a headless KWin session** after showing one file of each kind: Keep ready held about 60 MB of the daemon's own memory, Free memory brought it down to about 35 MB, and reopening took no measurable extra time. What stays is loaded once per process, such as Qt Multimedia and the compiled QML types.
+- **There is no setting that only frees memory.** An earlier one unloaded the popup's QML 10 seconds after a close. Releasing memory after every close, below, gets lower than that did, so it was removed.
+- **Measured in a headless KWin session:** a running `keekd` holds about 35 to 55 MB of its own memory between previews, and a preview is ready about 130 ms after `keek show`. A stopped one holds nothing, and its next preview is ready after about 450 ms.
 - **Tests shorten the timers** with `Controller::setIdleInterval`.
 - **Every close hands memory back,** whatever the setting. The popup's window does not keep its scene graph or graphics context while hidden, and 2 seconds after it hides `Controller` calls `malloc_trim`, because glibc otherwise keeps what a preview freed. After a 1080p video this leaves about 35 MB of the daemon's own memory instead of 127 MB, and reopening takes about 15 ms longer.
 
@@ -312,7 +312,6 @@ Exit codes:
 | `notice` | Why the fallback view is showing a file another renderer gave up on, such as a video that cannot be played, or `null`. |
 | `width`, `height` | The popup's size. |
 | `activationToken` | Whether the last `show` carried an activation token. |
-| `loaded` | Whether the popup's QML is loaded. It turns false when Free memory unloads it. |
 | `window` | Whether the Keek window is open. |
 | `lastError` | The last error, or `null`. A successful `show` clears it. |
 

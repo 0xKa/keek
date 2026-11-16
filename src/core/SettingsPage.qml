@@ -8,10 +8,6 @@ Item {
     implicitWidth: column.implicitWidth + Metrics.margin * 2
     implicitHeight: column.implicitHeight + Metrics.margin * 2
 
-    ButtonGroup {
-        id: whenClosedGroup
-    }
-
     ColumnLayout {
         id: column
 
@@ -24,52 +20,15 @@ Item {
             font.bold: true
         }
 
-        RadioButton {
-            id: keepReady
-
-            objectName: "keepReady"
-            text: qsTr("Keep Keek ready")
-            ButtonGroup.group: whenClosedGroup
-            onClicked: GeneralSettings.whenClosed = GeneralSettings.WhenClosed.KeepReady
-
-            Binding on checked {
-                value: GeneralSettings.whenClosed === GeneralSettings.WhenClosed.KeepReady
-            }
-        }
-
-        SettingDescription {
-            button: keepReady
-            text: qsTr("The next preview opens instantly. Keek keeps what it has loaded in memory.")
-        }
-
-        RadioButton {
-            id: freeMemory
-
-            objectName: "freeMemory"
-            text: qsTr("Free memory")
-            ButtonGroup.group: whenClosedGroup
-            onClicked: GeneralSettings.whenClosed = GeneralSettings.WhenClosed.FreeMemory
-
-            Binding on checked {
-                value: GeneralSettings.whenClosed === GeneralSettings.WhenClosed.FreeMemory
-            }
-        }
-
-        SettingDescription {
-            button: freeMemory
-            text: qsTr("Keek unloads the preview a few seconds after the popup closes. The next preview takes a moment longer to open.")
-        }
-
         RowLayout {
             spacing: Metrics.detailSpacing
 
-            RadioButton {
+            CheckBox {
                 id: stop
 
                 objectName: "stop"
                 text: qsTr("Stop Keek after")
-                ButtonGroup.group: whenClosedGroup
-                onClicked: GeneralSettings.whenClosed = GeneralSettings.WhenClosed.Stop
+                onToggled: GeneralSettings.whenClosed = stop.checked ? GeneralSettings.WhenClosed.Stop : GeneralSettings.WhenClosed.KeepReady
 
                 Binding on checked {
                     value: GeneralSettings.whenClosed === GeneralSettings.WhenClosed.Stop
@@ -107,7 +66,7 @@ Item {
 
         SettingDescription {
             button: stop
-            text: qsTr("Keek uses no memory once it has stopped. The next preview takes as long as the first one after login. With 0, Keek stops as soon as the popup closes.")
+            text: qsTr("When this is off, Keek stays ready and the next preview opens instantly. When it is on, Keek uses no memory once it has stopped, and the next preview takes as long as the first one after login. With 0, Keek stops as soon as the popup closes.")
         }
 
         Label {

@@ -260,8 +260,8 @@ private Q_SLOTS:
         QCOMPARE(settings->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
         QCOMPARE(settings->stopAfterUnit(), GeneralSettings::Unit::Minutes);
 
-        settings->setWhenClosed(GeneralSettings::WhenClosed::FreeMemory);
-        QCOMPARE(group.readEntry("WhenClosed", QString()), u"free"_s);
+        group.writeEntry("WhenClosed", u"free"_s);
+        QCOMPARE(settings->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
         group.deleteGroup();
         group.sync();
         QCOMPARE(settings->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
