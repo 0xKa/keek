@@ -42,6 +42,8 @@ void MediaSettings::setVideoMuted(bool muted)
 {
     if (muted != isVideoMuted()) {
         write("VideoMuted", muted);
+        Q_EMIT videoMutedChanged();
+        Q_EMIT changed();
     }
 }
 
@@ -54,6 +56,8 @@ void MediaSettings::setAudioMuted(bool muted)
 {
     if (muted != isAudioMuted()) {
         write("AudioMuted", muted);
+        Q_EMIT audioMutedChanged();
+        Q_EMIT changed();
     }
 }
 
@@ -67,5 +71,4 @@ void MediaSettings::write(const char *key, bool value)
     KConfigGroup group = mediaGroup();
     group.writeEntry(key, value);
     group.sync();
-    Q_EMIT changed();
 }

@@ -208,7 +208,7 @@ Running `keek` with no command, or choosing Keek in the application menu, opens 
 
 ### Settings
 
-Every setting applies and is saved as soon as it changes. There is no Apply button.
+Changes in the Settings tab are saved only when Apply is pressed. Apply is enabled while any control differs from the saved value, and closing the window drops what was not applied. A setting changed elsewhere while the window is open, such as M in the popup, shows at once and leaves the other unapplied changes as they are.
 
 ```ini
 [General]

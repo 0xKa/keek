@@ -13,9 +13,9 @@ class GeneralSettings : public QObject
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
-    Q_PROPERTY(WhenClosed whenClosed READ whenClosed WRITE setWhenClosed NOTIFY changed FINAL)
-    Q_PROPERTY(int stopAfter READ stopAfter WRITE setStopAfter NOTIFY changed FINAL)
-    Q_PROPERTY(Unit stopAfterUnit READ stopAfterUnit WRITE setStopAfterUnit NOTIFY changed FINAL)
+    Q_PROPERTY(WhenClosed whenClosed READ whenClosed WRITE setWhenClosed NOTIFY whenClosedChanged FINAL)
+    Q_PROPERTY(int stopAfter READ stopAfter WRITE setStopAfter NOTIFY stopAfterChanged FINAL)
+    Q_PROPERTY(Unit stopAfterUnit READ stopAfterUnit WRITE setStopAfterUnit NOTIFY stopAfterUnitChanged FINAL)
     Q_PROPERTY(int maximumStopAfter READ maximumStopAfter CONSTANT FINAL)
 
 public:
@@ -44,6 +44,9 @@ public:
     std::chrono::seconds stopDelay() const;
 
 Q_SIGNALS:
+    void whenClosedChanged();
+    void stopAfterChanged();
+    void stopAfterUnitChanged();
     void changed();
 
 private:

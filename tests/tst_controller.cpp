@@ -2,6 +2,7 @@
 #include "fixtures.h"
 #include "generalsettings.h"
 #include "mainwindow.h"
+#include "mediasettings.h"
 #include "popupwindow.h"
 
 #include <QFileInfo>
@@ -61,6 +62,11 @@ private:
     static QString status(const Controller &controller)
     {
         return controller.state()["status"_L1].toString();
+    }
+
+    static void click(QQuickWindow *window, const QQuickItem *item)
+    {
+        QTest::mouseClick(window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->height() / 2, item->height() / 2)).toPoint());
     }
 
     static bool closeMainWindow(Controller &controller)
@@ -394,6 +400,8 @@ private Q_SLOTS:
         settings->setWhenClosed(GeneralSettings::WhenClosed::KeepReady);
         settings->setStopAfter(10);
         settings->setStopAfterUnit(GeneralSettings::Unit::Minutes);
+        MediaSettings::instance()->setAudioMuted(false);
+        MediaSettings::instance()->setVideoMuted(true);
     }
 
     void openWindowShowsTheMainWindow()
@@ -448,11 +456,6 @@ private Q_SLOTS:
         GeneralSettings::instance()->setWhenClosed(GeneralSettings::WhenClosed::Stop);
         QVERIFY(stop->property("checked").toBool());
 
-        const QPoint indicator = stop->mapToScene(QPointF(stop->height() / 2, stop->height() / 2)).toPoint();
-        QTest::mouseClick(window, Qt::LeftButton, {}, indicator);
-        QCOMPARE(GeneralSettings::instance()->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
-        QVERIFY(!stop->property("checked").toBool());
-
         auto *count = window->contentItem()->findChild<QQuickItem *>(u"stopAfter"_s);
         auto *unit = window->contentItem()->findChild<QQuickItem *>(u"stopAfterUnit"_s);
         QVERIFY(count && unit);
@@ -464,6 +467,96 @@ private Q_SLOTS:
         GeneralSettings::instance()->setStopAfterUnit(GeneralSettings::Unit::Seconds);
         QCOMPARE(count->property("value").toInt(), 30);
         QCOMPARE(unit->property("currentIndex").toInt(), 0);
+
+        auto *muteVideo = window->contentItem()->findChild<QQuickItem *>(u"muteVideo"_s);
+        QVERIFY(muteVideo);
+        QVERIFY(muteVideo->property("checked").toBool());
+        MediaSettings::instance()->setVideoMuted(false);
+        QVERIFY(!muteVideo->property("checked").toBool());
+    }
+
+    void settingsAreSavedOnlyByApply()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+
+        auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
+        auto *count = window->contentItem()->findChild<QQuickItem *>(u"stopAfter"_s);
+        auto *muteAudio = window->contentItem()->findChild<QQuickItem *>(u"muteAudio"_s);
+        auto *apply = window->contentItem()->findChild<QQuickItem *>(u"apply"_s);
+        QVERIFY(stop && count && muteAudio && apply);
+        QVERIFY(!apply->isEnabled());
+
+        click(window, stop);
+        click(window, muteAudio);
+        QVERIFY(stop->property("checked").toBool());
+        QVERIFY(muteAudio->property("checked").toBool());
+        QVERIFY(apply->isEnabled());
+        QCOMPARE(GeneralSettings::instance()->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
+        QVERIFY(!MediaSettings::instance()->isAudioMuted());
+
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        QVERIFY(QMetaObject::invokeMethod(count, "forceActiveFocus"));
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QTest::keyClick(window, Qt::Key_5);
+        QCOMPARE(count->property("value").toInt(), 5);
+        QCOMPARE(GeneralSettings::instance()->stopAfter(), 10);
+
+        click(window, apply);
+        QCOMPARE(GeneralSettings::instance()->whenClosed(), GeneralSettings::WhenClosed::Stop);
+        QCOMPARE(GeneralSettings::instance()->stopAfter(), 5);
+        QCOMPARE(GeneralSettings::instance()->stopAfterUnit(), GeneralSettings::Unit::Minutes);
+        QVERIFY(MediaSettings::instance()->isAudioMuted());
+        QVERIFY(MediaSettings::instance()->isVideoMuted());
+        QVERIFY(stop->property("checked").toBool());
+        QVERIFY(!apply->isEnabled());
+    }
+
+    void closingTheWindowDropsUnappliedSettings()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+
+        auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
+        QVERIFY(stop);
+        click(window, stop);
+        QVERIFY(stop->property("checked").toBool());
+        QVERIFY(closeMainWindow(controller));
+        QCOMPARE(GeneralSettings::instance()->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
+
+        QVERIFY(controller.openWindow());
+        window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
+        QVERIFY(stop);
+        QVERIFY(!stop->property("checked").toBool());
+    }
+
+    void aChangeMadeElsewhereKeepsOtherUnappliedSettings()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+
+        auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
+        auto *muteAudio = window->contentItem()->findChild<QQuickItem *>(u"muteAudio"_s);
+        auto *muteVideo = window->contentItem()->findChild<QQuickItem *>(u"muteVideo"_s);
+        auto *apply = window->contentItem()->findChild<QQuickItem *>(u"apply"_s);
+        QVERIFY(stop && muteAudio && muteVideo && apply);
+
+        click(window, stop);
+        click(window, muteAudio);
+        MediaSettings::instance()->setVideoMuted(false);
+        QVERIFY(!muteVideo->property("checked").toBool());
+        QVERIFY(stop->property("checked").toBool());
+        QVERIFY(muteAudio->property("checked").toBool());
+        QVERIFY(apply->isEnabled());
     }
 
     void thePopupReopensAfterItsMemoryIsReleased()

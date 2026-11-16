@@ -90,6 +90,7 @@ void GeneralSettings::setWhenClosed(WhenClosed whenClosed)
         return;
     }
     writeName(whenClosedNames, "WhenClosed", whenClosed);
+    Q_EMIT whenClosedChanged();
     Q_EMIT changed();
 }
 
@@ -105,6 +106,7 @@ void GeneralSettings::setStopAfter(int count)
         return;
     }
     write("StopAfter", count);
+    Q_EMIT stopAfterChanged();
     Q_EMIT changed();
 }
 
@@ -119,6 +121,7 @@ void GeneralSettings::setStopAfterUnit(Unit unit)
         return;
     }
     writeName(unitNames, "StopAfterUnit", unit);
+    Q_EMIT stopAfterUnitChanged();
     Q_EMIT changed();
 }
 

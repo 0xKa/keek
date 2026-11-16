@@ -11,8 +11,8 @@ class MediaSettings : public QObject
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
-    Q_PROPERTY(bool videoMuted READ isVideoMuted WRITE setVideoMuted NOTIFY changed FINAL)
-    Q_PROPERTY(bool audioMuted READ isAudioMuted WRITE setAudioMuted NOTIFY changed FINAL)
+    Q_PROPERTY(bool videoMuted READ isVideoMuted WRITE setVideoMuted NOTIFY videoMutedChanged FINAL)
+    Q_PROPERTY(bool audioMuted READ isAudioMuted WRITE setAudioMuted NOTIFY audioMutedChanged FINAL)
     Q_PROPERTY(bool autoplay READ autoplay CONSTANT FINAL)
 
 public:
@@ -26,6 +26,8 @@ public:
     bool autoplay() const;
 
 Q_SIGNALS:
+    void videoMutedChanged();
+    void audioMutedChanged();
     void changed();
 
 private:

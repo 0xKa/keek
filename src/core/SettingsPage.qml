@@ -8,6 +8,18 @@ Item {
     implicitWidth: column.implicitWidth + Metrics.margin * 2
     implicitHeight: column.implicitHeight + Metrics.margin * 2
 
+    readonly property int wantedWhenClosed: stop.checked ? GeneralSettings.WhenClosed.Stop : GeneralSettings.WhenClosed.KeepReady
+    readonly property int wantedUnit: unit.currentIndex === 0 ? GeneralSettings.Unit.Seconds : GeneralSettings.Unit.Minutes
+    readonly property bool unapplied: page.wantedWhenClosed !== GeneralSettings.whenClosed || count.value !== GeneralSettings.stopAfter || page.wantedUnit !== GeneralSettings.stopAfterUnit || muteAudio.checked !== MediaSettings.audioMuted || muteVideo.checked !== MediaSettings.videoMuted
+
+    function apply() {
+        GeneralSettings.whenClosed = page.wantedWhenClosed;
+        GeneralSettings.stopAfter = count.value;
+        GeneralSettings.stopAfterUnit = page.wantedUnit;
+        MediaSettings.audioMuted = muteAudio.checked;
+        MediaSettings.videoMuted = muteVideo.checked;
+    }
+
     ColumnLayout {
         id: column
 
@@ -28,7 +40,6 @@ Item {
 
                 objectName: "stop"
                 text: qsTr("Stop Keek after")
-                onToggled: GeneralSettings.whenClosed = stop.checked ? GeneralSettings.WhenClosed.Stop : GeneralSettings.WhenClosed.KeepReady
 
                 Binding on checked {
                     value: GeneralSettings.whenClosed === GeneralSettings.WhenClosed.Stop
@@ -42,8 +53,8 @@ Item {
                 from: 0
                 to: GeneralSettings.maximumStopAfter
                 editable: true
+                live: true
                 enabled: stop.checked
-                onValueModified: GeneralSettings.stopAfter = count.value
 
                 Binding on value {
                     value: GeneralSettings.stopAfter
@@ -56,7 +67,6 @@ Item {
                 objectName: "stopAfterUnit"
                 model: [qsTr("seconds", "", count.value), qsTr("minutes", "", count.value)]
                 enabled: stop.checked
-                onActivated: index => GeneralSettings.stopAfterUnit = index === 0 ? GeneralSettings.Unit.Seconds : GeneralSettings.Unit.Minutes
 
                 Binding on currentIndex {
                     value: GeneralSettings.stopAfterUnit === GeneralSettings.Unit.Seconds ? 0 : 1
@@ -76,8 +86,10 @@ Item {
         }
 
         CheckBox {
+            id: muteAudio
+
+            objectName: "muteAudio"
             text: qsTr("Mute audio")
-            onToggled: MediaSettings.audioMuted = checked
 
             Binding on checked {
                 value: MediaSettings.audioMuted
@@ -85,8 +97,10 @@ Item {
         }
 
         CheckBox {
+            id: muteVideo
+
+            objectName: "muteVideo"
             text: qsTr("Mute video")
-            onToggled: MediaSettings.videoMuted = checked
 
             Binding on checked {
                 value: MediaSettings.videoMuted
@@ -99,6 +113,16 @@ Item {
 
         Item {
             Layout.fillHeight: true
+        }
+
+        Button {
+            objectName: "apply"
+            Layout.alignment: Qt.AlignRight
+            Layout.topMargin: Metrics.sectionSpacing
+            text: qsTr("Apply")
+            icon.name: "dialog-ok-apply"
+            enabled: page.unapplied
+            onClicked: page.apply()
         }
     }
 }
