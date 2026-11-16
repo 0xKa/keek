@@ -16,8 +16,6 @@ class MediaSettings : public QObject
     Q_PROPERTY(bool autoplay READ autoplay CONSTANT FINAL)
 
 public:
-    explicit MediaSettings(QObject *parent = nullptr);
-
     static MediaSettings *instance();
     static MediaSettings *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 
@@ -31,5 +29,7 @@ Q_SIGNALS:
     void changed();
 
 private:
+    explicit MediaSettings(QObject *parent = nullptr);
+
     void write(const char *key, bool value);
 };

@@ -24,7 +24,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | No comments | Names and small functions carry the meaning. This includes licence headers. |
 | Never load QML from a constructor | QML reads the controller's properties the moment it loads. Load it in a separate step once the object is fully built, as `PopupWindow::load()` does. This crashed the daemon twice. |
 | Declare members in dependency order | A member used by another member's constructor comes first. In `Controller`, `m_window` is last. |
-| Settings are one object per process | A settings type exposed to QML is a `QML_SINGLETON` with a static `create()` that returns `instance()` and keeps C++ ownership. Each window has its own QML engine, and a second instance would miss the other's change signals. |
+| Settings are one object per process | A settings type exposed to QML is a `QML_SINGLETON` with a private constructor and a static `create()` that returns `instance()` and keeps C++ ownership. Each window has its own QML engine, and a second instance would miss the other's change signals. With a public default constructor QML ignores `create()` and builds its own instance per engine, which left the Keek window blind to M in the popup. |
 | Qt macros, not keywords | `Q_SIGNALS`, `Q_SLOTS` and `Q_EMIT`, never `signals`, `slots` or `emit`. |
 | String literals | `u"text"_s` for a `QString`, `"text"_L1` for comparisons and JSON keys, `QStringLiteral(MACRO)` when the text comes from a macro. No bare `"text"` where a `QString` is expected. |
 | Ownership | `std::unique_ptr` for an object with no Qt parent, a parent for a `QObject` that has one. No bare `new` without one of the two. A `KJob` is the exception: it deletes itself when it finishes. |

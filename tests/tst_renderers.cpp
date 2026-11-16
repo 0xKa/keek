@@ -212,19 +212,23 @@ private Q_SLOTS:
 
     void mediaSettingsAreRemembered()
     {
-        {
-            MediaSettings settings;
-            settings.setVideoMuted(false);
-            settings.setAudioMuted(true);
-        }
-        MediaSettings settings;
-        QVERIFY(!settings.isVideoMuted());
-        QVERIFY(settings.isAudioMuted());
-        settings.setVideoMuted(true);
-        settings.setAudioMuted(false);
-        QVERIFY(settings.isVideoMuted());
-        QVERIFY(!settings.isAudioMuted());
-        QVERIFY(!settings.autoplay());
+        MediaSettings *settings = MediaSettings::instance();
+        QSignalSpy changed(settings, &MediaSettings::changed);
+        settings->setVideoMuted(false);
+        settings->setAudioMuted(true);
+        QCOMPARE(changed.count(), 2);
+
+        const KConfigGroup group = KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig)->group(u"Media"_s);
+        QCOMPARE(group.readEntry("VideoMuted", true), false);
+        QCOMPARE(group.readEntry("AudioMuted", false), true);
+        QVERIFY(!settings->isVideoMuted());
+        QVERIFY(settings->isAudioMuted());
+
+        settings->setVideoMuted(true);
+        settings->setAudioMuted(false);
+        QVERIFY(settings->isVideoMuted());
+        QVERIFY(!settings->isAudioMuted());
+        QVERIFY(!settings->autoplay());
     }
 
     void generalSettingsAreRemembered()

@@ -372,9 +372,9 @@ private Q_SLOTS:
         QFETCH(QString, file);
         QFETCH(bool, startsMuted);
 
-        MediaSettings settings;
-        settings.setVideoMuted(true);
-        settings.setAudioMuted(false);
+        MediaSettings *settings = MediaSettings::instance();
+        settings->setVideoMuted(true);
+        settings->setAudioMuted(false);
 
         Controller controller;
         controller.show({fixture(file)});
@@ -403,12 +403,12 @@ private Q_SLOTS:
 
         QTest::keyClick(window, Qt::Key_M);
         QCOMPARE(output->property("muted").toBool(), !startsMuted);
-        QCOMPARE(file.startsWith("video"_L1) ? settings.isVideoMuted() : settings.isAudioMuted(), !startsMuted);
+        QCOMPARE(file.startsWith("video"_L1) ? settings->isVideoMuted() : settings->isAudioMuted(), !startsMuted);
 
         QCOMPARE(controller.currentFile(), fixture(file));
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
-        settings.setVideoMuted(true);
-        settings.setAudioMuted(false);
+        settings->setVideoMuted(true);
+        settings->setAudioMuted(false);
     }
 
     void aThumbnailReplacesTheIcon()
