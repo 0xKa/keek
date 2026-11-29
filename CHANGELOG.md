@@ -1,0 +1,19 @@
+# Changelog
+
+Every change people using Keek would notice, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## Unreleased
+
+### Added
+
+- Press Space in Dolphin to preview the selected files in a popup, and Space or Esc to close it.
+- Previews for images, PDF documents, text and source code with syntax highlighting, audio, video and folders. Other files show Dolphin's thumbnail or their icon, with the type, size and modification date.
+- Right-to-left text, such as Arabic and Hebrew, is laid out from the right, line by line.
+- Large text files open at once: Keek reads the first 512 KiB and draws only the lines in view.
+- The popup sizes itself to the file and fades in at Plasma's animation speed.
+- The arrow keys move through the other files in the folder, in Dolphin's order, and Enter opens the file in its default application.
+- Keys for audio and video: K plays or pauses, M mutes, and Shift + ← or → skips 5 seconds.
+- Errors show the file's icon and details with what went wrong.
+- The Keek window, from the application menu or `keek`, with a Settings tab: whether Keek stops after the popup closes and after how long, and whether audio and video start muted.
+- The `keek` command: `show`, `toggle`, `hide`, `next`, `previous`, `state`, `screenshot` and `quit`.
+- `scripts/install.sh` installs Keek under `~/.local` and binds Space in Dolphin, optionally with `--autostart`, and `scripts/uninstall.sh` removes it all.
