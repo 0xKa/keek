@@ -2,6 +2,7 @@
 #include "dbusservice.h"
 #include "jsonlog.h"
 #include "keek_config.h"
+#include "keek_version.h"
 #include "logging.h"
 
 #include <QCommandLineParser>

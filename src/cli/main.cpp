@@ -1,4 +1,5 @@
 #include "keek_config.h"
+#include "keek_version.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
