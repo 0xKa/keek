@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+## 1.0.0 - 2026-11-29
+
 ### Added
 
 - Press Space in Dolphin to preview the selected files in a popup, and Space or Esc to close it.
