@@ -3,3 +3,5 @@ tmp/
 
 AGENTS.md
 build/
+.agents/
+.claude/skills/
