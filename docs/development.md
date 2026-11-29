@@ -87,9 +87,11 @@ scripts/uninstall.sh             # remove everything and give Space back
 | `src/core/` | The `keekcore` library: the controller, the popup window module, the renderers and the QML interface. |
 | `src/daemon/` | `keekd`: start-up, the D-Bus service and the JSON log. |
 | `src/cli/` | `keek`: the command-line client. It links only Qt Core and Qt D-Bus. |
-| `src/keek_config.h.in` | The version, application ID and D-Bus names, filled in by CMake. |
+| `src/keek_config.h.in` | The application ID and D-Bus names, filled in by CMake. |
+| `src/version.cmake` | Writes `keek_version.h` with the version on every build. See "Releasing". |
 | `data/` | The service-menu file, the D-Bus service file and the autostart entry, filled in by CMake. |
-| `scripts/` | The install and uninstall scripts, the Dolphin shortcut script and the screenshot page. |
+| `scripts/` | The install and uninstall scripts, the Dolphin shortcut script, the screenshot page and the release script. |
+| `CHANGELOG.md` | What changed in each release, for people using Keek. |
 | `tests/` | The automated tests, the sample files in `fixtures/` and the reference screenshots in `reference/`. |
 
 The application ID is set once, as `KEEK_APP_ID` in the top-level `CMakeLists.txt`. The D-Bus service name and interface name are derived from it.
@@ -382,6 +384,8 @@ GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every
 5. Runs the `clang-format` target and fails if it changed any file.
 6. Renders the screenshot page and attaches it to the run as the `screenshots` artifact. Download it from the run's summary page to see how a change looks before merging it.
 
+`.github/workflows/release.yml` runs when a `v*` tag is pushed. It runs `ci.yml` as its first job, then publishes the GitHub release, as described under "Releasing".
+
 Dependabot checks the actions the workflow uses once a week, set in `.github/dependabot.yml`, and opens one pull request for all their updates.
 
 The `previews` and `dolphin` tests do not run in CI. The reference screenshots depend on this machine's fonts, and the `dolphin` test does not run reliably in the container. Run them locally when a change touches what they cover.
@@ -399,3 +403,50 @@ The references depend on the fonts and the Breeze icons installed on the machine
 ```bash
 KEEK_UPDATE_REFERENCES=1 ctest --preset dev -R previews
 ```
+
+## Releasing
+
+Versions follow [Semantic Versioning](https://semver.org/). A change that breaks something people rely on bumps the major number: a `keek` command or flag, the settings file, the installed files, or the Space binding and the `keek.desktop` and `quicklook` names behind it. New features bump the minor number and fixes the patch number.
+
+### The version
+
+The version is set once, in `project(keek VERSION x.y.z)` in the top-level `CMakeLists.txt`. Only the release script changes it.
+
+`keek --version` and `keekd --version` print the output of `git describe`, which `src/version.cmake` writes to `keek_version.h` on every build:
+
+| Build | Prints |
+|---|---|
+| From the commit tagged `v1.1.0` | `1.1.0` |
+| Four commits after it | `1.1.0-4-g9c2e1a0` |
+| With uncommitted changes | `1.1.0-4-g9c2e1a0-dirty` |
+| From the release tarball, or with no `v*` tag in the history | The version in `CMakeLists.txt` |
+
+The header is rewritten only when the version changes, so only `keek` and `keekd`'s `main.cpp` rebuild after a commit.
+
+### The changelog
+
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Every change a person using Keek would notice adds a line under `## Unreleased`, in the same commit, grouped under `### Added`, `### Changed`, `### Fixed` or `### Removed`. Refactors, tests, CI and developer docs get no entry. A release turns `## Unreleased` into `## 1.1.0 - 2026-12-14` and starts a new empty `## Unreleased` above it.
+
+### Making a release
+
+1. Bring `## Unreleased` up to date against `git log v<last>..HEAD` and commit it.
+2. Run `scripts/release.sh prepare 1.1.0`.
+3. Run `git push --atomic origin main v1.1.0`.
+
+`prepare` refuses to go on unless it is on `main` with a clean tree, not behind `origin/main`, the version is higher than the current one, `v1.1.0` does not exist yet, and `## Unreleased` has entries. Then it configures and builds from scratch, runs every test group, the QML linter and the formatting check, and stops at the first failure without changing anything. Last, it sets the version, dates the changelog section, commits `Release 1.1.0`, tags `v1.1.0` and builds once more, so `build/` holds the release.
+
+Pushing the tag starts `release.yml`:
+
+1. It runs the same checks as CI, in `fedora:44`.
+2. `scripts/release.sh check v1.1.0` fails unless the tag, `CMakeLists.txt` and the changelog agree.
+3. It makes `keek-1.1.0.tar.gz` with `git archive` and its `.sha256`. The same tag gives the same tarball with the same version of git, unlike the "Source code" archives GitHub makes on the fly.
+4. It publishes the GitHub release `Keek 1.1.0` with both files, and the changelog section from `scripts/release.sh notes 1.1.0` as the notes.
+
+To build a release from its tarball:
+
+```bash
+tar xf keek-1.1.0.tar.gz && cd keek-1.1.0
+cmake --workflow --preset build
+```
+
+A fix for an older release, when `main` already holds changes that should not ship yet, goes on a `release/1.1` branch made from `v1.1.0`. `prepare` works only on `main`, so that case is done by hand.
