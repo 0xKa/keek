@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QImage>
 #include <QQuickPaintedItem>
 #include <QtQmlIntegration/qqmlintegration.h>
 
@@ -20,6 +21,13 @@ public:
 Q_SIGNALS:
     void nameChanged();
 
+protected:
+    void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
+    void itemChange(ItemChange change, const ItemChangeData &value) override;
+
 private:
+    void render();
+
     QString m_name;
+    QImage m_image;
 };

@@ -172,7 +172,7 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 ### Thumbnails and icons
 
 - **`Thumbnail`** asks `KIO::PreviewJob` for the same thumbnail Dolphin shows. It uses the plugins enabled in Dolphin's settings (`dolphinrc`, `[PreviewSettings] Plugins`), or KIO's defaults when Dolphin has none.
-- **`FileIcon`** draws an icon from the icon theme. When no platform theme sets one, as in the offscreen tests, `PopupWindow` falls back to Breeze from the system icon folders.
+- **`FileIcon`** draws an icon from the icon theme. It turns the icon into an image on the GUI thread whenever the name, size or pixel ratio changes, and `paint()`, which runs on the render thread, only draws that image. When no platform theme sets one, as in the offscreen tests, `PopupWindow` falls back to Breeze from the system icon folders.
 - **`FileDetails`** gives a file's icon name, type, size and modification date, read through `KFileItem`.
 - **`FileSummary.qml`** puts the thumbnail or icon above a few lines of details.
 
