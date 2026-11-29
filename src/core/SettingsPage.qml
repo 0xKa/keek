@@ -1,12 +1,13 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Item {
     id: page
 
-    implicitWidth: column.implicitWidth + Metrics.margin * 2
-    implicitHeight: column.implicitHeight + Metrics.margin * 2
+    implicitWidth: column.implicitWidth + Kirigami.Units.largeSpacing * 4
+    implicitHeight: column.implicitHeight + Kirigami.Units.largeSpacing * 4
 
     readonly property int wantedWhenClosed: stop.checked ? GeneralSettings.WhenClosed.Stop : GeneralSettings.WhenClosed.KeepReady
     readonly property int wantedUnit: unit.currentIndex === 0 ? GeneralSettings.Unit.Seconds : GeneralSettings.Unit.Minutes
@@ -24,91 +25,91 @@ Item {
         id: column
 
         anchors.fill: parent
-        anchors.margins: Metrics.margin
-        spacing: Metrics.detailSpacing
+        anchors.margins: Kirigami.Units.largeSpacing * 2
+        spacing: Kirigami.Units.largeSpacing
 
-        Label {
-            text: qsTr("When the popup closes")
-            font.bold: true
-        }
+        Kirigami.FormLayout {
+            Layout.fillWidth: true
 
-        RowLayout {
-            spacing: Metrics.detailSpacing
+            RowLayout {
+                Kirigami.FormData.label: qsTr("When the popup closes:")
+                Kirigami.FormData.buddyFor: stop
+                spacing: Kirigami.Units.smallSpacing
+
+                CheckBox {
+                    id: stop
+
+                    objectName: "stop"
+                    text: qsTr("Stop Keek after")
+
+                    Binding on checked {
+                        value: GeneralSettings.whenClosed === GeneralSettings.WhenClosed.Stop
+                    }
+                }
+
+                SpinBox {
+                    id: count
+
+                    objectName: "stopAfter"
+                    from: 0
+                    to: GeneralSettings.maximumStopAfter
+                    editable: true
+                    live: true
+                    enabled: stop.checked
+
+                    Binding on value {
+                        value: GeneralSettings.stopAfter
+                    }
+                }
+
+                ComboBox {
+                    id: unit
+
+                    objectName: "stopAfterUnit"
+                    model: [qsTr("seconds", "", count.value), qsTr("minutes", "", count.value)]
+                    enabled: stop.checked
+
+                    Binding on currentIndex {
+                        value: GeneralSettings.stopAfterUnit === GeneralSettings.Unit.Seconds ? 0 : 1
+                    }
+                }
+            }
+
+            SettingDescription {
+                button: stop
+                text: qsTr("When this is off, Keek stays ready and the next preview opens instantly. When it is on, Keek uses no memory once it has stopped, and the next preview takes as long as the first one after login. With 0, Keek stops as soon as the popup closes.")
+            }
+
+            Item {
+                Kirigami.FormData.isSection: true
+            }
 
             CheckBox {
-                id: stop
+                id: muteAudio
 
-                objectName: "stop"
-                text: qsTr("Stop Keek after")
+                Kirigami.FormData.label: qsTr("Audio and video:")
+                objectName: "muteAudio"
+                text: qsTr("Mute audio")
 
                 Binding on checked {
-                    value: GeneralSettings.whenClosed === GeneralSettings.WhenClosed.Stop
+                    value: MediaSettings.audioMuted
                 }
             }
 
-            SpinBox {
-                id: count
+            CheckBox {
+                id: muteVideo
 
-                objectName: "stopAfter"
-                from: 0
-                to: GeneralSettings.maximumStopAfter
-                editable: true
-                live: true
-                enabled: stop.checked
+                objectName: "muteVideo"
+                text: qsTr("Mute video")
 
-                Binding on value {
-                    value: GeneralSettings.stopAfter
+                Binding on checked {
+                    value: MediaSettings.videoMuted
                 }
             }
 
-            ComboBox {
-                id: unit
-
-                objectName: "stopAfterUnit"
-                model: [qsTr("seconds", "", count.value), qsTr("minutes", "", count.value)]
-                enabled: stop.checked
-
-                Binding on currentIndex {
-                    value: GeneralSettings.stopAfterUnit === GeneralSettings.Unit.Seconds ? 0 : 1
-                }
+            SettingDescription {
+                text: qsTr("Pressing M in the popup changes these too.")
             }
-        }
-
-        SettingDescription {
-            button: stop
-            text: qsTr("When this is off, Keek stays ready and the next preview opens instantly. When it is on, Keek uses no memory once it has stopped, and the next preview takes as long as the first one after login. With 0, Keek stops as soon as the popup closes.")
-        }
-
-        Label {
-            Layout.topMargin: Metrics.sectionSpacing
-            text: qsTr("Audio and video")
-            font.bold: true
-        }
-
-        CheckBox {
-            id: muteAudio
-
-            objectName: "muteAudio"
-            text: qsTr("Mute audio")
-
-            Binding on checked {
-                value: MediaSettings.audioMuted
-            }
-        }
-
-        CheckBox {
-            id: muteVideo
-
-            objectName: "muteVideo"
-            text: qsTr("Mute video")
-
-            Binding on checked {
-                value: MediaSettings.videoMuted
-            }
-        }
-
-        SettingDescription {
-            text: qsTr("Pressing M in the popup changes these too.")
         }
 
         Item {
@@ -118,7 +119,6 @@ Item {
         Button {
             objectName: "apply"
             Layout.alignment: Qt.AlignRight
-            Layout.topMargin: Metrics.sectionSpacing
             text: qsTr("Apply")
             icon.name: "dialog-ok-apply"
             enabled: page.unapplied

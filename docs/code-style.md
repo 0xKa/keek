@@ -49,7 +49,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | Views extend `PreviewView` | The root of every view is `PreviewView`. It reads the file from `controller.currentFileUrl`. |
 | No popup keys in views | Space, Esc, Enter and the arrows without modifiers belong to `Popup.qml`. A view handles only its own keys, such as Ctrl + ↑ or Page Down, and leaves the rest unaccepted. |
 | Ignore key repeat on close and open | The Space, Esc and Enter handlers return early when `event.isAutoRepeat` is set. Held arrows keep moving. |
-| Sizes from `Metrics` | Margins, heights, font sizes and opacities come from the `Metrics` singleton. No inline numbers for layout; add a named value there instead. |
+| Sizes from `Metrics` | Margins, heights, font sizes and opacities in popup views come from the `Metrics` singleton. No inline numbers for layout; add a named value there instead. The Keek window uses `Kirigami.FormLayout` and `Kirigami.Units`, leaving the popup free of Kirigami. |
 | Shared pieces | Use `FileOverview` for a file's icon, details and an optional message, `FileSummary` when the details come from elsewhere, `KeyScroller` for scrolling keys and `ScrollMarker` for a scroll position. Do not copy their blocks. |
 | Errors are reported, not drawn | A view sets `error` to a sentence that says what went wrong, ending with a full stop. `Popup.qml` draws every error the same way: the file's icon and details with the message below. |
 | Colours from the palette | Use `palette.window`, `palette.base` and `palette.text`. No hard-coded colours, so light and dark themes both work. The one exception is the white behind a PDF page, which is paper. |

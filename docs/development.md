@@ -10,7 +10,7 @@ Fedora 44 with Plasma 6.8 and Qt 6.11. The build needs these packages:
 sudo dnf install cmake ninja-build extra-cmake-modules \
   qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtpdf-devel qt6-qtmultimedia-devel \
   kf6-kwindowsystem-devel kf6-kio-devel kf6-syntax-highlighting-devel \
-  kf6-kcoreaddons-devel kf6-kdbusaddons-devel
+  kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-kirigami
 ```
 
 The tests also need `dbus-run-session`, `kwin_wayland`, `dolphin` and `qdbus-qt6`. They ship with a Plasma desktop.

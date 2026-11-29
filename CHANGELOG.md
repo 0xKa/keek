@@ -7,6 +7,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 ### Changed
 
 - The popup now scales its title, details, folder list and message text from the system font size instead of using fixed pixel sizes.
+- The Settings tab in the Keek window now uses Kirigami's `FormLayout` and spacing units to match KDE's settings pages.
 
 ## 1.0.0 - 2026-11-29
 
