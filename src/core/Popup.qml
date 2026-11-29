@@ -116,6 +116,13 @@ Rectangle {
     }
 
     Binding {
+        target: root.Window.window
+        property: "color"
+        value: root.color
+        when: root.Window.window !== null
+    }
+
+    Binding {
         target: root.view
         property: "controller"
         value: root.controller
