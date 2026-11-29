@@ -35,6 +35,15 @@ void ensureIconTheme()
     QIcon::setThemeSearchPaths(QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"icons"_s, QStandardPaths::LocateDirectory));
     QIcon::setThemeName(u"breeze"_s);
 }
+
+void polishTree(QQuickItem *item)
+{
+    const QList<QQuickItem *> children = item->childItems();
+    for (QQuickItem *child : children) {
+        polishTree(child);
+    }
+    item->ensurePolished();
+}
 }
 
 PopupWindow::PopupWindow(QObject *controller, QObject *parent)
@@ -116,6 +125,13 @@ bool PopupWindow::isContentSized() const
     return root && root->property("sized").toBool();
 }
 
+void PopupWindow::polishContent()
+{
+    if (QQuickItem *root = rootItem()) {
+        polishTree(root);
+    }
+}
+
 void PopupWindow::contentSizeChanged()
 {
     if (m_showPending) {
@@ -189,10 +205,11 @@ void PopupWindow::present()
     m_showPending = false;
     m_sizeWait.stop();
     m_corrections = 0;
-    applyPreferredSize();
     if (!wasVisible) {
+        polishContent();
         m_drawn = false;
     }
+    applyPreferredSize();
     m_view->show();
 
     const QString token = std::exchange(m_pendingToken, QString());

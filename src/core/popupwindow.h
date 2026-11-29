@@ -49,6 +49,7 @@ private:
     void applyPreferredSize();
     QSize preferredSize() const;
     bool isContentSized() const;
+    void polishContent();
     QQuickItem *rootItem() const;
 
     QObject *m_controller;

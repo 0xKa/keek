@@ -139,7 +139,7 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 
 - **Limits:** the popup is at least 480 × 320 and at most 85% of the screen's available area. The view is told the space it can use through its `available` property.
 - **Before the size is known:** the popup uses 960 × 640. An error is sized to its message.
-- **Showing waits for the size.** `PopupWindow` keeps a hidden popup hidden until the root's `sized` is true, for at most 150 ms, so it opens at its final size. `keek state` already reports `visible` as true during the wait.
+- **Showing waits for the size.** `PopupWindow` keeps a hidden popup hidden until the root's `sized` is true, for at most 150 ms, so it opens at its final size. `keek state` already reports `visible` as true during the wait. Just before showing it polishes the whole item tree: positioners such as `Column` measure their children only when polished, which a hidden window never does, so without it the popup opened at a stale size and jumped to the right one a frame later.
 - **KWin places the popup.** It centres a new window and keeps it centred when it resizes. A resize sent before the first frame is drawn can lose the centre, so `PopupWindow` holds resizes until then. When KWin answers with the old size, `PopupWindow` asks again, up to 3 times.
 - **The offscreen screen is 1920 × 1080.** The tests and the screenshot page use `tests/offscreen.json`, so the sizes do not depend on Qt's default offscreen screen.
 
