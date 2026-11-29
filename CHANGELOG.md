@@ -8,6 +8,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 - The popup now scales its title, details, folder list and message text from the system font size instead of using fixed pixel sizes.
 - The Settings tab in the Keek window now uses Kirigami's `FormLayout` and spacing units to match KDE's settings pages.
+- `keekd` now falls back to the `org.kde.breeze` Qt Quick Controls style when no style is set by the environment or desktop theme and `qqc2-breeze-style` is installed.
 
 ## 1.0.0 - 2026-11-29
 

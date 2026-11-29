@@ -13,6 +13,8 @@ sudo dnf install cmake ninja-build extra-cmake-modules \
   kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-kirigami
 ```
 
+At run time Keek also uses `kf6-kirigami` for the Settings tab and `qqc2-breeze-style` for the Breeze look of Qt Quick Controls (`keekd` falls back to `org.kde.breeze` when no `QT_QUICK_CONTROLS_STYLE` is set and the module is installed). Both ship with a Plasma desktop.
+
 The tests also need `dbus-run-session`, `kwin_wayland`, `dolphin` and `qdbus-qt6`. They ship with a Plasma desktop.
 
 ## Build and test
