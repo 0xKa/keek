@@ -150,7 +150,7 @@ private Q_SLOTS:
         QTest::newRow("portrait image") << fixture(u"image-portrait.jpg"_s) << QSize(480, 640);
         QTest::newRow("first PDF page whole") << fixture(u"pdf-document.pdf"_s) << QSize(608, 865);
         QTest::newRow("large image shrunk to the screen") << m_copies.filePath(u"large.png"_s) << QSize(1171, 918);
-        QTest::newRow("error with its message") << fixture(u"image-broken.png"_s) << QSize(496, 356);
+        QTest::newRow("error with its message") << fixture(u"image-broken.png"_s) << QSize(496, 351);
     }
 
     void thePopupFitsTheFile()

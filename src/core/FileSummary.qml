@@ -48,7 +48,7 @@ Column {
             anchors.horizontalCenter: parent.horizontalCenter
             color: summary.palette.windowText
             opacity: index === 0 ? 1 : Metrics.mutedOpacity
-            font.pixelSize: index === 0 ? Metrics.messageFontSize : Metrics.detailFontSize
+            font.pointSize: index === 0 ? Metrics.messageFontSize : Metrics.detailFontSize
             text: modelData
         }
     }
@@ -76,7 +76,7 @@ Column {
             width: Math.min(implicitWidth, Metrics.messageWidth)
             wrapMode: Text.WordWrap
             color: summary.palette.windowText
-            font.pixelSize: Metrics.messageFontSize
+            font.pointSize: Metrics.messageFontSize
             text: summary.message
         }
     }

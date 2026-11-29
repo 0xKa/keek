@@ -2,6 +2,13 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    id: metrics
+
+    readonly property FontMetrics baseFont: FontMetrics {
+        font: Application.font
+    }
+    readonly property real baseFontSize: Application.font.pointSize > 0 ? Application.font.pointSize : Application.font.pixelSize > 0 ? Application.font.pixelSize * 72 / 96 : 10
+
     readonly property int popupMinimumWidth: 480
     readonly property int popupMinimumHeight: 320
     readonly property int popupDefaultWidth: 960
@@ -11,9 +18,9 @@ QtObject {
     readonly property int revealDuration: 120
 
     readonly property int margin: 24
-    readonly property int titleHeight: 40
-    readonly property int titleFontSize: 14
-    readonly property int messageFontSize: 16
+    readonly property int titleHeight: Math.max(40, Math.ceil(metrics.baseFont.height * 2))
+    readonly property real titleFontSize: metrics.baseFontSize * 1.05
+    readonly property real messageFontSize: metrics.baseFontSize * 1.2
     readonly property int messageIconSize: 22
     readonly property int messageWidth: 420
     readonly property real mutedOpacity: 0.7
@@ -21,12 +28,12 @@ QtObject {
     readonly property int iconSize: 128
     readonly property int thumbnailSize: 256
     readonly property int detailSpacing: 6
-    readonly property int detailFontSize: 13
+    readonly property real detailFontSize: metrics.baseFontSize
 
     readonly property int sectionSpacing: 20
     readonly property int folderEntries: 8
     readonly property int entryListWidth: 360
-    readonly property int entryHeight: 28
+    readonly property int entryHeight: Math.max(28, Math.ceil(metrics.baseFont.height + metrics.entryPadding))
     readonly property int entryIconSize: 22
     readonly property int entryPadding: 8
     readonly property int cornerRadius: 6
@@ -36,7 +43,7 @@ QtObject {
     readonly property int tabWidthInCharacters: 4
     readonly property int linesPerScrollStep: 1
     readonly property int linesKeptOnPageScroll: 2
-    readonly property int noticeHeight: 28
+    readonly property int noticeHeight: Math.max(28, Math.ceil(metrics.baseFont.height + metrics.entryPadding))
 
     readonly property int controlBarHeight: 48
     readonly property int timeLabelWidth: 56

@@ -84,7 +84,7 @@ PreviewView {
                             width: entryColumn.width - Metrics.entryIconSize - Metrics.entryPadding
                             elide: Text.ElideMiddle
                             color: view.palette.text
-                            font.pixelSize: Metrics.detailFontSize
+                            font.pointSize: Metrics.detailFontSize
                             text: entry.modelData.name
                         }
                     }
@@ -95,7 +95,7 @@ PreviewView {
                     verticalAlignment: Text.AlignVCenter
                     color: view.palette.text
                     opacity: Metrics.mutedOpacity
-                    font.pixelSize: Metrics.detailFontSize
+                    font.pointSize: Metrics.detailFontSize
                     text: qsTr("and %1 more").arg(view.hiddenEntries)
                     visible: view.hiddenEntries > 0
                 }

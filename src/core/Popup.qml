@@ -78,7 +78,7 @@ Rectangle {
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideMiddle
         color: root.palette.windowText
-        font.pixelSize: Metrics.titleFontSize
+        font.pointSize: Metrics.titleFontSize
         text: root.controller.currentFileName
     }
 

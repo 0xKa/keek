@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Changed
+
+- The popup now scales its title, details, folder list and message text from the system font size instead of using fixed pixel sizes.
+
 ## 1.0.0 - 2026-11-29
 
 ### Added
