@@ -12,6 +12,12 @@ Page {
             width: implicitWidth
             text: qsTr("Settings")
         }
+
+        TabButton {
+            objectName: "keysTab"
+            width: implicitWidth
+            text: qsTr("Keys")
+        }
     }
 
     StackLayout {
@@ -19,6 +25,10 @@ Page {
         currentIndex: tabs.currentIndex
 
         SettingsPage {}
+
+        KeysPage {
+            objectName: "keysPage"
+        }
     }
 
     Shortcut {

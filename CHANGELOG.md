@@ -7,6 +7,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 ### Added
 
 - Previews for zip, 7-Zip and tar archives: how many files and folders they hold, their packed and unpacked size, and their first entries. When everything sits in one folder, the list shows that folder expanded, as Dolphin's tree view does.
+- A Keys tab in the Keek window that lists every key the popup understands.
 
 ### Changed
 

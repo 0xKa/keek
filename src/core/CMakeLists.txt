@@ -16,6 +16,7 @@ qt_add_qml_module(keekcore
         FolderView.qml
         ImageView.qml
         KeyScroller.qml
+        KeysPage.qml
         MainWindow.qml
         MediaView.qml
         Metrics.qml

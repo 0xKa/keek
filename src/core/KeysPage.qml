@@ -1,0 +1,111 @@
+import QtQuick
+import QtQuick.Controls
+import org.kde.kirigami as Kirigami
+
+Item {
+    id: page
+
+    implicitWidth: form.implicitWidth + Kirigami.Units.largeSpacing * 4
+    implicitHeight: Math.min(form.implicitHeight, Kirigami.Units.gridUnit * 24) + Kirigami.Units.largeSpacing * 4
+
+    ScrollView {
+        id: scroll
+
+        anchors.fill: parent
+        anchors.margins: Kirigami.Units.largeSpacing * 2
+        contentWidth: scroll.availableWidth
+        clip: true
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+        Kirigami.FormLayout {
+            id: form
+
+            width: scroll.availableWidth
+
+            Item {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: qsTr("In Dolphin")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("Space")
+                text: qsTr("Preview the selected files")
+            }
+
+            Item {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: qsTr("In the popup")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("↑ or ←")
+                text: qsTr("Show the previous file")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("↓ or →")
+                text: qsTr("Show the next file")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("Enter")
+                text: qsTr("Open the file in its default application")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("Space or Esc")
+                text: qsTr("Close the popup")
+            }
+
+            Item {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: qsTr("Text and PDF")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("Ctrl+↑ or Ctrl+↓")
+                text: qsTr("Scroll one line")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("Page Up or Page Down")
+                text: qsTr("Scroll one page")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("Home or End")
+                text: qsTr("Go to the top or the bottom")
+            }
+
+            Item {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: qsTr("Audio and video")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("K")
+                text: qsTr("Play or pause")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("M")
+                text: qsTr("Mute or unmute")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("Shift+← or Shift+→")
+                text: qsTr("Go back or forward 5 seconds")
+            }
+
+            Item {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: qsTr("In this window")
+            }
+
+            Label {
+                Kirigami.FormData.label: qsTr("Ctrl+W")
+                text: qsTr("Close the window")
+            }
+        }
+    }
+}

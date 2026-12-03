@@ -219,7 +219,7 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 
 Running `keek` with no command, or choosing Keek in the application menu, opens the Keek window. `keekd` shows it, so `keek` stays a small D-Bus client. Running `keek` again while it is open brings it to the front.
 
-- **Tabs run along the top.** For now there is one, Settings. `MainWindow.qml` holds the tab bar and one page per tab.
+- **Tabs run along the top:** Settings, and Keys, which lists every key from the "Keys" section below. `MainWindow.qml` holds the tab bar and one page per tab.
 - **The window is destroyed when it closes,** so it costs nothing while closed.
 - **Ctrl + W closes it.**
 
@@ -266,7 +266,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Enter | Close the popup and open the file in its default application. |
 | Space or Esc | Close the popup. |
 
-`Popup.qml` handles the arrows without modifiers, Enter, Space and Esc. Every other key goes to the view first. The text and PDF views scroll with `KeyScroller.qml` and show their position with `ScrollMarker.qml`.
+`Popup.qml` handles the arrows without modifiers, Enter, Space and Esc. Every other key goes to the view first. When a key changes, update the Keys tab in `KeysPage.qml` too. The text and PDF views scroll with `KeyScroller.qml` and show their position with `ScrollMarker.qml`.
 
 ### Which files the arrows move through
 

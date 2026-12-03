@@ -438,6 +438,25 @@ private Q_SLOTS:
         QCOMPARE(image.size(), controller.mainWindow()->size());
     }
 
+    void keysTabShowsTheKeys()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+
+        auto *tab = window->contentItem()->findChild<QQuickItem *>(u"keysTab"_s);
+        auto *keys = window->contentItem()->findChild<QQuickItem *>(u"keysPage"_s);
+        auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
+        QVERIFY(tab && keys && stop);
+        QVERIFY(!keys->isVisible());
+        QVERIFY(stop->isVisible());
+
+        click(window, tab);
+        QTRY_VERIFY(keys->isVisible());
+        QVERIFY(!stop->isVisible());
+    }
+
     void settingsTabFollowsTheSettings()
     {
         Controller controller;
