@@ -10,7 +10,7 @@ Fedora 44 with Plasma 6.8 and Qt 6.11. The build needs these packages:
 sudo dnf install cmake ninja-build extra-cmake-modules \
   qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtpdf-devel qt6-qtmultimedia-devel \
   kf6-kwindowsystem-devel kf6-kio-devel kf6-syntax-highlighting-devel \
-  kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-kirigami
+  kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-karchive-devel kf6-kirigami
 ```
 
 At run time Keek also uses `kf6-kirigami` for the Settings tab and `qqc2-breeze-style` for the Breeze look of Qt Quick Controls (`keekd` falls back to `org.kde.breeze` when no `QT_QUICK_CONTROLS_STYLE` is set and the module is installed). Both ship with a Plasma desktop.
@@ -121,6 +121,7 @@ A renderer is a `Renderer` value: an ID, the name of a QML view, and a function 
 | `audio` | `AudioView.qml` | Every `audio/*` type that is not text. | Qt Multimedia. Shows the cover from Dolphin's thumbnailer or the icon, with the title, artist and album when Qt can read them. Starts playing with sound. |
 | `video` | `VideoView.qml` | Every `video/*` type. | Qt Multimedia. Starts playing without sound. Clicking the picture plays or pauses. |
 | `folder` | `FolderView.qml` | Folders. | Shows how many files and folders it holds, its total size, its modification date and its first eight entries. Hidden entries are left out of the counts and the list, but not the size. |
+| `archive` | `ArchiveView.qml` | Zip, 7-Zip and tar archives, plain or compressed with gzip, bzip2, xz, lzma or zstd. | Shows how many files and folders it holds, its size and unpacked size, its modification date and its first eight entries. See "Archives" below. |
 | `fallback` | `FallbackView.qml` | Everything else, a missing file and a file Keek may not read. | Shows the thumbnail Dolphin would show, or the file's icon when there is none, with the type, size and modification date. When another renderer gave up on the file, it also shows why. |
 
 To add a renderer:
@@ -202,6 +203,17 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 ### Folder size
 
 `FolderInfo` adds up the size of every file under the folder on a Qt Concurrent worker thread, without following symbolic links. The popup shows the running total every 200 ms and the status stays `loading` until the count is done. Showing another file cancels the count.
+
+### Archives
+
+`ArchiveInfo` reads the archive with KArchive on a Qt Concurrent worker thread, and the status stays `loading` until it is done. Showing another file drops the result.
+
+- **Only listed types are accepted.** The renderer matches MIME type names exactly, because `.docx`, `.epub`, `.jar`, `.apk` and `.cbz` inherit `application/zip` and should keep their own previews. Rar, ISO and `ar` archives are not read; they get the fallback view, and so does a single compressed file such as `notes.txt.gz`.
+- **Counts cover the whole archive**, not just its top level. Hidden entries, whose names start with a dot, and everything inside a hidden folder are left out of the counts and the list, but not the unpacked size.
+- **A wrapper folder is opened.** When the top level holds a single folder and nothing else that is visible, the list shows that folder's entries and the details say which folder it is.
+- **Entry icons come from the file name**, since nothing is unpacked.
+- **A compressed tar is read to the end.** Tar has no table of contents, so KArchive decompresses the whole stream to list it. It streams, without temporary files, so memory stays small, but a very large `.tar.xz` takes a while to show.
+- **Errors.** An archive KArchive cannot open, including a 7-Zip archive with a password, shows the fallback details with a message that it may be damaged or protected by a password. A password-protected zip still lists, because its names are not encrypted.
 
 ## The Keek window
 
@@ -363,7 +375,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 | Test | Label | What it covers |
 |---|---|---|
-| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data) and image sizes. |
+| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, Enter, the close keys and screenshots. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size, the fade-in, switching files, scrolling, the media keys and a thumbnail. |

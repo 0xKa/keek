@@ -17,4 +17,5 @@ Renderer textRenderer();
 Renderer audioRenderer();
 Renderer videoRenderer();
 Renderer folderRenderer();
+Renderer archiveRenderer();
 Renderer fallbackRenderer();

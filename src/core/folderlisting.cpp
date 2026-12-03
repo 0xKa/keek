@@ -5,8 +5,6 @@
 
 #include <algorithm>
 
-namespace
-{
 QCollator naturalCollator()
 {
     QLocale locale;
@@ -17,7 +15,6 @@ QCollator naturalCollator()
     collator.setNumericMode(true);
     collator.setCaseSensitivity(Qt::CaseInsensitive);
     return collator;
-}
 }
 
 QFileInfoList sortedEntries(const QString &folder, bool includeHidden)

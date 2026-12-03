@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Added
+
+- Previews for zip, 7-Zip and tar archives: how many files and folders they hold, their packed and unpacked size, and their first entries. When everything sits in one folder, the list shows what is inside it.
+
 ## 1.1.0 - 2026-12-03
 
 ### Added

@@ -95,6 +95,10 @@ private Q_SLOTS:
         row("binary.bin", "fallback", "ready");
         row("empty", "fallback", "ready");
         row("folder", "folder", "ready");
+        row("archive-files.zip", "archive", "ready");
+        row("archive-project.tar.gz", "archive", "ready");
+        row("archive-broken.zip", "archive", "error");
+        row("archive-password.7z", "archive", "error");
         row("missing.png", "fallback", "error");
         row("unreadable.txt", "fallback", "error");
         row("locked", "fallback", "error");

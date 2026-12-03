@@ -1,3 +1,4 @@
+#include "archiveinfo.h"
 #include "defaultsettings.h"
 #include "fixtures.h"
 #include "folderinfo.h"
@@ -78,6 +79,16 @@ private Q_SLOTS:
         QTest::newRow("binary") << fixture("binary.bin") << u"fallback"_s;
         QTest::newRow("empty") << fixture("empty") << u"fallback"_s;
         QTest::newRow("folder") << fixture("folder") << u"folder"_s;
+        QTest::newRow("zip") << fixture("archive-files.zip") << u"archive"_s;
+        QTest::newRow("tar.gz") << fixture("archive-project.tar.gz") << u"archive"_s;
+        QTest::newRow("7z") << fixture("archive-password.7z") << u"archive"_s;
+        QTest::newRow("broken zip") << fixture("archive-broken.zip") << u"archive"_s;
+        QTest::newRow("tar.zst, by name") << u"/nonexistent/backup.tar.zst"_s << u"archive"_s;
+        QTest::newRow("tar.xz, by name") << u"/nonexistent/backup.tar.xz"_s << u"archive"_s;
+        QTest::newRow("comic book") << fixture("comic.cbz") << u"fallback"_s;
+        QTest::newRow("epub, by name") << u"/nonexistent/book.epub"_s << u"fallback"_s;
+        QTest::newRow("docx, by name") << u"/nonexistent/report.docx"_s << u"fallback"_s;
+        QTest::newRow("jar, by name") << u"/nonexistent/app.jar"_s << u"fallback"_s;
         QTest::newRow("pdf") << fixture("pdf-document.pdf") << u"pdf"_s;
         QTest::newRow("broken pdf") << fixture("pdf-broken.pdf") << u"pdf"_s;
         QTest::newRow("password pdf") << fixture("pdf-password.pdf") << u"pdf"_s;
@@ -226,6 +237,78 @@ private Q_SLOTS:
             FolderInfo info;
             info.setSource(QUrl::fromLocalFile(u"/usr"_s));
             info.setSource(QUrl::fromLocalFile(fixture("folder")));
+        }
+    }
+
+    void archiveInfoListsTheContentsOfAWrapperFolder()
+    {
+        ArchiveInfo info;
+        info.setSource(QUrl::fromLocalFile(fixture("archive-project.tar.gz")));
+        QTRY_VERIFY(!info.isLoading());
+
+        QVERIFY(!info.hasFailed());
+        QCOMPARE(info.root(), u"project-1.0"_s);
+        QCOMPARE(info.fileCount(), 7);
+        QCOMPARE(info.folderCount(), 4);
+        QCOMPARE(info.unpackedSize(), u"173 B"_s);
+        QStringList names;
+        for (const QVariant &entry : info.entries()) {
+            names.append(entry.toMap()["name"_L1].toString());
+        }
+        QCOMPARE(names, (QStringList{u"docs"_s, u"src"_s, u"tests"_s, u"CMakeLists.txt"_s, u"LICENSE"_s, u"README.md"_s}));
+        QCOMPARE(info.moreEntries(), 0);
+    }
+
+    void archiveInfoCountsAndListsTheVisibleEntries()
+    {
+        ArchiveInfo info;
+        info.setMaximumEntries(3);
+        info.setSource(QUrl::fromLocalFile(fixture("archive-files.zip")));
+        QTRY_VERIFY(!info.isLoading());
+
+        QVERIFY(!info.hasFailed());
+        QVERIFY(info.root().isEmpty());
+        QCOMPARE(info.fileCount(), 11);
+        QCOMPARE(info.folderCount(), 2);
+        QCOMPARE(info.unpackedSize(), u"90 B"_s);
+        QCOMPARE(info.entries().size(), 3);
+        QCOMPARE(info.moreEntries(), 6);
+        const QVariantMap first = info.entries().constFirst().toMap();
+        QCOMPARE(first["name"_L1].toString(), u"Photos"_s);
+        QCOMPARE(first["iconName"_L1].toString(), u"folder"_s);
+        const QVariantMap third = info.entries().at(2).toMap();
+        QCOMPARE(third["name"_L1].toString(), u"budget.csv"_s);
+        QVERIFY(!third["iconName"_L1].toString().isEmpty());
+    }
+
+    void archiveInfoReportsArchivesItCannotOpen_data()
+    {
+        QTest::addColumn<QString>("path");
+
+        QTest::newRow("damaged") << fixture("archive-broken.zip");
+        QTest::newRow("password") << fixture("archive-password.7z");
+        QTest::newRow("missing") << u"/nonexistent/backup.zip"_s;
+        QTest::newRow("not an archive") << fixture("text-plain.txt");
+    }
+
+    void archiveInfoReportsArchivesItCannotOpen()
+    {
+        QFETCH(QString, path);
+
+        ArchiveInfo info;
+        info.setSource(QUrl::fromLocalFile(path));
+        QTRY_VERIFY(!info.isLoading());
+        QVERIFY(info.hasFailed());
+        QCOMPARE(info.fileCount(), 0);
+        QVERIFY(info.entries().isEmpty());
+    }
+
+    void archiveInfoCanBeDestroyedWhileLoading()
+    {
+        for (int i = 0; i < 20; ++i) {
+            ArchiveInfo info;
+            info.setSource(QUrl::fromLocalFile(fixture("archive-project.tar.gz")));
+            info.setSource(QUrl::fromLocalFile(fixture("archive-files.zip")));
         }
     }
 

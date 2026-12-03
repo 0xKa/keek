@@ -8,6 +8,7 @@ RendererRegistry::RendererRegistry()
     m_renderers.push_back(audioRenderer());
     m_renderers.push_back(videoRenderer());
     m_renderers.push_back(folderRenderer());
+    m_renderers.push_back(archiveRenderer());
     m_renderers.push_back(fallbackRenderer());
 }
 
