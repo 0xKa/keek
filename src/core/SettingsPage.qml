@@ -6,123 +6,144 @@ import org.kde.kirigami as Kirigami
 Item {
     id: page
 
-    implicitWidth: column.implicitWidth + Kirigami.Units.largeSpacing * 4
-    implicitHeight: column.implicitHeight + Kirigami.Units.largeSpacing * 4
+    implicitWidth: form.implicitWidth + Kirigami.Units.largeSpacing * 4
+    implicitHeight: Math.min(form.implicitHeight, Kirigami.Units.gridUnit * 24) + footer.implicitHeight + Kirigami.Units.largeSpacing * 5
 
-    readonly property int wantedWhenClosed: stop.checked ? GeneralSettings.WhenClosed.Stop : GeneralSettings.WhenClosed.KeepReady
-    readonly property int wantedUnit: unit.currentIndex === 0 ? GeneralSettings.Unit.Seconds : GeneralSettings.Unit.Minutes
-    readonly property bool unapplied: page.wantedWhenClosed !== GeneralSettings.whenClosed || count.value !== GeneralSettings.stopAfter || page.wantedUnit !== GeneralSettings.stopAfterUnit || muteAudio.checked !== MediaSettings.audioMuted || muteVideo.checked !== MediaSettings.videoMuted
-
-    function apply() {
-        GeneralSettings.whenClosed = page.wantedWhenClosed;
-        GeneralSettings.stopAfter = count.value;
-        GeneralSettings.stopAfterUnit = page.wantedUnit;
-        MediaSettings.audioMuted = muteAudio.checked;
-        MediaSettings.videoMuted = muteVideo.checked;
+    SettingsDraft {
+        id: draft
     }
 
     ColumnLayout {
-        id: column
-
         anchors.fill: parent
         anchors.margins: Kirigami.Units.largeSpacing * 2
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.FormLayout {
-            Layout.fillWidth: true
+        ScrollView {
+            id: scroll
 
-            RowLayout {
-                Kirigami.FormData.label: qsTr("When the popup closes:")
-                Kirigami.FormData.buddyFor: stop
-                spacing: Kirigami.Units.smallSpacing
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: scroll.availableWidth
+            clip: true
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+            Kirigami.FormLayout {
+                id: form
+
+                width: scroll.availableWidth
+
+                RowLayout {
+                    Kirigami.FormData.label: qsTr("When the popup closes:")
+                    Kirigami.FormData.buddyFor: stop
+                    spacing: Kirigami.Units.smallSpacing
+
+                    CheckBox {
+                        id: stop
+
+                        objectName: "stop"
+                        text: qsTr("Stop Keek after")
+                        onToggled: draft.whenClosed = stop.checked ? GeneralSettings.WhenClosed.Stop : GeneralSettings.WhenClosed.KeepReady
+
+                        Binding on checked {
+                            value: draft.whenClosed === GeneralSettings.WhenClosed.Stop
+                        }
+                    }
+
+                    SpinBox {
+                        id: count
+
+                        objectName: "stopAfter"
+                        from: 0
+                        to: GeneralSettings.maximumStopAfter
+                        editable: true
+                        live: true
+                        enabled: stop.checked
+                        onValueChanged: draft.stopAfter = count.value
+
+                        Binding on value {
+                            value: draft.stopAfter
+                        }
+                    }
+
+                    ComboBox {
+                        id: unit
+
+                        objectName: "stopAfterUnit"
+                        model: [qsTr("seconds", "", count.value), qsTr("minutes", "", count.value)]
+                        enabled: stop.checked
+                        onActivated: draft.stopAfterUnit = unit.currentIndex === 0 ? GeneralSettings.Unit.Seconds : GeneralSettings.Unit.Minutes
+
+                        Binding on currentIndex {
+                            value: draft.stopAfterUnit === GeneralSettings.Unit.Seconds ? 0 : 1
+                        }
+                    }
+                }
+
+                SettingDescription {
+                    button: stop
+                    text: qsTr("When this is off, Keek stays ready and the next preview opens instantly. When it is on, Keek uses no memory once it has stopped, and the next preview takes as long as the first one after login. With 0, Keek stops as soon as the popup closes.")
+                }
+
+                Item {
+                    Kirigami.FormData.isSection: true
+                }
 
                 CheckBox {
-                    id: stop
+                    id: muteAudio
 
-                    objectName: "stop"
-                    text: qsTr("Stop Keek after")
+                    Kirigami.FormData.label: qsTr("Audio and video:")
+                    objectName: "muteAudio"
+                    text: qsTr("Mute audio")
+                    onToggled: draft.audioMuted = muteAudio.checked
 
                     Binding on checked {
-                        value: GeneralSettings.whenClosed === GeneralSettings.WhenClosed.Stop
+                        value: draft.audioMuted
                     }
                 }
 
-                SpinBox {
-                    id: count
+                CheckBox {
+                    id: muteVideo
 
-                    objectName: "stopAfter"
-                    from: 0
-                    to: GeneralSettings.maximumStopAfter
-                    editable: true
-                    live: true
-                    enabled: stop.checked
+                    objectName: "muteVideo"
+                    text: qsTr("Mute video")
+                    onToggled: draft.videoMuted = muteVideo.checked
 
-                    Binding on value {
-                        value: GeneralSettings.stopAfter
+                    Binding on checked {
+                        value: draft.videoMuted
                     }
                 }
 
-                ComboBox {
-                    id: unit
-
-                    objectName: "stopAfterUnit"
-                    model: [qsTr("seconds", "", count.value), qsTr("minutes", "", count.value)]
-                    enabled: stop.checked
-
-                    Binding on currentIndex {
-                        value: GeneralSettings.stopAfterUnit === GeneralSettings.Unit.Seconds ? 0 : 1
-                    }
+                SettingDescription {
+                    text: qsTr("Pressing M in the popup changes these too.")
                 }
             }
+        }
 
-            SettingDescription {
-                button: stop
-                text: qsTr("When this is off, Keek stays ready and the next preview opens instantly. When it is on, Keek uses no memory once it has stopped, and the next preview takes as long as the first one after login. With 0, Keek stops as soon as the popup closes.")
+        RowLayout {
+            id: footer
+
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            Button {
+                objectName: "defaults"
+                text: qsTr("Defaults")
+                icon.name: "document-revert"
+                enabled: !draft.atDefaults
+                onClicked: draft.restoreDefaults()
             }
 
             Item {
-                Kirigami.FormData.isSection: true
+                Layout.fillWidth: true
             }
 
-            CheckBox {
-                id: muteAudio
-
-                Kirigami.FormData.label: qsTr("Audio and video:")
-                objectName: "muteAudio"
-                text: qsTr("Mute audio")
-
-                Binding on checked {
-                    value: MediaSettings.audioMuted
-                }
+            Button {
+                objectName: "apply"
+                text: qsTr("Apply")
+                icon.name: "dialog-ok-apply"
+                enabled: draft.unapplied
+                onClicked: draft.apply()
             }
-
-            CheckBox {
-                id: muteVideo
-
-                objectName: "muteVideo"
-                text: qsTr("Mute video")
-
-                Binding on checked {
-                    value: MediaSettings.videoMuted
-                }
-            }
-
-            SettingDescription {
-                text: qsTr("Pressing M in the popup changes these too.")
-            }
-        }
-
-        Item {
-            Layout.fillHeight: true
-        }
-
-        Button {
-            objectName: "apply"
-            Layout.alignment: Qt.AlignRight
-            text: qsTr("Apply")
-            icon.name: "dialog-ok-apply"
-            enabled: page.unapplied
-            onClicked: page.apply()
         }
     }
 }

@@ -1,0 +1,83 @@
+#pragma once
+
+#include "generalsettings.h"
+#include "mediasettings.h"
+
+#include <QObject>
+#include <QtQmlIntegration/qqmlintegration.h>
+
+#include <functional>
+#include <vector>
+
+class SettingsDraft : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(GeneralSettings::WhenClosed whenClosed READ whenClosed WRITE setWhenClosed NOTIFY whenClosedChanged FINAL)
+    Q_PROPERTY(int stopAfter READ stopAfter WRITE setStopAfter NOTIFY stopAfterChanged FINAL)
+    Q_PROPERTY(GeneralSettings::Unit stopAfterUnit READ stopAfterUnit WRITE setStopAfterUnit NOTIFY stopAfterUnitChanged FINAL)
+    Q_PROPERTY(bool audioMuted READ isAudioMuted WRITE setAudioMuted NOTIFY audioMutedChanged FINAL)
+    Q_PROPERTY(bool videoMuted READ isVideoMuted WRITE setVideoMuted NOTIFY videoMutedChanged FINAL)
+    Q_PROPERTY(bool unapplied READ hasUnapplied NOTIFY unappliedChanged FINAL)
+    Q_PROPERTY(bool atDefaults READ isAtDefaults NOTIFY atDefaultsChanged FINAL)
+
+public:
+    explicit SettingsDraft(QObject *parent = nullptr);
+
+    GeneralSettings::WhenClosed whenClosed() const;
+    void setWhenClosed(GeneralSettings::WhenClosed whenClosed);
+    int stopAfter() const;
+    void setStopAfter(int count);
+    GeneralSettings::Unit stopAfterUnit() const;
+    void setStopAfterUnit(GeneralSettings::Unit unit);
+    bool isAudioMuted() const;
+    void setAudioMuted(bool muted);
+    bool isVideoMuted() const;
+    void setVideoMuted(bool muted);
+
+    bool hasUnapplied() const;
+    bool isAtDefaults() const;
+
+    Q_INVOKABLE void apply();
+    Q_INVOKABLE void restoreDefaults();
+
+Q_SIGNALS:
+    void whenClosedChanged();
+    void stopAfterChanged();
+    void stopAfterUnitChanged();
+    void audioMutedChanged();
+    void videoMutedChanged();
+    void unappliedChanged();
+    void atDefaultsChanged();
+
+private:
+    struct Entry {
+        std::function<bool()> isUnapplied;
+        std::function<bool()> isDefault;
+        std::function<void()> apply;
+        std::function<void()> restoreDefault;
+    };
+
+    template<typename Value>
+    void setField(Value SettingsDraft::*field, Value value, void (SettingsDraft::*signal)());
+
+    template<typename Owner, typename Value>
+    void addEntry(Owner *owner,
+                  Value (Owner::*getter)() const,
+                  void (Owner::*setter)(Value),
+                  void (Owner::*ownerSignal)(),
+                  Value defaultValue,
+                  Value SettingsDraft::*field,
+                  void (SettingsDraft::*draftSignal)());
+
+    void updateState();
+
+    GeneralSettings::WhenClosed m_whenClosed = GeneralSettings::defaultWhenClosed;
+    int m_stopAfter = GeneralSettings::defaultStopAfter;
+    GeneralSettings::Unit m_stopAfterUnit = GeneralSettings::defaultStopAfterUnit;
+    bool m_audioMuted = MediaSettings::defaultAudioMuted;
+    bool m_videoMuted = MediaSettings::defaultVideoMuted;
+    bool m_unapplied = false;
+    bool m_atDefaults = true;
+    std::vector<Entry> m_entries;
+};

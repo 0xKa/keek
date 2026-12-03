@@ -60,6 +60,8 @@ qt_add_qml_module(keekcore
         renderer.h
         rendererregistry.cpp
         rendererregistry.h
+        settingsdraft.cpp
+        settingsdraft.h
         textfile.cpp
         textfile.h
         texthighlighter.cpp

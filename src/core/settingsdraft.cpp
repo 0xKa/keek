@@ -1,0 +1,182 @@
+#include "settingsdraft.h"
+
+#include <algorithm>
+
+SettingsDraft::SettingsDraft(QObject *parent)
+    : QObject(parent)
+{
+    GeneralSettings *general = GeneralSettings::instance();
+    MediaSettings *media = MediaSettings::instance();
+
+    addEntry(general,
+             &GeneralSettings::whenClosed,
+             &GeneralSettings::setWhenClosed,
+             &GeneralSettings::whenClosedChanged,
+             GeneralSettings::defaultWhenClosed,
+             &SettingsDraft::m_whenClosed,
+             &SettingsDraft::whenClosedChanged);
+    addEntry(general,
+             &GeneralSettings::stopAfter,
+             &GeneralSettings::setStopAfter,
+             &GeneralSettings::stopAfterChanged,
+             GeneralSettings::defaultStopAfter,
+             &SettingsDraft::m_stopAfter,
+             &SettingsDraft::stopAfterChanged);
+    addEntry(general,
+             &GeneralSettings::stopAfterUnit,
+             &GeneralSettings::setStopAfterUnit,
+             &GeneralSettings::stopAfterUnitChanged,
+             GeneralSettings::defaultStopAfterUnit,
+             &SettingsDraft::m_stopAfterUnit,
+             &SettingsDraft::stopAfterUnitChanged);
+    addEntry(media,
+             &MediaSettings::isAudioMuted,
+             &MediaSettings::setAudioMuted,
+             &MediaSettings::audioMutedChanged,
+             MediaSettings::defaultAudioMuted,
+             &SettingsDraft::m_audioMuted,
+             &SettingsDraft::audioMutedChanged);
+    addEntry(media,
+             &MediaSettings::isVideoMuted,
+             &MediaSettings::setVideoMuted,
+             &MediaSettings::videoMutedChanged,
+             MediaSettings::defaultVideoMuted,
+             &SettingsDraft::m_videoMuted,
+             &SettingsDraft::videoMutedChanged);
+    updateState();
+}
+
+GeneralSettings::WhenClosed SettingsDraft::whenClosed() const
+{
+    return m_whenClosed;
+}
+
+void SettingsDraft::setWhenClosed(GeneralSettings::WhenClosed whenClosed)
+{
+    setField(&SettingsDraft::m_whenClosed, whenClosed, &SettingsDraft::whenClosedChanged);
+}
+
+int SettingsDraft::stopAfter() const
+{
+    return m_stopAfter;
+}
+
+void SettingsDraft::setStopAfter(int count)
+{
+    count = std::clamp(count, 0, GeneralSettings::instance()->maximumStopAfter());
+    setField(&SettingsDraft::m_stopAfter, count, &SettingsDraft::stopAfterChanged);
+}
+
+GeneralSettings::Unit SettingsDraft::stopAfterUnit() const
+{
+    return m_stopAfterUnit;
+}
+
+void SettingsDraft::setStopAfterUnit(GeneralSettings::Unit unit)
+{
+    setField(&SettingsDraft::m_stopAfterUnit, unit, &SettingsDraft::stopAfterUnitChanged);
+}
+
+bool SettingsDraft::isAudioMuted() const
+{
+    return m_audioMuted;
+}
+
+void SettingsDraft::setAudioMuted(bool muted)
+{
+    setField(&SettingsDraft::m_audioMuted, muted, &SettingsDraft::audioMutedChanged);
+}
+
+bool SettingsDraft::isVideoMuted() const
+{
+    return m_videoMuted;
+}
+
+void SettingsDraft::setVideoMuted(bool muted)
+{
+    setField(&SettingsDraft::m_videoMuted, muted, &SettingsDraft::videoMutedChanged);
+}
+
+bool SettingsDraft::hasUnapplied() const
+{
+    return m_unapplied;
+}
+
+bool SettingsDraft::isAtDefaults() const
+{
+    return m_atDefaults;
+}
+
+void SettingsDraft::apply()
+{
+    for (const Entry &entry : m_entries) {
+        entry.apply();
+    }
+    updateState();
+}
+
+void SettingsDraft::restoreDefaults()
+{
+    for (const Entry &entry : m_entries) {
+        entry.restoreDefault();
+    }
+}
+
+template<typename Value>
+void SettingsDraft::setField(Value SettingsDraft::*field, Value value, void (SettingsDraft::*signal)())
+{
+    if (this->*field == value) {
+        return;
+    }
+    this->*field = value;
+    Q_EMIT(this->*signal)();
+    updateState();
+}
+
+template<typename Owner, typename Value>
+void SettingsDraft::addEntry(Owner *owner,
+                             Value (Owner::*getter)() const,
+                             void (Owner::*setter)(Value),
+                             void (Owner::*ownerSignal)(),
+                             Value defaultValue,
+                             Value SettingsDraft::*field,
+                             void (SettingsDraft::*draftSignal)())
+{
+    this->*field = (owner->*getter)();
+    connect(owner, ownerSignal, this, [this, owner, getter, field, draftSignal] {
+        setField(field, (owner->*getter)(), draftSignal);
+        updateState();
+    });
+    m_entries.push_back({
+        [this, owner, getter, field] {
+            return this->*field != (owner->*getter)();
+        },
+        [this, defaultValue, field] {
+            return this->*field == defaultValue;
+        },
+        [this, owner, setter, field] {
+            (owner->*setter)(this->*field);
+        },
+        [this, defaultValue, field, draftSignal] {
+            setField(field, defaultValue, draftSignal);
+        },
+    });
+}
+
+void SettingsDraft::updateState()
+{
+    const bool unapplied = std::ranges::any_of(m_entries, [](const Entry &entry) {
+        return entry.isUnapplied();
+    });
+    const bool atDefaults = std::ranges::all_of(m_entries, [](const Entry &entry) {
+        return entry.isDefault();
+    });
+    if (unapplied != m_unapplied) {
+        m_unapplied = unapplied;
+        Q_EMIT unappliedChanged();
+    }
+    if (atDefaults != m_atDefaults) {
+        m_atDefaults = atDefaults;
+        Q_EMIT atDefaultsChanged();
+    }
+}

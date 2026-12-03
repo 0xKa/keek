@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Added
+
+- A Defaults button in the Settings tab that restores every setting to its default value once Apply is pressed.
+
 ### Changed
 
 - The popup now scales its title, details, folder list and message text from the system font size instead of using fixed pixel sizes.

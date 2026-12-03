@@ -35,7 +35,7 @@ MediaSettings *MediaSettings::create(QQmlEngine *, QJSEngine *)
 
 bool MediaSettings::isVideoMuted() const
 {
-    return mediaGroup().readEntry("VideoMuted", true);
+    return mediaGroup().readEntry("VideoMuted", defaultVideoMuted);
 }
 
 void MediaSettings::setVideoMuted(bool muted)
@@ -49,7 +49,7 @@ void MediaSettings::setVideoMuted(bool muted)
 
 bool MediaSettings::isAudioMuted() const
 {
-    return mediaGroup().readEntry("AudioMuted", false);
+    return mediaGroup().readEntry("AudioMuted", defaultAudioMuted);
 }
 
 void MediaSettings::setAudioMuted(bool muted)
@@ -64,6 +64,12 @@ void MediaSettings::setAudioMuted(bool muted)
 bool MediaSettings::autoplay() const
 {
     return qEnvironmentVariable("KEEK_AUTOPLAY") != "0"_L1;
+}
+
+void MediaSettings::reset()
+{
+    setVideoMuted(defaultVideoMuted);
+    setAudioMuted(defaultAudioMuted);
 }
 
 void MediaSettings::write(const char *key, bool value)

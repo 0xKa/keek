@@ -103,6 +103,7 @@ The application ID is set once, as `KEEK_APP_ID` in the top-level `CMakeLists.tx
 - **`PopupWindow`** is the one place that creates and shows the popup. A later move to a layer-shell overlay changes this class and nothing else.
 - **`MainWindow`** creates and shows the Keek window. `Controller` creates it when it is opened and destroys it when it is closed.
 - **`GeneralSettings`** and **`MediaSettings`** read and write `~/.config/keekrc`. Each is one object for the whole process, shared by the controller and both windows, so a change made in the Keek window reaches the popup at once.
+- **`SettingsDraft`** holds the Settings tab's unapplied edits, tracks `unapplied` and `atDefaults`, applies changes to the settings singletons, and stages default values for the Defaults button.
 - **`RendererRegistry`** picks a renderer for a file from its MIME type.
 - **`DBusService`** exposes the controller on the session bus. It contains no logic of its own.
 
@@ -212,7 +213,7 @@ Running `keek` with no command, or choosing Keek in the application menu, opens 
 
 ### Settings
 
-Changes in the Settings tab are saved only when Apply is pressed. Apply is enabled while any control differs from the saved value, and closing the window drops what was not applied. A setting changed elsewhere while the window is open, such as M in the popup, shows at once and leaves the other unapplied changes as they are.
+Changes in the Settings tab are staged in `SettingsDraft` and saved only when Apply is pressed. Apply is enabled while any control differs from the saved value, Defaults stages the default values without saving and is enabled while any control differs from its default, and closing the window drops what was not applied. A setting changed elsewhere while the window is open, such as M in the popup, shows at once and leaves the other unapplied changes as they are.
 
 ```ini
 [General]

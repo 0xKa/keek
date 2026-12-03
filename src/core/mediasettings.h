@@ -16,6 +16,9 @@ class MediaSettings : public QObject
     Q_PROPERTY(bool autoplay READ autoplay CONSTANT FINAL)
 
 public:
+    static constexpr bool defaultVideoMuted = true;
+    static constexpr bool defaultAudioMuted = false;
+
     static MediaSettings *instance();
     static MediaSettings *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 
@@ -24,6 +27,7 @@ public:
     bool isAudioMuted() const;
     void setAudioMuted(bool muted);
     bool autoplay() const;
+    void reset();
 
 Q_SIGNALS:
     void videoMutedChanged();

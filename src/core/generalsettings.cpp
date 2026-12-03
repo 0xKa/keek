@@ -13,7 +13,6 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-constexpr int defaultStopAfter = 10;
 constexpr int maximumCount = 999;
 
 constexpr std::array whenClosedNames = {
@@ -81,7 +80,7 @@ GeneralSettings *GeneralSettings::create(QQmlEngine *, QJSEngine *)
 
 GeneralSettings::WhenClosed GeneralSettings::whenClosed() const
 {
-    return readName(whenClosedNames, "WhenClosed", WhenClosed::KeepReady);
+    return readName(whenClosedNames, "WhenClosed", defaultWhenClosed);
 }
 
 void GeneralSettings::setWhenClosed(WhenClosed whenClosed)
@@ -112,7 +111,7 @@ void GeneralSettings::setStopAfter(int count)
 
 GeneralSettings::Unit GeneralSettings::stopAfterUnit() const
 {
-    return readName(unitNames, "StopAfterUnit", Unit::Minutes);
+    return readName(unitNames, "StopAfterUnit", defaultStopAfterUnit);
 }
 
 void GeneralSettings::setStopAfterUnit(Unit unit)
@@ -134,4 +133,11 @@ std::chrono::seconds GeneralSettings::stopDelay() const
 {
     const std::chrono::seconds count(stopAfter());
     return stopAfterUnit() == Unit::Minutes ? count * 60 : count;
+}
+
+void GeneralSettings::reset()
+{
+    setWhenClosed(defaultWhenClosed);
+    setStopAfter(defaultStopAfter);
+    setStopAfterUnit(defaultStopAfterUnit);
 }

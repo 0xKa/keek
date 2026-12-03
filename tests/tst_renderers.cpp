@@ -4,6 +4,7 @@
 #include "imageinfo.h"
 #include "mediasettings.h"
 #include "rendererregistry.h"
+#include "settingsdraft.h"
 #include "textfile.h"
 
 #include <KConfigGroup>
@@ -269,6 +270,66 @@ private Q_SLOTS:
         group.deleteGroup();
         group.sync();
         QCOMPARE(settings->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
+    }
+
+    void settingsDraftStagesAppliesAndRestoresDefaults()
+    {
+        GeneralSettings *general = GeneralSettings::instance();
+        MediaSettings *media = MediaSettings::instance();
+        general->reset();
+        media->reset();
+
+        SettingsDraft draft;
+        QVERIFY(!draft.hasUnapplied());
+        QVERIFY(draft.isAtDefaults());
+
+        draft.setWhenClosed(GeneralSettings::WhenClosed::Stop);
+        draft.setStopAfter(-5);
+        QCOMPARE(draft.stopAfter(), 0);
+        draft.setStopAfter(100000);
+        QCOMPARE(draft.stopAfter(), general->maximumStopAfter());
+        draft.setStopAfter(25);
+        draft.setStopAfterUnit(GeneralSettings::Unit::Seconds);
+        draft.setAudioMuted(true);
+        draft.setVideoMuted(false);
+
+        QVERIFY(draft.hasUnapplied());
+        QVERIFY(!draft.isAtDefaults());
+        QCOMPARE(general->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
+        QVERIFY(!media->isAudioMuted());
+
+        draft.apply();
+        QVERIFY(!draft.hasUnapplied());
+        QVERIFY(!draft.isAtDefaults());
+        QCOMPARE(general->whenClosed(), GeneralSettings::WhenClosed::Stop);
+        QCOMPARE(general->stopAfter(), 25);
+        QCOMPARE(general->stopAfterUnit(), GeneralSettings::Unit::Seconds);
+        QVERIFY(media->isAudioMuted());
+        QVERIFY(!media->isVideoMuted());
+
+        draft.setVideoMuted(true);
+        QVERIFY(draft.hasUnapplied());
+        media->setVideoMuted(true);
+        QVERIFY(!draft.hasUnapplied());
+
+        draft.restoreDefaults();
+        QVERIFY(draft.isAtDefaults());
+        QVERIFY(draft.hasUnapplied());
+        QCOMPARE(draft.whenClosed(), GeneralSettings::defaultWhenClosed);
+        QCOMPARE(draft.stopAfter(), GeneralSettings::defaultStopAfter);
+        QCOMPARE(draft.stopAfterUnit(), GeneralSettings::defaultStopAfterUnit);
+        QCOMPARE(draft.isAudioMuted(), MediaSettings::defaultAudioMuted);
+        QCOMPARE(draft.isVideoMuted(), MediaSettings::defaultVideoMuted);
+        QCOMPARE(general->whenClosed(), GeneralSettings::WhenClosed::Stop);
+
+        draft.apply();
+        QVERIFY(!draft.hasUnapplied());
+        QVERIFY(draft.isAtDefaults());
+        QCOMPARE(general->whenClosed(), GeneralSettings::defaultWhenClosed);
+        QCOMPARE(general->stopAfter(), GeneralSettings::defaultStopAfter);
+        QCOMPARE(general->stopAfterUnit(), GeneralSettings::defaultStopAfterUnit);
+        QCOMPARE(media->isAudioMuted(), MediaSettings::defaultAudioMuted);
+        QCOMPARE(media->isVideoMuted(), MediaSettings::defaultVideoMuted);
     }
 
     void imageInfoHasNoSizeForOtherFiles()

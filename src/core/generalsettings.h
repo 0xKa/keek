@@ -31,6 +31,10 @@ public:
     };
     Q_ENUM(Unit)
 
+    static constexpr WhenClosed defaultWhenClosed = WhenClosed::KeepReady;
+    static constexpr int defaultStopAfter = 10;
+    static constexpr Unit defaultStopAfterUnit = Unit::Minutes;
+
     static GeneralSettings *instance();
     static GeneralSettings *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 
@@ -42,6 +46,7 @@ public:
     void setStopAfterUnit(Unit unit);
     int maximumStopAfter() const;
     std::chrono::seconds stopDelay() const;
+    void reset();
 
 Q_SIGNALS:
     void whenClosedChanged();
