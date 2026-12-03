@@ -11,6 +11,7 @@
 #include <KSharedConfig>
 
 #include <QFile>
+#include <QMetaProperty>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -28,6 +29,22 @@ QString writeFile(const QTemporaryDir &dir, const QString &name, const QByteArra
     }
     file.write(data);
     return path;
+}
+
+QVariant otherValue(const QMetaProperty &property, int value)
+{
+    if (property.isEnumType()) {
+        const QMetaEnum values = property.enumerator();
+        for (int i = 0; i < values.keyCount(); ++i) {
+            if (values.value(i) != value) {
+                return values.value(i);
+            }
+        }
+    }
+    if (property.metaType() == QMetaType::fromType<bool>()) {
+        return !value;
+    }
+    return value + 1;
 }
 }
 
@@ -330,6 +347,53 @@ private Q_SLOTS:
         QCOMPARE(general->stopAfterUnit(), GeneralSettings::defaultStopAfterUnit);
         QCOMPARE(media->isAudioMuted(), MediaSettings::defaultAudioMuted);
         QCOMPARE(media->isVideoMuted(), MediaSettings::defaultVideoMuted);
+    }
+
+    void settingsDraftCoversEverySetting()
+    {
+        GeneralSettings::instance()->reset();
+        MediaSettings::instance()->reset();
+        const std::array<QObject *, 2> owners = {GeneralSettings::instance(), MediaSettings::instance()};
+
+        SettingsDraft draft;
+        const QMetaObject *meta = draft.metaObject();
+        QStringList staged;
+        for (int i = meta->propertyOffset(); i < meta->propertyCount(); ++i) {
+            const QMetaProperty property = meta->property(i);
+            if (!property.isWritable()) {
+                continue;
+            }
+            const char *name = property.name();
+            staged.append(QString::fromLatin1(name));
+            const auto owner = std::ranges::find_if(owners, [name](const QObject *object) {
+                return object->metaObject()->indexOfProperty(name) >= 0;
+            });
+            QVERIFY2(owner != owners.end(), name);
+
+            const int saved = (*owner)->property(name).toInt();
+            const QVariant changed = otherValue(property, saved);
+            QVERIFY2(property.write(&draft, changed), name);
+            QVERIFY2(draft.hasUnapplied(), name);
+            QVERIFY2(!draft.isAtDefaults(), name);
+
+            draft.apply();
+            QCOMPARE((*owner)->property(name).toInt(), changed.toInt());
+
+            draft.restoreDefaults();
+            QVERIFY2(draft.isAtDefaults(), name);
+            draft.apply();
+            QCOMPARE((*owner)->property(name).toInt(), saved);
+        }
+
+        for (const QObject *owner : owners) {
+            const QMetaObject *ownerMeta = owner->metaObject();
+            for (int i = ownerMeta->propertyOffset(); i < ownerMeta->propertyCount(); ++i) {
+                const QMetaProperty property = ownerMeta->property(i);
+                if (property.isWritable()) {
+                    QVERIFY2(staged.contains(QString::fromLatin1(property.name())), property.name());
+                }
+            }
+        }
     }
 
     void imageInfoHasNoSizeForOtherFiles()
