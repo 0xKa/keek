@@ -36,6 +36,9 @@ QtObject {
     readonly property int entryHeight: Math.max(28, Math.ceil(metrics.baseFont.height + metrics.entryPadding))
     readonly property int entryIconSize: 22
     readonly property int entryPadding: 8
+    readonly property int entryChevronSize: 10
+    readonly property int entryIndent: metrics.entryChevronSize + metrics.entryPadding
+    readonly property real entryGuideOpacity: 0.25
     readonly property int cornerRadius: 6
 
     readonly property int textPaddingX: 16

@@ -127,7 +127,7 @@ void FolderInfo::load()
             }
             if (m_entries.size() < m_maximumEntries) {
                 const KFileItem item(QUrl::fromLocalFile(entry.absoluteFilePath()));
-                m_entries.append(QVariantMap{{u"name"_s, entry.fileName()}, {u"iconName"_s, item.iconName()}});
+                m_entries.append(QVariantMap{{u"name"_s, entry.fileName()}, {u"iconName"_s, item.iconName()}, {u"folder"_s, entry.isDir()}});
             }
         }
         startCounting(folder);

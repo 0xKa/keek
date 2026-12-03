@@ -208,7 +208,7 @@ QVariantList ArchiveInfo::entries() const
     const qsizetype count = std::min<qsizetype>(m_listing.entries.size(), std::max(0, m_maximumEntries));
     for (qsizetype i = 0; i < count; ++i) {
         const ArchiveEntry &entry = m_listing.entries.at(i);
-        entries.append(QVariantMap{{u"name"_s, entry.name}, {u"iconName"_s, entryIconName(entry)}});
+        entries.append(QVariantMap{{u"name"_s, entry.name}, {u"iconName"_s, entryIconName(entry)}, {u"folder"_s, entry.folder}});
     }
     return entries;
 }

@@ -14,15 +14,6 @@ PreviewView {
         return info.fileCount === 0 ? folders : qsTr("%1, %2").arg(files).arg(folders);
     }
 
-    function detailLines(): list<string> {
-        const lines = [view.countText(), qsTr("%1, %2 unpacked").arg(details.size).arg(info.unpackedSize)];
-        if (info.root !== "") {
-            lines.push(qsTr("Everything is in %1").arg(info.root));
-        }
-        lines.push(qsTr("Modified %1").arg(details.modified));
-        return lines;
-    }
-
     ready: !info.loading
     error: info.failed ? qsTr("This archive could not be opened. It may be damaged or protected by a password.") : ""
     preferredWidth: layout.implicitWidth + Metrics.margin * 2
@@ -52,13 +43,14 @@ PreviewView {
             anchors.horizontalCenter: parent.horizontalCenter
             thumbnails: false
             iconName: details.iconName
-            details: view.detailLines()
+            details: [view.countText(), qsTr("%1, %2 unpacked").arg(details.size).arg(info.unpackedSize), qsTr("Modified %1").arg(details.modified)]
         }
 
         EntryList {
             anchors.horizontalCenter: parent.horizontalCenter
             entries: info.entries
             moreEntries: info.moreEntries
+            parentName: info.root
         }
     }
 }

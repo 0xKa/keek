@@ -6,7 +6,11 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Added
 
-- Previews for zip, 7-Zip and tar archives: how many files and folders they hold, their packed and unpacked size, and their first entries. When everything sits in one folder, the list shows what is inside it.
+- Previews for zip, 7-Zip and tar archives: how many files and folders they hold, their packed and unpacked size, and their first entries. When everything sits in one folder, the list shows that folder expanded, as Dolphin's tree view does.
+
+### Changed
+
+- Folders in a folder's list of entries are marked with a chevron, as in Dolphin's tree view.
 
 ## 1.1.0 - 2026-12-03
 

@@ -210,7 +210,7 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 
 - **Only listed types are accepted.** The renderer matches MIME type names exactly, because `.docx`, `.epub`, `.jar`, `.apk` and `.cbz` inherit `application/zip` and should keep their own previews. Rar, ISO and `ar` archives are not read; they get the fallback view, and so does a single compressed file such as `notes.txt.gz`.
 - **Counts cover the whole archive**, not just its top level. Hidden entries, whose names start with a dot, and everything inside a hidden folder are left out of the counts and the list, but not the unpacked size.
-- **A wrapper folder is opened.** When the top level holds a single folder and nothing else that is visible, the list shows that folder's entries and the details say which folder it is.
+- **A wrapper folder is opened.** When the top level holds a single folder and nothing else that is visible, the list shows that folder as an expanded row with its entries indented beneath it, as Dolphin's tree view does.
 - **Entry icons come from the file name**, since nothing is unpacked.
 - **A compressed tar is read to the end.** Tar has no table of contents, so KArchive decompresses the whole stream to list it. It streams, without temporary files, so memory stays small, but a very large `.tar.xz` takes a while to show.
 - **Errors.** An archive KArchive cannot open, including a 7-Zip archive with a password, shows the fallback details with a message that it may be damaged or protected by a password. A password-protected zip still lists, because its names are not encrypted.
