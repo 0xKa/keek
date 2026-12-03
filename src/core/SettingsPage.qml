@@ -15,8 +15,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Kirigami.Units.largeSpacing * 2
-        spacing: Kirigami.Units.largeSpacing
+        spacing: 0
 
         ScrollView {
             id: scroll
@@ -26,95 +25,104 @@ Item {
             contentWidth: scroll.availableWidth
             clip: true
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: ScrollBar.AlwaysOn
 
-            Kirigami.FormLayout {
-                id: form
+            Item {
 
                 width: scroll.availableWidth
+                implicitHeight: form.implicitHeight + Kirigami.Units.largeSpacing * 3
 
-                RowLayout {
-                    Kirigami.FormData.label: qsTr("When the popup closes:")
-                    Kirigami.FormData.buddyFor: stop
-                    spacing: Kirigami.Units.smallSpacing
+                Kirigami.FormLayout {
+                    id: form
+
+                    x: Kirigami.Units.largeSpacing * 2
+                    y: Kirigami.Units.largeSpacing * 2
+                    width: scroll.availableWidth - Kirigami.Units.largeSpacing * 4
+
+                    RowLayout {
+                        Kirigami.FormData.label: qsTr("When the popup closes:")
+                        Kirigami.FormData.buddyFor: stop
+                        spacing: Kirigami.Units.smallSpacing
+
+                        CheckBox {
+                            id: stop
+
+                            objectName: "stop"
+                            text: qsTr("Stop Keek after")
+                            onToggled: draft.whenClosed = stop.checked ? GeneralSettings.WhenClosed.Stop : GeneralSettings.WhenClosed.KeepReady
+
+                            Binding on checked {
+                                value: draft.whenClosed === GeneralSettings.WhenClosed.Stop
+                            }
+                        }
+
+                        SpinBox {
+                            id: count
+
+                            objectName: "stopAfter"
+                            from: 0
+                            to: GeneralSettings.maximumStopAfter
+                            editable: true
+                            live: true
+                            enabled: stop.checked
+                            onValueChanged: draft.stopAfter = count.value
+
+                            Binding on value {
+                                value: draft.stopAfter
+                            }
+                        }
+
+                        ComboBox {
+                            id: unit
+
+                            objectName: "stopAfterUnit"
+                            model: [qsTr("seconds", "", count.value), qsTr("minutes", "", count.value)]
+                            enabled: stop.checked
+                            onActivated: draft.stopAfterUnit = unit.currentIndex === 0 ? GeneralSettings.Unit.Seconds : GeneralSettings.Unit.Minutes
+
+                            Binding on currentIndex {
+                                value: draft.stopAfterUnit === GeneralSettings.Unit.Seconds ? 0 : 1
+                            }
+                        }
+                    }
+
+                    SettingDescription {
+                        button: stop
+                        text: qsTr("When this is off, Keek stays ready and the next preview opens instantly. When it is on, Keek uses no memory once it has stopped, and the next preview takes as long as the first one after login. With 0, Keek stops as soon as the popup closes.")
+                    }
+
+                    Item {
+                        Kirigami.FormData.isSection: true
+                    }
 
                     CheckBox {
-                        id: stop
+                        id: muteAudio
 
-                        objectName: "stop"
-                        text: qsTr("Stop Keek after")
-                        onToggled: draft.whenClosed = stop.checked ? GeneralSettings.WhenClosed.Stop : GeneralSettings.WhenClosed.KeepReady
+                        Kirigami.FormData.label: qsTr("Audio and video:")
+                        objectName: "muteAudio"
+                        text: qsTr("Mute audio")
+                        onToggled: draft.audioMuted = muteAudio.checked
 
                         Binding on checked {
-                            value: draft.whenClosed === GeneralSettings.WhenClosed.Stop
+                            value: draft.audioMuted
                         }
                     }
 
-                    SpinBox {
-                        id: count
+                    CheckBox {
+                        id: muteVideo
 
-                        objectName: "stopAfter"
-                        from: 0
-                        to: GeneralSettings.maximumStopAfter
-                        editable: true
-                        live: true
-                        enabled: stop.checked
-                        onValueChanged: draft.stopAfter = count.value
+                        objectName: "muteVideo"
+                        text: qsTr("Mute video")
+                        onToggled: draft.videoMuted = muteVideo.checked
 
-                        Binding on value {
-                            value: draft.stopAfter
+                        Binding on checked {
+                            value: draft.videoMuted
                         }
                     }
 
-                    ComboBox {
-                        id: unit
-
-                        objectName: "stopAfterUnit"
-                        model: [qsTr("seconds", "", count.value), qsTr("minutes", "", count.value)]
-                        enabled: stop.checked
-                        onActivated: draft.stopAfterUnit = unit.currentIndex === 0 ? GeneralSettings.Unit.Seconds : GeneralSettings.Unit.Minutes
-
-                        Binding on currentIndex {
-                            value: draft.stopAfterUnit === GeneralSettings.Unit.Seconds ? 0 : 1
-                        }
+                    SettingDescription {
+                        text: qsTr("Pressing M in the popup changes these too.")
                     }
-                }
-
-                SettingDescription {
-                    button: stop
-                    text: qsTr("When this is off, Keek stays ready and the next preview opens instantly. When it is on, Keek uses no memory once it has stopped, and the next preview takes as long as the first one after login. With 0, Keek stops as soon as the popup closes.")
-                }
-
-                Item {
-                    Kirigami.FormData.isSection: true
-                }
-
-                CheckBox {
-                    id: muteAudio
-
-                    Kirigami.FormData.label: qsTr("Audio and video:")
-                    objectName: "muteAudio"
-                    text: qsTr("Mute audio")
-                    onToggled: draft.audioMuted = muteAudio.checked
-
-                    Binding on checked {
-                        value: draft.audioMuted
-                    }
-                }
-
-                CheckBox {
-                    id: muteVideo
-
-                    objectName: "muteVideo"
-                    text: qsTr("Mute video")
-                    onToggled: draft.videoMuted = muteVideo.checked
-
-                    Binding on checked {
-                        value: draft.videoMuted
-                    }
-                }
-
-                SettingDescription {
-                    text: qsTr("Pressing M in the popup changes these too.")
                 }
             }
         }
@@ -123,6 +131,9 @@ Item {
             id: footer
 
             Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing * 2
+            Layout.rightMargin: Kirigami.Units.largeSpacing * 2
+            Layout.bottomMargin: Kirigami.Units.largeSpacing * 2
             spacing: Kirigami.Units.smallSpacing
 
             Button {

@@ -12,6 +12,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 ### Changed
 
 - Folders in a folder's list of entries are marked with a chevron, as in Dolphin's tree view.
+- Scrollbars in the Keek window sit at the window's edge and stay visible while there is more to scroll, as in other KDE settings pages.
 
 ## 1.1.0 - 2026-12-03
 
