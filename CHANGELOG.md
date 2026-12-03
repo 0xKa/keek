@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-03
+
 ### Added
 
 - A Defaults button in the Settings tab that restores every setting to its default value once Apply is pressed.
