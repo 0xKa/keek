@@ -1,3 +1,4 @@
+#include "defaultsettings.h"
 #include "fixtures.h"
 #include "folderinfo.h"
 #include "generalsettings.h"
@@ -293,8 +294,7 @@ private Q_SLOTS:
     {
         GeneralSettings *general = GeneralSettings::instance();
         MediaSettings *media = MediaSettings::instance();
-        general->reset();
-        media->reset();
+        restoreDefaultSettings();
 
         SettingsDraft draft;
         QVERIFY(!draft.hasUnapplied());
@@ -351,8 +351,7 @@ private Q_SLOTS:
 
     void settingsDraftCoversEverySetting()
     {
-        GeneralSettings::instance()->reset();
-        MediaSettings::instance()->reset();
+        restoreDefaultSettings();
         const std::array<QObject *, 2> owners = {GeneralSettings::instance(), MediaSettings::instance()};
 
         SettingsDraft draft;

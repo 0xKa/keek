@@ -66,12 +66,6 @@ bool MediaSettings::autoplay() const
     return qEnvironmentVariable("KEEK_AUTOPLAY") != "0"_L1;
 }
 
-void MediaSettings::reset()
-{
-    setVideoMuted(defaultVideoMuted);
-    setAudioMuted(defaultAudioMuted);
-}
-
 void MediaSettings::write(const char *key, bool value)
 {
     KConfigGroup group = mediaGroup();

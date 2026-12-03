@@ -27,7 +27,6 @@ public:
     bool isAudioMuted() const;
     void setAudioMuted(bool muted);
     bool autoplay() const;
-    void reset();
 
 Q_SIGNALS:
     void videoMutedChanged();

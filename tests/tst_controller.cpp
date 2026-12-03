@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "defaultsettings.h"
 #include "fixtures.h"
 #include "generalsettings.h"
 #include "mainwindow.h"
@@ -396,8 +397,7 @@ private Q_SLOTS:
 
     void cleanup()
     {
-        GeneralSettings::instance()->reset();
-        MediaSettings::instance()->reset();
+        restoreDefaultSettings();
     }
 
     void openWindowShowsTheMainWindow()

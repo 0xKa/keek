@@ -46,7 +46,6 @@ public:
     void setStopAfterUnit(Unit unit);
     int maximumStopAfter() const;
     std::chrono::seconds stopDelay() const;
-    void reset();
 
 Q_SIGNALS:
     void whenClosedChanged();

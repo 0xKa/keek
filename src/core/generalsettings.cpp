@@ -134,10 +134,3 @@ std::chrono::seconds GeneralSettings::stopDelay() const
     const std::chrono::seconds count(stopAfter());
     return stopAfterUnit() == Unit::Minutes ? count * 60 : count;
 }
-
-void GeneralSettings::reset()
-{
-    setWhenClosed(defaultWhenClosed);
-    setStopAfter(defaultStopAfter);
-    setStopAfterUnit(defaultStopAfterUnit);
-}
