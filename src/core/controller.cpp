@@ -1,5 +1,6 @@
 #include "controller.h"
 
+#include "dolphinselection.h"
 #include "folderlisting.h"
 #include "generalsettings.h"
 #include "logging.h"
@@ -9,6 +10,7 @@
 
 #include <KIO/OpenUrlJob>
 
+#include <QDir>
 #include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
@@ -47,6 +49,9 @@ Controller::Controller(QObject *parent)
             --m_openingFiles;
             updateIdleTimer();
         });
+    })
+    , m_selector([this](const QString &file) {
+        DolphinSelection::select(file, this);
     })
     , m_window(std::make_unique<PopupWindow>(this))
 {
@@ -239,7 +244,7 @@ void Controller::openCurrentFile()
     m_window->requestActivationToken([this, file](const QString &token) {
         qCInfo(lcKeek).noquote() << "open" << file;
         m_opener(file, token);
-        hide();
+        closePopup();
     });
 }
 
@@ -259,6 +264,11 @@ void Controller::setFileOpener(FileOpener opener)
     m_opener = std::move(opener);
 }
 
+void Controller::setDolphinSelector(DolphinSelector selector)
+{
+    m_selector = std::move(selector);
+}
+
 void Controller::toggle(const QStringList &paths, const QString &activationToken)
 {
     if (m_window->isVisible() && !paths.isEmpty() && paths.first() == currentFile()) {
@@ -269,6 +279,23 @@ void Controller::toggle(const QStringList &paths, const QString &activationToken
 }
 
 void Controller::hide()
+{
+    if (!m_window->isVisible()) {
+        return;
+    }
+    const bool select = movedAwayFromRequest() && GeneralSettings::instance()->selectsInDolphin();
+    closePopup();
+    if (select) {
+        m_selector(currentFile());
+    }
+}
+
+bool Controller::movedAwayFromRequest() const
+{
+    return m_requested.size() == 1 && !m_files.isEmpty() && QDir::cleanPath(currentFile()) != QDir::cleanPath(m_requested.constFirst());
+}
+
+void Controller::closePopup()
 {
     if (!m_window->isVisible()) {
         return;

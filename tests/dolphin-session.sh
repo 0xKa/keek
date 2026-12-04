@@ -165,6 +165,27 @@ wait_for 30 popup_centred || fail "next: the popup is not centred at its new siz
 wait_for 50 state_has '"status":"ready"' '"renderer":"video"' || fail "video: the video preview did not become ready"
 wait_for 30 popup_centred || fail "video: the popup is not centred once the video has loaded: $(popup_geometry)"
 echo "ok: the popup is centred at its own size, and stays centred when the next file has another size or loads late"
+
+"$keek" hide
+"$keek" show "$dir/files/a.png" || fail "select: keek show failed"
+"$keek" next && "$keek" next || fail "select: could not move to the third file"
+wait_for 50 state_has "\"file\":\"$dir/files/c.webm\"" || fail "select: the popup did not move to c.webm"
+"$keek" hide
+wait_for 50 grep -q -F "select in Dolphin $dir/files/c.webm" "$dir/keekd.log" || fail "select: keekd did not ask Dolphin to select c.webm"
+trigger_until reselect '"visible":true' "\"files\":[\"$dir/files/c.webm\"]"
+"$keek" hide
+mkdir -p "$dir/other"
+cp "$dir/files/b.txt" "$dir/other/x.txt"
+cp "$dir/files/b.txt" "$dir/other/y.txt"
+"$keek" show "$dir/other/x.txt" || fail "select: keek show failed for a folder Dolphin does not show"
+"$keek" next || fail "select: could not move in the other folder"
+"$keek" hide
+wait_for 50 grep -q -F "no Dolphin window shows $dir/other/y.txt" "$dir/keekd.log" || fail "select: keekd did not give up on a folder no window shows"
+sleep 0.5
+dolphins=$(busctl --user list --no-legend | awk '$1 ~ /^org\.kde\.dolphin-/' | wc -l)
+[ "$dolphins" = 1 ] || fail "select: expected one Dolphin process, found $dolphins"
+busctl --user tree "org.kde.dolphin-$dolphin_pid" 2>/dev/null | grep -q Dolphin_2 && fail "select: Dolphin opened a second window"
+echo "ok: closing after moving selects the last file in the Dolphin window that shows it, and opens no window when none does"
 close_dolphin
 
 "$shortcut" unbind || fail "shortcut: unbind failed once Dolphin was closed"

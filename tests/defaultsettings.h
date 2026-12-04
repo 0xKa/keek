@@ -9,6 +9,7 @@ inline void restoreDefaultSettings()
     general->setWhenClosed(GeneralSettings::defaultWhenClosed);
     general->setStopAfter(GeneralSettings::defaultStopAfter);
     general->setStopAfterUnit(GeneralSettings::defaultStopAfterUnit);
+    general->setSelectInDolphin(GeneralSettings::defaultSelectInDolphin);
     MediaSettings *media = MediaSettings::instance();
     media->setAudioMuted(MediaSettings::defaultAudioMuted);
     media->setVideoMuted(MediaSettings::defaultVideoMuted);

@@ -134,3 +134,18 @@ std::chrono::seconds GeneralSettings::stopDelay() const
     const std::chrono::seconds count(stopAfter());
     return stopAfterUnit() == Unit::Minutes ? count * 60 : count;
 }
+
+bool GeneralSettings::selectsInDolphin() const
+{
+    return generalGroup().readEntry("SelectInDolphin", defaultSelectInDolphin);
+}
+
+void GeneralSettings::setSelectInDolphin(bool select)
+{
+    if (select == selectsInDolphin()) {
+        return;
+    }
+    write("SelectInDolphin", select);
+    Q_EMIT selectInDolphinChanged();
+    Q_EMIT changed();
+}

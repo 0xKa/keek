@@ -96,6 +96,28 @@ Item {
                     }
 
                     CheckBox {
+                        id: selectInDolphin
+
+                        Kirigami.FormData.label: qsTr("Dolphin:")
+                        objectName: "selectInDolphin"
+                        text: qsTr("Select the last file shown")
+                        onToggled: draft.selectInDolphin = selectInDolphin.checked
+
+                        Binding on checked {
+                            value: draft.selectInDolphin
+                        }
+                    }
+
+                    SettingDescription {
+                        button: selectInDolphin
+                        text: qsTr("When you move to another file with the arrow keys and close the popup with Space or Esc, Dolphin selects that file, if a Dolphin window shows its folder.")
+                    }
+
+                    Item {
+                        Kirigami.FormData.isSection: true
+                    }
+
+                    CheckBox {
                         id: muteAudio
 
                         Kirigami.FormData.label: qsTr("Audio and video:")

@@ -355,12 +355,80 @@ private Q_SLOTS:
         controller.setFileOpener([&opened](const QString &file, const QString &) {
             opened.append(file);
         });
+        QStringList selected;
+        controller.setDolphinSelector([&selected](const QString &file) {
+            selected.append(file);
+        });
         QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
         QVERIFY(controller.next());
 
         QTest::keyClick(controller.window()->quickWindow(), key);
         QTRY_COMPARE(opened, QStringList{inFolder(u"b.txt"_s)});
         QCOMPARE(controller.state()["visible"_L1].toBool(), false);
+        QVERIFY(selected.isEmpty());
+    }
+
+    void closingAfterMovingSelectsTheFileInDolphin_data()
+    {
+        QTest::addColumn<Qt::Key>("key");
+        QTest::newRow("space") << Qt::Key_Space;
+        QTest::newRow("escape") << Qt::Key_Escape;
+    }
+
+    void closingAfterMovingSelectsTheFileInDolphin()
+    {
+        QFETCH(Qt::Key, key);
+
+        Controller controller;
+        QStringList selected;
+        controller.setDolphinSelector([&selected](const QString &file) {
+            selected.append(file);
+        });
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QVERIFY(controller.next());
+
+        QTest::keyClick(controller.window()->quickWindow(), key);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), false);
+        QCOMPARE(selected, QStringList{inFolder(u"b.txt"_s)});
+    }
+
+    void closingWithoutSelectingInDolphin()
+    {
+        QStringList selected;
+        const auto selector = [&selected](const QString &file) {
+            selected.append(file);
+        };
+
+        {
+            Controller controller;
+            controller.setDolphinSelector(selector);
+            controller.show({inFolder(u"a.txt"_s)});
+            controller.hide();
+        }
+        {
+            Controller controller;
+            controller.setDolphinSelector(selector);
+            controller.show({inFolder(u"a.txt"_s)});
+            QVERIFY(controller.next());
+            QVERIFY(controller.previous());
+            controller.hide();
+        }
+        {
+            Controller controller;
+            controller.setDolphinSelector(selector);
+            controller.show({inFolder(u"a.txt"_s), inFolder(u"b.txt"_s)});
+            QVERIFY(controller.next());
+            controller.hide();
+        }
+        {
+            GeneralSettings::instance()->setSelectInDolphin(false);
+            Controller controller;
+            controller.setDolphinSelector(selector);
+            controller.show({inFolder(u"a.txt"_s)});
+            QVERIFY(controller.next());
+            controller.hide();
+        }
+        QVERIFY(selected.isEmpty());
     }
 
     void openingNeedsAVisiblePopup()
@@ -568,6 +636,31 @@ private Q_SLOTS:
         QVERIFY(MediaSettings::instance()->isVideoMuted());
         QVERIFY(stop->property("checked").toBool());
         QVERIFY(!apply->isEnabled());
+    }
+
+    void theDolphinCheckboxIsAppliedLikeTheOthers()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+
+        auto *select = window->contentItem()->findChild<QQuickItem *>(u"selectInDolphin"_s);
+        auto *apply = window->contentItem()->findChild<QQuickItem *>(u"apply"_s);
+        auto *defaults = window->contentItem()->findChild<QQuickItem *>(u"defaults"_s);
+        QVERIFY(select && apply && defaults);
+        QVERIFY(select->property("checked").toBool());
+
+        click(window, select);
+        QVERIFY(!select->property("checked").toBool());
+        QVERIFY(GeneralSettings::instance()->selectsInDolphin());
+        QVERIFY(defaults->isEnabled());
+
+        click(window, apply);
+        QVERIFY(!GeneralSettings::instance()->selectsInDolphin());
+
+        GeneralSettings::instance()->setSelectInDolphin(true);
+        QVERIFY(select->property("checked").toBool());
     }
 
     void closingTheWindowDropsUnappliedSettings()

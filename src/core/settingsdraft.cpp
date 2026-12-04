@@ -29,6 +29,13 @@ SettingsDraft::SettingsDraft(QObject *parent)
              GeneralSettings::defaultStopAfterUnit,
              &SettingsDraft::m_stopAfterUnit,
              &SettingsDraft::stopAfterUnitChanged);
+    addEntry(general,
+             &GeneralSettings::selectsInDolphin,
+             &GeneralSettings::setSelectInDolphin,
+             &GeneralSettings::selectInDolphinChanged,
+             GeneralSettings::defaultSelectInDolphin,
+             &SettingsDraft::m_selectInDolphin,
+             &SettingsDraft::selectInDolphinChanged);
     addEntry(media,
              &MediaSettings::isAudioMuted,
              &MediaSettings::setAudioMuted,
@@ -75,6 +82,16 @@ GeneralSettings::Unit SettingsDraft::stopAfterUnit() const
 void SettingsDraft::setStopAfterUnit(GeneralSettings::Unit unit)
 {
     setField(&SettingsDraft::m_stopAfterUnit, unit, &SettingsDraft::stopAfterUnitChanged);
+}
+
+bool SettingsDraft::selectsInDolphin() const
+{
+    return m_selectInDolphin;
+}
+
+void SettingsDraft::setSelectInDolphin(bool select)
+{
+    setField(&SettingsDraft::m_selectInDolphin, select, &SettingsDraft::selectInDolphinChanged);
 }
 
 bool SettingsDraft::isAudioMuted() const

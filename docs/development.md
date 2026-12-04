@@ -240,6 +240,7 @@ Changes in the Settings tab are staged in `SettingsDraft` and saved only when Ap
 WhenClosed=keep
 StopAfter=10
 StopAfterUnit=minutes
+SelectInDolphin=true
 ```
 
 `WhenClosed` decides what `keekd` does once the popup has closed and the Keek window is not open. The window shows it as one checkbox, "Stop Keek after", with the number and its unit beside it:
@@ -256,6 +257,8 @@ StopAfterUnit=minutes
 - **Measured in a headless KWin session:** a running `keekd` holds about 35 to 55 MB of its own memory between previews, and a preview is ready about 130 ms after `keek show`. A stopped one holds nothing, and its next preview is ready after about 450 ms.
 - **Tests shorten the timers** with `Controller::setIdleInterval`.
 - **Every close hands memory back,** whatever the setting. The popup's window does not keep its scene graph or graphics context while hidden, and 2 seconds after it hides `Controller` calls `malloc_trim`, because glibc otherwise keeps what a preview freed. After a 1080p video this leaves about 35 MB of the daemon's own memory instead of 127 MB, and reopening takes about 15 ms longer.
+
+The Dolphin section's checkbox, "Select the last file shown", is `SelectInDolphin`. See "Selecting the last file in Dolphin" below.
 
 The Audio and video section shows the two mute settings from `[Media]`. Pressing M in the popup changes the same values.
 
@@ -301,7 +304,16 @@ Dolphin has no API for its sort order, so `dolphinListingOrder()` in `dolphinvie
 - **Names** compare the part before the extension first, then the extension, so `a.txt` comes before `a_b.txt`. Natural order compares numbers by value (`file2` before `file10`) and ignores case.
 - **Not covered:** Dolphin's filter bar, search results, folders expanded in the tree view, and grouping by a different role than the sort. A `.hidden` file listing names to hide is ignored.
 
-Dolphin's selection does not follow. Dolphin offers no way to read or set it from outside.
+### Selecting the last file in Dolphin
+
+Dolphin's selection does not follow the arrows while the popup is open: Dolphin offers no way to read its selection from outside. When the popup closes, though, Keek can hand the last file back:
+
+- **When:** the popup was opened with one file, the arrows moved to a different file, `SelectInDolphin` is on (the default), and it closes with Space, Esc or `keek hide`. Enter, which opens the file, does not select it.
+- **How:** `DolphinSelection` lists the `org.kde.dolphin-<pid>` names on the session bus, in order, and asks each one's `/dolphin/Dolphin_1` (`org.kde.dolphin.MainWindow`) `isItemVisibleInAnyView(url)`. The first that answers true gets `openFiles([url], false)`, which in a window that already shows the folder clears that view's selection, switches to that tab or pane and selects the file. Every call is asynchronous, so a slow Dolphin never holds up `keekd`.
+- **Never a new window.** `openFiles` would open a tab for a folder no window shows, so it is only called after `isItemVisibleInAnyView` says yes. When no window shows the folder, the log says `no Dolphin window shows <file>` and nothing else happens.
+- **Only `Dolphin_1`.** Like Dolphin's own `ShowItems`, Keek asks each process's first window, which is the only one in a Dolphin started from the application menu.
+- **The window is not raised.** Focus returns to whatever KWin picks when the popup closes, normally the Dolphin it was opened from.
+- **Tests replace it** with `Controller::setDolphinSelector`. The `controller` and `previews` tests also run on a private bus, so they can never reach a real Dolphin.
 
 ### Opening a file
 
@@ -403,10 +415,11 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 |---|---|---|
 | `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
-| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, Enter, the close keys and screenshots. |
-| `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size, the fade-in, switching files, scrolling, the media keys and a thumbnail. |
+| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, selecting in Dolphin and screenshots. Runs on a private bus. |
+| `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it only grows while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
+| `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
-| `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Quick Look action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |
+| `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Quick Look action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It moves to another file and closes, triggers the action again to see that Dolphin now passes that file, and checks that a folder no window shows opens no window. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |
 | `shortcut` | `unit` | `scripts/dolphin-shortcut.sh` on a sample `dolphinui.rc` and on variants of it: binding, unbinding, a missing file, a custom shortcut and a layout it must refuse. |
 | `appstreamtest` | none | Added by a KDE build module. It passes because there is no metadata to check yet. |
 

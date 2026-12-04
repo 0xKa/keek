@@ -8,6 +8,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 - Previews for zip, 7-Zip and tar archives: how many files and folders they hold, their packed and unpacked size, and their first entries. When everything sits in one folder, the list shows that folder expanded, as Dolphin's tree view does.
 - A Keys tab in the Keek window that lists every key the popup understands.
+- After moving to another file with the arrow keys, closing the popup with Space or Esc selects that file in Dolphin, if a Dolphin window shows its folder. A "Select the last file shown" checkbox in the Settings tab turns this off.
 - The popup's title shows where the file sits in the list the arrow keys move through, such as `3 / 12`.
 
 ### Changed

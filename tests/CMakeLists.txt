@@ -34,12 +34,16 @@ add_test(NAME listing COMMAND tst_listing)
 set_tests_properties(listing PROPERTIES ENVIRONMENT "${KEEK_TEST_ENVIRONMENT}" LABELS unit)
 
 keek_add_test(controller keekcore keekcoreplugin)
-add_test(NAME controller COMMAND tst_controller)
+add_test(NAME controller COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_controller>)
 set_tests_properties(controller PROPERTIES ENVIRONMENT "${KEEK_TEST_ENVIRONMENT}" LABELS offscreen)
 
 keek_add_test(previews keekcore keekcoreplugin)
-add_test(NAME previews COMMAND tst_previews)
+add_test(NAME previews COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_previews>)
 set_tests_properties(previews PROPERTIES ENVIRONMENT "${KEEK_TEST_ENVIRONMENT}" LABELS offscreen)
+
+keek_add_test(dolphinselection keekcore keekcoreplugin Qt6::DBus)
+add_test(NAME dolphinselection COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_dolphinselection>)
+set_tests_properties(dolphinselection PROPERTIES ENVIRONMENT "${KEEK_TEST_ENVIRONMENT};KEEK_TEST_PRIVATE_BUS=1" LABELS session)
 
 keek_add_test(cli Qt6::Gui)
 add_test(NAME cli COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_cli>)

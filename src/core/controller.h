@@ -34,6 +34,7 @@ class Controller : public QObject
 
 public:
     using FileOpener = std::function<void(const QString &file, const QString &activationToken)>;
+    using DolphinSelector = std::function<void(const QString &file)>;
 
     explicit Controller(QObject *parent = nullptr);
     ~Controller() override;
@@ -62,6 +63,7 @@ public:
     Q_INVOKABLE void openCurrentFile();
     Q_INVOKABLE void useFallback(const QString &reason = {});
     void setFileOpener(FileOpener opener);
+    void setDolphinSelector(DolphinSelector selector);
     bool screenshot(const QString &file, QString *error = nullptr);
     bool openWindow(const QString &activationToken = {}, QString *error = nullptr);
     bool screenshotWindow(const QString &file, QString *error = nullptr);
@@ -83,6 +85,8 @@ private:
     bool canStop() const;
     void idleTimeout();
     void setShowing(bool showing);
+    void closePopup();
+    bool movedAwayFromRequest() const;
     void selectCurrent();
     void previewMovedTo();
 
@@ -95,6 +99,7 @@ private:
     QString m_previewFile;
     QTimer m_previewTimer;
     FileOpener m_opener;
+    DolphinSelector m_selector;
     QString m_fileError;
     QString m_notice;
     QString m_lastError;

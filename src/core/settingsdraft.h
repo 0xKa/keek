@@ -16,6 +16,7 @@ class SettingsDraft : public QObject
     Q_PROPERTY(GeneralSettings::WhenClosed whenClosed READ whenClosed WRITE setWhenClosed NOTIFY whenClosedChanged FINAL)
     Q_PROPERTY(int stopAfter READ stopAfter WRITE setStopAfter NOTIFY stopAfterChanged FINAL)
     Q_PROPERTY(GeneralSettings::Unit stopAfterUnit READ stopAfterUnit WRITE setStopAfterUnit NOTIFY stopAfterUnitChanged FINAL)
+    Q_PROPERTY(bool selectInDolphin READ selectsInDolphin WRITE setSelectInDolphin NOTIFY selectInDolphinChanged FINAL)
     Q_PROPERTY(bool audioMuted READ isAudioMuted WRITE setAudioMuted NOTIFY audioMutedChanged FINAL)
     Q_PROPERTY(bool videoMuted READ isVideoMuted WRITE setVideoMuted NOTIFY videoMutedChanged FINAL)
     Q_PROPERTY(bool unapplied READ hasUnapplied NOTIFY unappliedChanged FINAL)
@@ -30,6 +31,8 @@ public:
     void setStopAfter(int count);
     GeneralSettings::Unit stopAfterUnit() const;
     void setStopAfterUnit(GeneralSettings::Unit unit);
+    bool selectsInDolphin() const;
+    void setSelectInDolphin(bool select);
     bool isAudioMuted() const;
     void setAudioMuted(bool muted);
     bool isVideoMuted() const;
@@ -45,6 +48,7 @@ Q_SIGNALS:
     void whenClosedChanged();
     void stopAfterChanged();
     void stopAfterUnitChanged();
+    void selectInDolphinChanged();
     void audioMutedChanged();
     void videoMutedChanged();
     void unappliedChanged();
@@ -75,6 +79,7 @@ private:
     GeneralSettings::WhenClosed m_whenClosed = GeneralSettings::defaultWhenClosed;
     int m_stopAfter = GeneralSettings::defaultStopAfter;
     GeneralSettings::Unit m_stopAfterUnit = GeneralSettings::defaultStopAfterUnit;
+    bool m_selectInDolphin = GeneralSettings::defaultSelectInDolphin;
     bool m_audioMuted = MediaSettings::defaultAudioMuted;
     bool m_videoMuted = MediaSettings::defaultVideoMuted;
     bool m_unapplied = false;
