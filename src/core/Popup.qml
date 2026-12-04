@@ -152,7 +152,7 @@ Rectangle {
     }
 
     readonly property bool showsPosition: root.controller.count > 1
-    readonly property real titleInset: Metrics.titleButtonMargin + titleButtons.width + Metrics.titleSpacing + (root.showsPosition ? widestPosition.advanceWidth + Metrics.titleSpacing : 0)
+    readonly property real titleInset: Metrics.resizeCornerSize + titleButtons.width + Metrics.titleSpacing + (root.showsPosition ? widestPosition.advanceWidth + Metrics.titleSpacing : 0)
 
     TextMetrics {
         id: widestPosition
@@ -236,7 +236,7 @@ Rectangle {
         id: titleButtons
 
         anchors.right: parent.right
-        anchors.rightMargin: Metrics.titleButtonMargin
+        anchors.rightMargin: Metrics.resizeCornerSize
         anchors.verticalCenter: title.verticalCenter
         z: 5
 

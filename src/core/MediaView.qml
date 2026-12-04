@@ -132,8 +132,8 @@ PreviewView {
             id: controlRow
 
             anchors.fill: parent
-            anchors.leftMargin: Metrics.entryPadding
-            anchors.rightMargin: Metrics.entryPadding
+            anchors.leftMargin: Metrics.resizeCornerSize
+            anchors.rightMargin: Metrics.resizeCornerSize
             spacing: Metrics.entryPadding
 
             ToolButton {

@@ -602,6 +602,8 @@ private Q_SLOTS:
             {QPoint(2, height / 2), Qt::LeftEdge},
             {QPoint(width / 2, 2), Qt::TopEdge},
             {QPoint(width - 2, 2), Qt::TopEdge | Qt::RightEdge},
+            {QPoint(width - 8, 8), Qt::TopEdge | Qt::RightEdge},
+            {QPoint(8, height - 8), Qt::BottomEdge | Qt::LeftEdge},
         };
         for (const auto &[point, expected] : edges) {
             resizes.clear();
