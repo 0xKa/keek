@@ -22,6 +22,7 @@ qt_add_qml_module(keekcore
         Metrics.qml
         Popup.qml
         PdfView.qml
+        PreviewSlot.qml
         PreviewView.qml
         ScrollMarker.qml
         SettingDescription.qml

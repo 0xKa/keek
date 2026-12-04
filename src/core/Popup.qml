@@ -1,39 +1,109 @@
 import QtQuick
+import QtQuick.Controls
 
 Rectangle {
     id: root
 
     required property Controller controller
-    readonly property PreviewView view: content.item as PreviewView
-    readonly property bool viewReady: view ? view.ready : false
+    property int frontIndex: 0
+    readonly property PreviewSlot front: root.frontIndex === 0 ? slotA : slotB
+    readonly property PreviewSlot back: root.frontIndex === 0 ? slotB : slotA
+    readonly property PreviewView view: root.front.view
+    readonly property bool switching: root.back.loaded && !root.leaving
+    property bool leaving: false
+    property bool waiting: false
     property real revealProgress: 0
-    readonly property bool contentReady: viewReady && revealProgress >= 1
-    readonly property string contentError: view ? view.error : ""
+    readonly property bool contentReady: root.front.ready && root.revealProgress >= 1 && !root.switching
+    readonly property string contentError: root.switching ? "" : root.front.error
     property size availableSize: Qt.size(Metrics.popupDefaultWidth, Metrics.popupDefaultHeight)
-    readonly property bool failed: contentError !== ""
-    readonly property bool hasPreference: view !== null && !failed && view.preferredWidth > 0 && view.preferredHeight > 0
-    readonly property bool sized: failed || hasPreference || viewReady
+    readonly property size contentAvailable: Qt.size(root.availableSize.width, root.availableSize.height - Metrics.titleHeight)
+    readonly property bool failed: root.front.failed
+    readonly property bool hasPreference: root.front.hasPreference
+    readonly property bool sized: root.front.sized
 
     function reveal() {
         if (!root.sized || root.revealProgress >= 1 || revealAnimation.running) {
             return;
         }
-        if (DesktopSettings.animationFactor <= 0) {
+        if (DesktopSettings.animationFactor <= 0 || root.failed) {
             root.revealProgress = 1;
+            root.finishReveal();
             return;
         }
         revealAnimation.start();
     }
 
+    function finishReveal() {
+        if (root.leaving) {
+            root.leaving = false;
+            root.back.clear();
+        }
+    }
+
+    function showPreview() {
+        const controller = root.controller;
+        const component = controller.rendererComponent;
+        revealAnimation.stop();
+        busyDelay.stop();
+        root.waiting = false;
+        if (!root.front.loaded) {
+            root.leaving = false;
+            root.back.clear();
+            root.revealProgress = 0;
+            root.front.load(controller.previewUrl, component, controller.fileError, controller.notice);
+            Qt.callLater(root.reveal);
+            return;
+        }
+        root.leaving = false;
+        root.revealProgress = 1;
+        root.back.load(controller.previewUrl, component, controller.fileError, controller.notice);
+        busyDelay.restart();
+        Qt.callLater(root.swap);
+    }
+
+    function swap() {
+        if (!root.switching || !root.back.presentable) {
+            return;
+        }
+        busyDelay.stop();
+        root.waiting = false;
+        root.frontIndex = 1 - root.frontIndex;
+        root.revealProgress = 0;
+        if (root.failed) {
+            root.back.clear();
+        } else {
+            root.leaving = true;
+        }
+        Qt.callLater(root.reveal);
+    }
+
+    function clearAll() {
+        revealAnimation.stop();
+        busyDelay.stop();
+        root.waiting = false;
+        root.leaving = false;
+        slotA.clear();
+        slotB.clear();
+        root.frontIndex = 0;
+        root.revealProgress = 0;
+    }
+
     onSizedChanged: root.reveal()
-    readonly property real wantedWidth: failed ? errorOverview.implicitWidth : hasPreference ? view.preferredWidth : Metrics.popupDefaultWidth
-    readonly property real wantedHeight: (failed ? errorOverview.implicitHeight : hasPreference ? view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
-    readonly property size preferredSize: Qt.size(Math.ceil(Math.min(availableSize.width, Math.max(Metrics.popupMinimumWidth, wantedWidth))), Math.ceil(Math.min(availableSize.height, Math.max(Metrics.popupMinimumHeight, wantedHeight))))
+    onFailedChanged: {
+        if (root.failed) {
+            revealAnimation.stop();
+            root.revealProgress = 1;
+            root.finishReveal();
+        }
+    }
+    readonly property real wantedWidth: root.failed ? errorOverview.implicitWidth : root.hasPreference ? root.view.preferredWidth : Metrics.popupDefaultWidth
+    readonly property real wantedHeight: (root.failed ? errorOverview.implicitHeight : root.hasPreference ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
+    readonly property size preferredSize: Qt.size(Math.ceil(Math.min(root.availableSize.width, Math.max(Metrics.popupMinimumWidth, root.wantedWidth))), Math.ceil(Math.min(root.availableSize.height, Math.max(Metrics.popupMinimumHeight, root.wantedHeight))))
 
     color: palette.window
     focus: true
 
-    Keys.forwardTo: view ? [view] : []
+    Keys.forwardTo: root.view ? [root.view] : []
     Keys.onPressed: event => {
         if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier) {
             return;
@@ -125,25 +195,77 @@ Rectangle {
         text: format(root.controller.index + 1, root.controller.count)
     }
 
-    Loader {
+    Item {
         id: content
 
         anchors.top: title.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        active: root.controller.showing
-        source: root.controller.rendererComponent + ".qml"
-        opacity: root.failed ? 0 : root.revealProgress
+
+        PreviewSlot {
+            id: slotA
+
+            anchors.fill: parent
+            controller: root.controller
+            available: root.contentAvailable
+            current: root.frontIndex === 0
+            z: root.frontIndex === 0 ? 1 : 0
+            opacity: root.frontIndex === 0 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 : 0
+        }
+
+        PreviewSlot {
+            id: slotB
+
+            anchors.fill: parent
+            controller: root.controller
+            available: root.contentAvailable
+            current: root.frontIndex === 1
+            z: root.frontIndex === 1 ? 1 : 0
+            opacity: root.frontIndex === 1 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 : 0
+        }
+    }
+
+    BusyIndicator {
+        id: busy
+
+        objectName: "busy"
+        anchors.centerIn: content
+        width: Metrics.busyIndicatorSize
+        height: Metrics.busyIndicatorSize
+        z: 2
+        running: visible
+        visible: root.switching && root.waiting
+    }
+
+    Timer {
+        id: busyDelay
+
+        interval: Metrics.busyIndicatorDelay
+        onTriggered: root.waiting = true
     }
 
     Connections {
         target: root.controller
 
         function onPreviewChanged() {
-            revealAnimation.stop();
-            root.revealProgress = 0;
-            Qt.callLater(root.reveal);
+            root.showPreview();
+        }
+
+        function onShowingChanged() {
+            if (!root.controller.showing) {
+                root.clearAll();
+            }
+        }
+    }
+
+    Connections {
+        target: root.back
+
+        function onPresentableChanged() {
+            if (root.back.presentable) {
+                Qt.callLater(root.swap);
+            }
         }
     }
 
@@ -156,6 +278,7 @@ Rectangle {
         to: 1
         duration: Metrics.revealDuration * DesktopSettings.animationFactor
         easing.type: Easing.OutCubic
+        onFinished: root.finishReveal()
     }
 
     Binding {
@@ -165,48 +288,14 @@ Rectangle {
         when: root.Window.window !== null
     }
 
-    Binding {
-        target: root.view
-        property: "controller"
-        value: root.controller
-        when: root.view !== null
-    }
-
-    Binding {
-        target: root.view
-        property: "source"
-        value: root.controller.previewUrl
-        when: root.view !== null
-    }
-
-    Binding {
-        target: root.view
-        property: "fileError"
-        value: root.controller.fileError
-        when: root.view !== null
-    }
-
-    Binding {
-        target: root.view
-        property: "notice"
-        value: root.controller.notice
-        when: root.view !== null
-    }
-
-    Binding {
-        target: root.view
-        property: "available"
-        value: Qt.size(root.availableSize.width, root.availableSize.height - Metrics.titleHeight)
-        when: root.view !== null
-    }
-
     FileOverview {
         id: errorOverview
 
         anchors.fill: content
-        source: root.failed ? root.controller.previewUrl : ""
+        source: root.failed ? root.front.source : ""
         thumbnails: false
         message: root.contentError
         visible: root.failed
+        z: 1
     }
 }

@@ -55,7 +55,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | Colours from the palette | Use `palette.window`, `palette.base` and `palette.text`. No hard-coded colours, so light and dark themes both work. The one exception is the white behind a PDF page, which is paper. |
 | Names that do not shadow | Do not name a property after one `Item` already has, such as `scale`, `opacity` or `state`. It replaces the built-in one and moves things in odd ways. |
 | Centre `ListView` delegates from inside | A `ListView` places its delegates at x = 0. Make the delegate as wide as the list and centre the content inside it. |
-| No stale content | Set `cache: false` on an `Image`, and keep the `Loader` inactive while the popup is hidden. |
+| No stale content | Set `cache: false` on an `Image`. `Popup.qml` unloads both preview slots when the popup hides, and every move loads a fresh view instead of changing the `source` of an existing one. |
 | Text for the user | Wrap it in `qsTr()`. |
 | Window scroll areas reach the edge | In the Keek window, a page's `ScrollView` fills the page without margins and sets `ScrollBar.vertical.policy: ScrollBar.AlwaysOn`. Put the margins inside, around the content. Breeze then docks the scrollbar at the window's edge and hides it when everything fits. The default policy draws a transient bar over the content that shows only on hover. |
 | Popup controls never take focus | In the popup's views, give every `Button`, `ToolButton` and `Slider` `focusPolicy: Qt.NoFocus`. A focused control would swallow Space and the arrows. Controls in the Keek window keep their focus, so it works from the keyboard. |

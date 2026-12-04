@@ -17,6 +17,7 @@ PreviewView {
     }
 
     ready: !info.counting
+    presentable: true
     preferredWidth: layout.implicitWidth + Metrics.margin * 2
     preferredHeight: layout.implicitHeight + Metrics.margin * 2
 

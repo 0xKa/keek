@@ -154,10 +154,15 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 ### Animation
 
 - **Opening and closing are KWin's.** Plasma's Scale effect, on by default, already animates the popup as it appears and disappears. Keek adds nothing of its own there, so a close is never delayed.
-- **The preview fades in.** When the popup opens, when the arrows move to another file and when a renderer gives up and the fallback takes over, the preview fades in over 120 ms, once its size is known. The title and errors are not faded.
+- **The preview fades in when the popup opens,** over 120 ms, once its size is known.
+- **Moving to another file keeps the old preview on screen.** `Popup.qml` holds two `PreviewSlot`s, each with its own `Loader`. The new file loads into the hidden slot while the shown one stays. Once the new view is `presentable`, the slots swap and the new preview fades in over the old one, which is then unloaded. A renderer giving up and the fallback taking over works the same way.
+- **`presentable`** means the view has something to draw. It equals `ready` in every view except the folder view, whose list is drawn long before the size count finishes. An image is presentable once decoded, not when its size is known, so the swap never shows an empty area.
+- **A spinner appears** over the old preview when the new one takes more than 150 ms.
+- **Errors replace the preview at once,** without a fade, and the old preview is unloaded immediately. The title is never faded.
+- **Only the shown slot plays.** `PreviewView.current` is false in the hidden slot, so audio and video load paused there and start when they swap in. A view that gives up calls `Controller::useFallback` only while its `source` is still the controller's `previewUrl`, so an old preview that fails late cannot replace the new one.
 - **Plasma's animation speed applies.** `DesktopSettings` reads `AnimationDurationFactor` from the `[KDE]` group of `kdeglobals` and follows changes to it. The fade lasts 120 ms times that factor, and 0 turns it off.
 - **Resizing is not animated.** Every resize on Wayland is a round trip to KWin, and an early one can lose the centre, so the popup jumps to its new size.
-- **`ready` waits for the fade.** `keek state` reports `loading` until the preview is fully shown, so a screenshot taken at `ready` never catches it half faded.
+- **`ready` waits for the fade.** `keek state` reports `loading` until the new preview has swapped in and is fully shown, so a screenshot taken at `ready` never catches it half faded or catches the old file.
 
 ### Errors
 

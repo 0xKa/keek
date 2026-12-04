@@ -214,9 +214,43 @@ private Q_SLOTS:
         QCOMPARE(root->property("revealProgress").toReal(), 1.0);
 
         QVERIFY(controller.next());
-        QCOMPARE(root->property("revealProgress").toReal(), 0.0);
         QCOMPARE(status(controller), u"loading"_s);
         QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(root->property("revealProgress").toReal(), 1.0);
+    }
+
+    void theOldPreviewStaysUntilTheNewOneIsSized()
+    {
+        Controller controller;
+        controller.show({fixture(u"text-plain.txt"_s), fixture(u"image-landscape.png"_s)});
+        QQuickItem *root = controller.window()->quickWindow()->contentItem()->childItems().value(0);
+        QVERIFY(root);
+        const auto slot = [root](const char *name) {
+            return qvariant_cast<QObject *>(root->property(name));
+        };
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(slot("front")->property("source").toUrl(), QUrl::fromLocalFile(fixture(u"text-plain.txt"_s)));
+
+        QVERIFY(controller.next());
+        QCOMPARE(slot("front")->property("source").toUrl(), QUrl::fromLocalFile(fixture(u"text-plain.txt"_s)));
+        QCOMPARE(slot("back")->property("source").toUrl(), QUrl::fromLocalFile(fixture(u"image-landscape.png"_s)));
+
+        QTRY_COMPARE(slot("front")->property("source").toUrl(), QUrl::fromLocalFile(fixture(u"image-landscape.png"_s)));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(slot("back")->property("loaded").toBool(), false);
+    }
+
+    void anErrorReplacesThePreviewWithoutAFade()
+    {
+        Controller controller;
+        controller.show({fixture(u"text-plain.txt"_s), fixture(u"image-broken.png"_s)});
+        QQuickItem *root = controller.window()->quickWindow()->contentItem()->childItems().value(0);
+        QVERIFY(root);
+        QTRY_COMPARE(status(controller), u"ready"_s);
+
+        QVERIFY(controller.next());
+        QTRY_COMPARE(status(controller), u"error"_s);
+        QCOMPARE(qvariant_cast<QObject *>(root->property("back"))->property("loaded").toBool(), false);
         QCOMPARE(root->property("revealProgress").toReal(), 1.0);
     }
 

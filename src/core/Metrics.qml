@@ -16,6 +16,8 @@ QtObject {
     readonly property int textColumns: 100
     readonly property int vectorImageSize: 512
     readonly property int revealDuration: 120
+    readonly property int busyIndicatorDelay: 150
+    readonly property int busyIndicatorSize: 48
 
     readonly property int margin: 24
     readonly property int titleHeight: Math.max(40, Math.ceil(metrics.baseFont.height * 2))

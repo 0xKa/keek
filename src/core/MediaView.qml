@@ -46,7 +46,7 @@ PreviewView {
         if (player.source.toString() === "") {
             return;
         }
-        if (MediaSettings.autoplay) {
+        if (MediaSettings.autoplay && view.current) {
             player.play();
         } else {
             player.pause();
@@ -58,12 +58,19 @@ PreviewView {
     }
 
     function giveUp() {
-        if (view.controller) {
+        if (view.controller && view.source.toString() === view.controller.previewUrl.toString()) {
             view.controller.useFallback(view.video ? qsTr("This video cannot be played. It may need a codec that is not installed.") : qsTr("This audio file cannot be played. It may need a codec that is not installed."));
         }
     }
 
     ready: view.loaded && !view.failed && view.stageReady
+    onCurrentChanged: {
+        if (view.current) {
+            view.start();
+        } else {
+            player.pause();
+        }
+    }
     onFailedChanged: {
         if (view.failed) {
             view.giveUp();
