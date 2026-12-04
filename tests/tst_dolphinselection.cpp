@@ -1,4 +1,5 @@
 #include "dolphinselection.h"
+#include "testenvironment.h"
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -81,6 +82,9 @@ private:
 private Q_SLOTS:
     void initTestCase()
     {
+        if (!isTestEnvironment()) {
+            QSKIP(runThroughCtest);
+        }
         if (!qEnvironmentVariableIsSet("KEEK_TEST_PRIVATE_BUS")) {
             QSKIP("Needs a private session bus, so it never talks to a real Dolphin");
         }

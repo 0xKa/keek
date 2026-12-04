@@ -4,6 +4,7 @@
 #include "imagecompare.h"
 #include "mediasettings.h"
 #include "popupwindow.h"
+#include "testenvironment.h"
 #include "textfile.h"
 #include "thumbnail.h"
 
@@ -47,6 +48,9 @@ private:
 private Q_SLOTS:
     void initTestCase()
     {
+        if (!isTestEnvironment()) {
+            QSKIP(runThroughCtest);
+        }
         QVERIFY(m_copies.isValid());
         QVERIFY(QDir(m_copies.path()).mkdir(u"locked"_s));
         QVERIFY(QFile::copy(fixture("text-plain.txt"), m_copies.filePath(u"unreadable.txt"_s)));
@@ -277,6 +281,7 @@ private Q_SLOTS:
     void theFadeFollowsThePlasmaAnimationSpeed()
     {
         const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s;
+        QVERIFY2(path.startsWith(QStringLiteral(KEEK_TEST_HOME "/")), qPrintable(u"Refusing to replace %1"_s.arg(path)));
         QVERIFY(QDir().mkpath(QFileInfo(path).path()));
         const auto writeFactor = [&path](const char *factor) {
             QFile file(path);

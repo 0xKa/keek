@@ -1,5 +1,6 @@
 #include "dolphinviewsettings.h"
 #include "folderlisting.h"
+#include "testenvironment.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -103,6 +104,9 @@ private:
 private Q_SLOTS:
     void initTestCase()
     {
+        if (!isTestEnvironment()) {
+            QSKIP(runThroughCtest);
+        }
         QVERIFY(m_dir.isValid());
         for (const QString &name : {u"file10.txt"_s, u"file2.txt"_s, u"File3.txt"_s, u"zeta"_s, u".hidden"_s}) {
             QVERIFY(writeFile(path(name)));

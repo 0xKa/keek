@@ -22,6 +22,7 @@ function(keek_add_test name)
         KEEK_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
         KEEK_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/reference"
         KEEK_TEST_OUTPUT_DIR="${CMAKE_BINARY_DIR}/test-output"
+        KEEK_TEST_HOME="${KEEK_TEST_HOME}"
     )
 endfunction()
 

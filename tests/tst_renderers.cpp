@@ -7,6 +7,7 @@
 #include "mediasettings.h"
 #include "rendererregistry.h"
 #include "settingsdraft.h"
+#include "testenvironment.h"
 #include "textfile.h"
 
 #include <KConfigGroup>
@@ -55,6 +56,13 @@ class RenderersTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void initTestCase()
+    {
+        if (!isTestEnvironment()) {
+            QSKIP(runThroughCtest);
+        }
+    }
+
     void selection_data()
     {
         QTest::addColumn<QString>("path");

@@ -446,7 +446,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 | `appstreamtest` | none | Added by a KDE build module. It passes because there is no metadata to check yet. |
 
 - **The tests use their own settings.** They run with `QT_QPA_PLATFORM=offscreen`, the software renderer, and `XDG_*` folders under `build/test-home/`, so the user's settings and an installed Keek do not affect them.
-- **The `cli` test skips itself when run directly**, so that it can never talk to a daemon on the real session bus. Run it through `ctest`.
+- **Run tests only through `ctest`.** Every test program starts by checking `tests/testenvironment.h`'s `isTestEnvironment()`: the offscreen platform and all four `XDG_*` folders inside `build/test-home/`. Run any other way, it skips every test. Run directly from a desktop session, the tests showed popups there, played sound, wrote the user's `keekrc` and Dolphin view settings, and `previews` replaced and then deleted the user's `~/.config/kdeglobals`, which reset Plasma's colours and theme. The `cli` and `dolphinselection` tests also need the private session bus `ctest` gives them.
 - **The `dolphin` test triggers the action over D-Bus.** It does not press the real Space key, and a headless session cannot show whether KWin would refuse focus at stricter settings.
 
 ### CI

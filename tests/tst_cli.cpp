@@ -1,3 +1,5 @@
+#include "testenvironment.h"
+
 #include <QFile>
 #include <QImage>
 #include <QJsonArray>
@@ -66,6 +68,9 @@ private:
 private Q_SLOTS:
     void initTestCase()
     {
+        if (!isTestEnvironment()) {
+            QSKIP(runThroughCtest);
+        }
         if (qEnvironmentVariable("KEEK_TEST_PRIVATE_BUS") != "1"_L1) {
             QSKIP("Run through ctest, which gives this test a private session bus");
         }

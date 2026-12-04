@@ -5,6 +5,7 @@
 #include "mainwindow.h"
 #include "mediasettings.h"
 #include "popupwindow.h"
+#include "testenvironment.h"
 
 #include <QFileInfo>
 #include <QImage>
@@ -94,6 +95,9 @@ private:
 private Q_SLOTS:
     void initTestCase()
     {
+        if (!isTestEnvironment()) {
+            QSKIP(runThroughCtest);
+        }
         QVERIFY(m_folder.isValid());
         for (const QString &name : {u"a.txt"_s, u"b.txt"_s, u"c.txt"_s}) {
             QFile file(inFolder(name));
