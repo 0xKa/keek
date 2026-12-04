@@ -12,6 +12,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Changed
 
+- The popup no longer shrinks while you move between files with the arrow keys. It grows when a file needs more room, and starts from the file's own size again the next time it opens.
 - Moving to another file keeps the current preview on screen until the next one is ready, then fades the new one in over it, instead of blanking the popup first. A spinner shows when the next preview takes a moment.
 - Holding an arrow key moves quickly through the folder: the title follows every step, and the preview loads once you stop or let go.
 - The arrow keys move through a folder in the order Dolphin shows it: its sort field and direction, folders first or mixed in, hidden files shown or not and hidden files last. The folder preview's list follows the same order.

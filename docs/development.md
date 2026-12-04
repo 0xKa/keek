@@ -145,6 +145,7 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 | Video | The video's resolution, shrunk to fit, plus the control bar. |
 | Audio, folder, fallback | Their summary block plus the margins. |
 
+- **Moving only grows the popup.** When the arrows move to another file, `Popup.qml` keeps the current size as `floorSize`, so a smaller file shows centred in the larger popup instead of the window jumping. A larger file still grows it. Closing the popup resets the floor, and a renderer giving up on the same file does not set it, so a file still settles to its own size.
 - **Limits:** the popup is at least 480 × 320 and at most 85% of the screen's available area. The view is told the space it can use through its `available` property.
 - **Before the size is known:** the popup uses 960 × 640. An error is sized to its message.
 - **Showing waits for the size.** `PopupWindow` keeps a hidden popup hidden until the root's `sized` is true, for at most 150 ms, so it opens at its final size. `keek state` already reports `visible` as true during the wait. Just before showing it polishes the whole item tree: positioners such as `Column` measure their children only when polished, which a hidden window never does, so without it the popup opened at a stale size and jumped to the right one a frame later.

@@ -172,17 +172,37 @@ private Q_SLOTS:
         QTRY_COMPARE(controller.window()->size(), size);
     }
 
-    void movingResizesThePopup()
+    void movingOnlyGrowsThePopup()
     {
         Controller controller;
-        controller.show({fixture(u"image-small.png"_s), fixture(u"image-wide.webp"_s)});
+        controller.show({fixture(u"image-small.png"_s), fixture(u"image-wide.webp"_s), fixture(u"image-portrait.jpg"_s)});
         QTRY_COMPARE(controller.window()->size(), QSize(480, 320));
 
         QVERIFY(controller.next());
         QTRY_COMPARE(controller.window()->size(), QSize(1600, 340));
 
+        QVERIFY(controller.next());
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        const QSize grown = controller.window()->size();
+        QCOMPARE(grown.width(), 1600);
+        QVERIFY(grown.height() > 340);
+
         QVERIFY(controller.previous());
-        QTRY_COMPARE(controller.window()->size(), QSize(480, 320));
+        QVERIFY(controller.previous());
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(controller.window()->size(), grown);
+    }
+
+    void reopeningStartsFromTheFilesOwnSize()
+    {
+        Controller controller;
+        controller.show({fixture(u"image-wide.webp"_s), fixture(u"image-small.png"_s)});
+        QTRY_COMPARE(controller.window()->size(), QSize(1600, 340));
+
+        controller.hide();
+        controller.show({fixture(u"image-small.png"_s)});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(controller.window()->size(), QSize(480, 320));
     }
 
     void theTitleShowsThePositionInTheList()

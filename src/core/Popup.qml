@@ -12,6 +12,7 @@ Rectangle {
     readonly property bool switching: root.back.loaded && !root.leaving
     property bool leaving: false
     property bool waiting: false
+    property size floorSize: Qt.size(0, 0)
     property real revealProgress: 0
     readonly property bool contentReady: root.front.ready && root.revealProgress >= 1 && !root.switching
     readonly property string contentError: root.switching ? "" : root.front.error
@@ -67,6 +68,9 @@ Rectangle {
         }
         busyDelay.stop();
         root.waiting = false;
+        if (root.back.source.toString() !== root.front.source.toString()) {
+            root.floorSize = Qt.size(root.width, root.height);
+        }
         root.frontIndex = 1 - root.frontIndex;
         root.revealProgress = 0;
         if (root.failed) {
@@ -86,6 +90,7 @@ Rectangle {
         slotB.clear();
         root.frontIndex = 0;
         root.revealProgress = 0;
+        root.floorSize = Qt.size(0, 0);
     }
 
     onSizedChanged: root.reveal()
@@ -98,7 +103,7 @@ Rectangle {
     }
     readonly property real wantedWidth: root.failed ? errorOverview.implicitWidth : root.hasPreference ? root.view.preferredWidth : Metrics.popupDefaultWidth
     readonly property real wantedHeight: (root.failed ? errorOverview.implicitHeight : root.hasPreference ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
-    readonly property size preferredSize: Qt.size(Math.ceil(Math.min(root.availableSize.width, Math.max(Metrics.popupMinimumWidth, root.wantedWidth))), Math.ceil(Math.min(root.availableSize.height, Math.max(Metrics.popupMinimumHeight, root.wantedHeight))))
+    readonly property size preferredSize: Qt.size(Math.ceil(Math.min(root.availableSize.width, Math.max(Metrics.popupMinimumWidth, root.wantedWidth, root.floorSize.width))), Math.ceil(Math.min(root.availableSize.height, Math.max(Metrics.popupMinimumHeight, root.wantedHeight, root.floorSize.height))))
 
     color: palette.window
     focus: true
