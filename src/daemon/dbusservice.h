@@ -24,6 +24,8 @@ public Q_SLOTS:
     void Hide();
     void Next();
     void Previous();
+    void SetPinned(bool pinned);
+    void TogglePinned();
     QString State();
     void Screenshot(const QString &file);
     void OpenWindow(const QString &activationToken);
@@ -33,6 +35,7 @@ public Q_SLOTS:
 private:
     bool rejectEmpty(const QStringList &paths);
     void move(bool forward);
+    bool rejectHidden();
 
     Controller *m_controller;
 };

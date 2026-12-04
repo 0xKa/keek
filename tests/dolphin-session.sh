@@ -16,7 +16,7 @@ if [ -z "${KEEK_SESSION_DIR:-}" ]; then
     mkdir -p "$dir/runtime" "$dir/config" "$dir/data/kio/servicemenus" "$dir/cache" "$dir/state" "$dir/files"
     chmod 700 "$dir/runtime"
 
-    sed "s|^Exec=.*|Exec=$KEEK_BIN_DIR/keek show %F|" "$KEEK_SERVICE_MENU" >"$dir/data/kio/servicemenus/keek.desktop"
+    sed "s|^Exec=.*|Exec=$KEEK_BIN_DIR/keek toggle %F|" "$KEEK_SERVICE_MENU" >"$dir/data/kio/servicemenus/keek.desktop"
     chmod +x "$dir/data/kio/servicemenus/keek.desktop"
     cp "$KEEK_FIXTURES_DIR/image-landscape.png" "$dir/files/a.png"
     cp "$KEEK_FIXTURES_DIR/text-plain.txt" "$dir/files/b.txt"

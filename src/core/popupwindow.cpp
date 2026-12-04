@@ -210,12 +210,13 @@ QQuickItem *PopupWindow::rootItem() const
     return m_view ? m_view->rootObject() : nullptr;
 }
 
-void PopupWindow::show(const QString &activationToken)
+void PopupWindow::show(const QString &activationToken, Focus focus)
 {
     if (!m_view) {
         return;
     }
     m_pendingToken = activationToken;
+    m_focus = focus;
     if (m_view->isVisible() || isContentSized()) {
         present();
         return;
@@ -242,6 +243,9 @@ void PopupWindow::present()
     m_view->show();
 
     const QString token = std::exchange(m_pendingToken, QString());
+    if (std::exchange(m_focus, Focus::Take) == Focus::Keep) {
+        return;
+    }
     if (token.isEmpty()) {
         m_view->requestActivate();
         return;
@@ -268,6 +272,7 @@ void PopupWindow::hide()
     m_sizedByUser = false;
     m_sizeWait.stop();
     m_pendingToken.clear();
+    m_focus = Focus::Take;
     if (m_view) {
         m_view->hide();
     }

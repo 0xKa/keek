@@ -462,6 +462,92 @@ private Q_SLOTS:
         QVERIFY(selected.isEmpty());
     }
 
+    void aPinnedPopupStaysOpenWhenItLosesFocus()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fileA()));
+        controller.setPinned(true);
+        QCOMPARE(controller.state()["pinned"_L1].toBool(), true);
+
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(&other));
+        QTest::qWait(50);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+    }
+
+    void aPinnedPopupFollowsWithoutTakingFocus()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        controller.setPinned(true);
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(&other));
+
+        controller.toggle({inFolder(u"c.txt"_s)});
+        QCOMPARE(current(controller), u"c.txt"_s);
+        QCOMPARE(controller.state()["count"_L1].toInt(), 3);
+        QTest::qWait(50);
+        QVERIFY(other.isActive());
+        QCOMPARE(controller.state()["active"_L1].toBool(), false);
+        QCOMPARE(controller.state()["pinned"_L1].toBool(), true);
+
+        controller.toggle({inFolder(u"c.txt"_s)});
+        QCOMPARE(controller.state()["visible"_L1].toBool(), false);
+    }
+
+    void anUnpinnedPopupTakesFocusWhenShownAgain()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fileA()));
+        controller.show({fileB()});
+        QTRY_VERIFY(controller.window()->isActive());
+    }
+
+    void pinningNeedsAVisiblePopupAndEndsWhenItCloses()
+    {
+        Controller controller;
+        controller.setPinned(true);
+        QVERIFY(!controller.isPinned());
+
+        controller.show({fileA()});
+        controller.setPinned(true);
+        QVERIFY(controller.isPinned());
+        controller.hide();
+        QVERIFY(!controller.isPinned());
+
+        controller.show({fileA()});
+        QVERIFY(!controller.isPinned());
+    }
+
+    void pinKeyAndButtons()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fileA()));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QTRY_COMPARE(status(controller), u"ready"_s);
+
+        QTest::keyClick(window, Qt::Key_P);
+        QVERIFY(controller.isPinned());
+        QTest::keyClick(window, Qt::Key_P);
+        QVERIFY(!controller.isPinned());
+
+        auto *pin = window->contentItem()->findChild<QQuickItem *>(u"pin"_s);
+        QVERIFY(pin);
+        click(window, pin);
+        QVERIFY(controller.isPinned());
+        click(window, pin);
+        QVERIFY(!controller.isPinned());
+
+        auto *close = window->contentItem()->findChild<QQuickItem *>(u"close"_s);
+        QVERIFY(close);
+        click(window, close);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), false);
+    }
+
     void theTitleMovesAndTheEdgesResize()
     {
         Controller controller;

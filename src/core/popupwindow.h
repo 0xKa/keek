@@ -17,6 +17,11 @@ class PopupWindow : public QObject
     Q_OBJECT
 
 public:
+    enum class Focus {
+        Take,
+        Keep,
+    };
+
     explicit PopupWindow(QObject *controller, QObject *parent = nullptr);
     ~PopupWindow() override;
 
@@ -24,7 +29,7 @@ public:
     bool isReady() const;
     QQuickWindow *quickWindow() const;
 
-    void show(const QString &activationToken);
+    void show(const QString &activationToken, Focus focus = Focus::Take);
     void hide();
     void requestActivationToken(std::function<void(const QString &)> callback);
 
@@ -62,6 +67,7 @@ private:
     QTimer m_sizeWait;
     QString m_pendingToken;
     bool m_showPending = false;
+    Focus m_focus = Focus::Take;
     bool m_drawn = false;
     bool m_hadFocus = false;
     bool m_sizedByUser = false;

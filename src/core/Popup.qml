@@ -140,6 +140,11 @@ Rectangle {
                 root.controller.openCurrentFile();
             }
             break;
+        case Qt.Key_P:
+            if (!event.isAutoRepeat) {
+                root.controller.pinned = !root.controller.pinned;
+            }
+            break;
         default:
             return;
         }
@@ -147,7 +152,7 @@ Rectangle {
     }
 
     readonly property bool showsPosition: root.controller.count > 1
-    readonly property real titleInset: Metrics.margin + (root.showsPosition ? widestPosition.advanceWidth + Metrics.titleSpacing : 0)
+    readonly property real titleInset: Metrics.titleButtonMargin + titleButtons.width + Metrics.titleSpacing + (root.showsPosition ? widestPosition.advanceWidth + Metrics.titleSpacing : 0)
 
     TextMetrics {
         id: widestPosition
@@ -217,14 +222,58 @@ Rectangle {
             return qsTr("%1 / %2").arg(index).arg(count);
         }
 
-        anchors.right: parent.right
-        anchors.rightMargin: Metrics.margin
+        anchors.right: titleButtons.left
+        anchors.rightMargin: Metrics.titleSpacing
         anchors.verticalCenter: title.verticalCenter
         visible: root.showsPosition
         color: root.palette.windowText
         opacity: Metrics.mutedOpacity
         font.pointSize: Metrics.titleFontSize
         text: format(root.controller.index + 1, root.controller.count)
+    }
+
+    Row {
+        id: titleButtons
+
+        anchors.right: parent.right
+        anchors.rightMargin: Metrics.titleButtonMargin
+        anchors.verticalCenter: title.verticalCenter
+        z: 5
+
+        ToolButton {
+            objectName: "pin"
+            width: Metrics.titleButtonSize
+            height: Metrics.titleButtonSize
+            focusPolicy: Qt.NoFocus
+            display: AbstractButton.IconOnly
+            checked: root.controller.pinned
+            text: root.controller.pinned ? qsTr("Unpin") : qsTr("Pin")
+            icon.name: "window-pin"
+            icon.width: Metrics.titleIconSize
+            icon.height: Metrics.titleIconSize
+            icon.color: root.palette.windowText
+            ToolTip.visible: hovered
+            ToolTip.delay: Metrics.toolTipDelay
+            ToolTip.text: root.controller.pinned ? qsTr("Close when you click elsewhere (P)") : qsTr("Keep open when you click elsewhere (P)")
+            onClicked: root.controller.pinned = !root.controller.pinned
+        }
+
+        ToolButton {
+            objectName: "close"
+            width: Metrics.titleButtonSize
+            height: Metrics.titleButtonSize
+            focusPolicy: Qt.NoFocus
+            display: AbstractButton.IconOnly
+            text: qsTr("Close")
+            icon.name: "window-close"
+            icon.width: Metrics.titleIconSize
+            icon.height: Metrics.titleIconSize
+            icon.color: root.palette.windowText
+            ToolTip.visible: hovered
+            ToolTip.delay: Metrics.toolTipDelay
+            ToolTip.text: qsTr("Close (Esc)")
+            onClicked: root.controller.hide()
+        }
     }
 
     Item {

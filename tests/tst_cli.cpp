@@ -95,6 +95,8 @@ private Q_SLOTS:
         QTest::newRow("window screenshot without file") << QStringList{u"screenshot"_s, u"--window"_s};
         QTest::newRow("hide with argument") << QStringList{u"hide"_s, u"x"_s};
         QTest::newRow("next with argument") << QStringList{u"next"_s, u"x"_s};
+        QTest::newRow("pin with an unknown mode") << QStringList{u"pin"_s, u"x"_s};
+        QTest::newRow("pin with two modes") << QStringList{u"pin"_s, u"on"_s, u"off"_s};
     }
 
     void usageErrors()
@@ -196,6 +198,27 @@ private Q_SLOTS:
         QCOMPARE(state()["visible"_L1].toBool(), true);
     }
 
+    void pinShowsInTheState()
+    {
+        QCOMPARE(keek({u"show"_s, m_fileA}).exitCode, 0);
+        QCOMPARE(state()["pinned"_L1].toBool(), false);
+
+        QCOMPARE(keek({u"pin"_s}).exitCode, 0);
+        QCOMPARE(state()["pinned"_L1].toBool(), true);
+        QCOMPARE(keek({u"pin"_s, u"toggle"_s}).exitCode, 0);
+        QCOMPARE(state()["pinned"_L1].toBool(), false);
+        QCOMPARE(keek({u"pin"_s, u"toggle"_s}).exitCode, 0);
+        QCOMPARE(state()["pinned"_L1].toBool(), true);
+        QCOMPARE(keek({u"pin"_s, u"off"_s}).exitCode, 0);
+        QCOMPARE(state()["pinned"_L1].toBool(), false);
+
+        QCOMPARE(keek({u"pin"_s, u"on"_s}).exitCode, 0);
+        QCOMPARE(keek({u"hide"_s}).exitCode, 0);
+        QCOMPARE(state()["pinned"_L1].toBool(), false);
+        QCOMPARE(keek({u"show"_s, m_fileA}).exitCode, 0);
+        QCOMPARE(state()["pinned"_L1].toBool(), false);
+    }
+
     void screenshotWritesAnImage()
     {
         const QString file = m_dir.filePath(u"popup.png"_s);
@@ -232,6 +255,13 @@ private Q_SLOTS:
     void nextFailsWhenHidden()
     {
         const Result result = keek({u"next"_s});
+        QCOMPARE(result.exitCode, 3);
+        QVERIFY(result.err.contains("not visible"_L1));
+    }
+
+    void pinFailsWhenHidden()
+    {
+        const Result result = keek({u"pin"_s});
         QCOMPARE(result.exitCode, 3);
         QVERIFY(result.err.contains("not visible"_L1));
     }

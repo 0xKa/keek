@@ -36,6 +36,7 @@ void printUsage(QTextStream &out)
            "  hide                Hide the popup\n"
            "  next                Show the next file\n"
            "  previous            Show the previous file\n"
+           "  pin [on|off|toggle] Keep the popup open when it loses focus (default: on)\n"
            "  state               Print the current state as JSON\n"
            "  screenshot <file>   Save what the popup is drawing to an image file\n"
            "  screenshot --window <file>\n"
@@ -162,6 +163,17 @@ int main(int argc, char **argv)
             return usageError(u"screenshot needs exactly one file"_s);
         }
         return call(window ? u"ScreenshotWindow"_s : u"Screenshot"_s, {absolutePaths(arguments).constFirst()});
+    }
+
+    if (command == "pin"_L1) {
+        const QString mode = arguments.value(0, u"on"_s);
+        if (arguments.size() > 1 || (mode != "on"_L1 && mode != "off"_L1 && mode != "toggle"_L1)) {
+            return usageError(u"pin takes on, off or toggle"_s);
+        }
+        if (mode == "toggle"_L1) {
+            return call(u"TogglePinned"_s);
+        }
+        return call(u"SetPinned"_s, {mode == "on"_L1});
     }
 
     const QStringList simpleCommands = {u"hide"_s, u"next"_s, u"previous"_s, u"state"_s, u"quit"_s};

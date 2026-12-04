@@ -6,4 +6,4 @@ Actions=preview
 [Desktop Action preview]
 Name=Preview with Keek
 Icon=@KEEK_APP_ID@
-Exec=@KDE_INSTALL_FULL_BINDIR@/keek show %F
+Exec=@KDE_INSTALL_FULL_BINDIR@/keek toggle %F

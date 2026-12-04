@@ -65,12 +65,25 @@ void DBusService::Previous()
     move(false);
 }
 
+void DBusService::SetPinned(bool pinned)
+{
+    if (rejectHidden()) {
+        return;
+    }
+    m_controller->setPinned(pinned);
+}
+
+void DBusService::TogglePinned()
+{
+    if (rejectHidden()) {
+        return;
+    }
+    m_controller->setPinned(!m_controller->isPinned());
+}
+
 void DBusService::move(bool forward)
 {
-    if (!m_controller->isShowing()) {
-        if (calledFromDBus()) {
-            sendErrorReply(QDBusError::Failed, u"The popup is not visible"_s);
-        }
+    if (rejectHidden()) {
         return;
     }
     if (forward) {
@@ -112,6 +125,17 @@ void DBusService::ScreenshotWindow(const QString &file)
 void DBusService::Quit()
 {
     QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+}
+
+bool DBusService::rejectHidden()
+{
+    if (m_controller->isShowing()) {
+        return false;
+    }
+    if (calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, u"The popup is not visible"_s);
+    }
+    return true;
 }
 
 bool DBusService::rejectEmpty(const QStringList &paths)

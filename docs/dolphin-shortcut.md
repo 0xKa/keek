@@ -17,11 +17,12 @@ Actions=preview
 [Desktop Action preview]
 Name=Preview with Keek
 Icon=io.github._0xKa.keek
-Exec=/home/<user>/.local/bin/keek show %F
+Exec=/home/<user>/.local/bin/keek toggle %F
 ```
 
 - **The names are fixed.** Dolphin names the action `servicemenu_keek.desktop::preview`, built from the file name and the action key. The saved shortcut is tied to that name, so renaming the file or the action key drops every user's binding. The label, `Name`, can change freely.
 - **Keek 1.x called the action `quicklook`**, labelled "Quick Look". `dolphin-shortcut.sh bind` and `unbind` remove a `servicemenu_keek.desktop::quicklook` line wherever they find one, so running `scripts/install.sh` again moves Space to the new name. `status` prints `stale` for an old binding, and `uninstall.sh` treats it like `bound`: it refuses to run while Dolphin is open.
+- **It runs `keek toggle`, not `keek show`.** While the popup has focus, it takes Space itself, so Dolphin's Space only reaches Keek when the popup is pinned or never got focus. Then Space on the file the popup shows closes it, and Space on another file moves the popup to that file.
 - **`all/all` covers files and folders.**
 - **The icon is Keek's own,** `io.github._0xKa.keek`, the name `KEEK_APP_ID` gives the SVG installed under `hicolor/scalable/apps`. The `keekd` autostart entry uses it too.
 - **`desktop-file-validate` rejects the file.** It does not know the service-menu format. Ignore its errors.

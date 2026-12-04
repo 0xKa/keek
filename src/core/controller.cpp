@@ -69,6 +69,7 @@ Controller::Controller(QObject *parent)
             m_releaseTimer.stop();
         } else {
             setShowing(false);
+            setPinned(false);
             m_releaseTimer.start();
         }
         updateIdleTimer();
@@ -143,6 +144,21 @@ bool Controller::isShowing() const
     return m_showing;
 }
 
+bool Controller::isPinned() const
+{
+    return m_pinned;
+}
+
+void Controller::setPinned(bool pinned)
+{
+    if (m_pinned == pinned || (pinned && !m_window->isVisible())) {
+        return;
+    }
+    m_pinned = pinned;
+    qCInfo(lcKeek) << (pinned ? "pin" : "unpin");
+    Q_EMIT pinnedChanged();
+}
+
 void Controller::setShowing(bool showing)
 {
     if (m_showing == showing) {
@@ -158,6 +174,7 @@ void Controller::show(const QStringList &paths, const QString &activationToken)
         return;
     }
 
+    const bool follow = m_pinned && m_window->isVisible();
     m_requested = paths;
     m_files = paths.size() == 1 ? browsableSiblings(paths.constFirst()) : paths;
     m_index = std::max<qsizetype>(0, m_files.indexOf(paths.constFirst()));
@@ -168,8 +185,8 @@ void Controller::show(const QStringList &paths, const QString &activationToken)
     setShowing(true);
 
     m_releaseTimer.stop();
-    m_window->show(activationToken);
-    qCInfo(lcKeek).noquote() << "show" << currentFile() << "renderer" << m_renderer->id;
+    m_window->show(activationToken, follow ? PopupWindow::Focus::Keep : PopupWindow::Focus::Take);
+    qCInfo(lcKeek).noquote() << (follow ? "follow" : "show") << currentFile() << "renderer" << m_renderer->id;
 }
 
 void Controller::selectCurrent()
@@ -304,12 +321,13 @@ void Controller::closePopup()
     m_previewTimer.stop();
     m_window->hide();
     setShowing(false);
+    setPinned(false);
     qCInfo(lcKeek) << "hide";
 }
 
 void Controller::popupLostFocus()
 {
-    if (!m_window->isVisible() || m_window->isActive()) {
+    if (!m_window->isVisible() || m_window->isActive() || m_pinned) {
         return;
     }
     qCInfo(lcKeek) << "lost focus";
@@ -445,6 +463,7 @@ QJsonObject Controller::state() const
     return {
         {u"visible"_s, m_window->isVisible()},
         {u"active"_s, m_window->isActive()},
+        {u"pinned"_s, m_pinned},
         {u"status"_s, status()},
         {u"file"_s, hasFile ? QJsonValue(currentFile()) : QJsonValue()},
         {u"files"_s, QJsonArray::fromStringList(m_requested)},

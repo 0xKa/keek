@@ -31,6 +31,7 @@ class Controller : public QObject
     Q_PROPERTY(QString notice READ notice NOTIFY previewChanged FINAL)
     Q_PROPERTY(QString rendererComponent READ rendererComponent NOTIFY previewChanged FINAL)
     Q_PROPERTY(bool showing READ isShowing NOTIFY showingChanged FINAL)
+    Q_PROPERTY(bool pinned READ isPinned WRITE setPinned NOTIFY pinnedChanged FINAL)
 
 public:
     using FileOpener = std::function<void(const QString &file, const QString &activationToken)>;
@@ -52,6 +53,8 @@ public:
     QString notice() const;
     QString rendererComponent() const;
     bool isShowing() const;
+    bool isPinned() const;
+    void setPinned(bool pinned);
 
     void show(const QStringList &paths, const QString &activationToken = {});
     void toggle(const QStringList &paths, const QString &activationToken = {});
@@ -74,6 +77,7 @@ Q_SIGNALS:
     void positionChanged();
     void previewChanged();
     void showingChanged();
+    void pinnedChanged();
     void stopRequested();
 
 private:
@@ -106,6 +110,7 @@ private:
     QString m_lastError;
     bool m_hadActivationToken = false;
     bool m_showing = false;
+    bool m_pinned = false;
     int m_openingFiles = 0;
     QTimer m_idleTimer;
     QTimer m_releaseTimer;

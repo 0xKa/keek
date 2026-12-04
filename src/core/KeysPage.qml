@@ -60,6 +60,11 @@ Item {
                 }
 
                 Label {
+                    Kirigami.FormData.label: qsTr("P")
+                    text: qsTr("Pin the popup so it stays open when you click elsewhere, or unpin it")
+                }
+
+                Label {
                     Kirigami.FormData.label: qsTr("Space or Esc")
                     text: qsTr("Close the popup")
                 }

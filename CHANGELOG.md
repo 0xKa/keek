@@ -6,6 +6,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Added
 
+- A pin button in the popup's title, or P, keeps the popup open when you click elsewhere. While it is pinned, pressing Space on another file in Dolphin shows that file in the popup and leaves the focus in Dolphin, and Space on the file it shows closes it. `keek pin` does the same from the command line.
+- A close button in the popup's title.
 - You can move the popup by dragging its title, and resize it by dragging its edges or corners. A size you set stays while you move between files, until the popup closes.
 
 ### Changed

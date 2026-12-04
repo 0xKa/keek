@@ -25,6 +25,10 @@ QtObject {
     readonly property int titleHeight: Math.max(40, Math.ceil(metrics.baseFont.height * 2))
     readonly property real titleFontSize: metrics.baseFontSize * 1.05
     readonly property int titleSpacing: 12
+    readonly property int titleButtonSize: Math.round(metrics.titleHeight * 0.8)
+    readonly property int titleButtonMargin: Math.round((metrics.titleHeight - metrics.titleButtonSize) / 2)
+    readonly property int titleIconSize: 16
+    readonly property int toolTipDelay: 700
     readonly property real messageFontSize: metrics.baseFontSize * 1.2
     readonly property int messageIconSize: 22
     readonly property int messageWidth: 420

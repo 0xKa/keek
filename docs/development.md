@@ -277,11 +277,12 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | M | Mute or unmute audio or video. |
 | Shift + ← or → | Go back or forward 5 seconds in audio or video. |
 | Enter | Close the popup and open the file in its default application. |
+| P | Pin the popup, or unpin it. |
 | Space or Esc | Close the popup. |
 
 **Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
 
-`Popup.qml` handles the arrows without modifiers, Enter, Space and Esc. Every other key goes to the view first. When a key changes, update the Keys tab in `KeysPage.qml` too. The text and PDF views scroll with `KeyScroller.qml` and show their position with `ScrollMarker.qml`.
+`Popup.qml` handles the arrows without modifiers, Enter, P, Space and Esc. Every other key goes to the view first. When a key changes, update the Keys tab in `KeysPage.qml` too. The text and PDF views scroll with `KeyScroller.qml` and show their position with `ScrollMarker.qml`.
 
 ### Which files the arrows move through
 
@@ -323,6 +324,15 @@ The popup closes when it loses keyboard focus, such as when you click Dolphin or
 
 Closing this way never selects a file in Dolphin: the click that took focus away may have selected another file there already.
 
+### Pinning
+
+The pin button in the title row, P, or `keek pin` pins the popup. A pinned popup:
+
+- **Stays open when it loses focus.** Esc, the close button in the title row, or Space in Dolphin on the file it shows still closes it.
+- **Follows Space in Dolphin.** Dolphin's action runs `keek toggle`. On another file, `Controller::show` reuses the popup and asks `PopupWindow` not to take focus (`Focus::Keep`), so Dolphin keeps it and you can go on moving and pressing Space there. The log says `follow` instead of `show`. Dolphin only calls Keek on Space; moving the selection without Space does not change the preview.
+- **Is not kept above other windows.** Wayland gives a window no way to ask for that, and KWin ignores `Qt::WindowStaysOnTopHint`: checked in a headless KWin session, where its `keepAbove` stayed false. Clicking another window that overlaps the popup still covers it.
+- **Is unpinned when it closes.** The next popup starts unpinned. Pinning a hidden popup does nothing.
+
 ### Opening a file
 
 Enter asks KWin for an activation token, so the application that opens gets focus, and then opens the file with `KIO::OpenUrlJob`. Executables are not run. Tests replace the opener with `Controller::setFileOpener`, so they never start an application.
@@ -339,6 +349,7 @@ Enter asks KWin for an activation token, so the application that opens gets focu
 | `keek hide` | Hide the popup. |
 | `keek next` | Show the next file, as ↓ does. It fails if the popup is hidden. |
 | `keek previous` | Show the previous file, as ↑ does. It fails if the popup is hidden. |
+| `keek pin [on\|off\|toggle]` | Pin the popup, unpin it, or switch, as P does. With no argument it pins. It fails if the popup is hidden. |
 | `keek state` | Print the current state as one line of JSON. |
 | `keek screenshot <file>` | Save what the popup is drawing to an image file. It fails if the popup is hidden. |
 | `keek screenshot --window <file>` | Save what the Keek window is drawing to an image file. It fails if the window is not open. |
@@ -365,6 +376,7 @@ Exit codes:
 |---|---|
 | `visible` | Whether the popup is showing. |
 | `active` | Whether the popup has keyboard focus. |
+| `pinned` | Whether the popup is pinned. |
 | `status` | `hidden`, `loading`, `ready` or `error`. Wait for `ready` or `error` before taking a screenshot. |
 | `file` | The file the popup is on, or `null`. Its preview may still be loading while an arrow is held. It keeps its value after the popup is hidden. |
 | `files` | Every file passed to the last `show`. |
@@ -383,7 +395,7 @@ Exit codes:
 - **Service:** `io.github._0xKa.keek`
 - **Object:** `/Keek`
 - **Interface:** `io.github._0xKa.keek.Keek`
-- **Methods:** `Show(as paths, s activationToken)`, `Toggle(as paths, s activationToken)`, `Hide()`, `Next()`, `Previous()`, `State() → s`, `Screenshot(s file)`, `OpenWindow(s activationToken)`, `ScreenshotWindow(s file)`, `Quit()`
+- **Methods:** `Show(as paths, s activationToken)`, `Toggle(as paths, s activationToken)`, `Hide()`, `Next()`, `Previous()`, `SetPinned(b pinned)`, `TogglePinned()`, `State() → s`, `Screenshot(s file)`, `OpenWindow(s activationToken)`, `ScreenshotWindow(s file)`, `Quit()`
 
 Only one `keekd` can own the service name. A second one logs "keekd is already running" and exits with code 1.
 
@@ -423,7 +435,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 |---|---|---|
 | `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
-| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, closing on losing focus, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
+| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it only grows while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
