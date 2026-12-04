@@ -115,6 +115,11 @@ Rectangle {
     focus: true
 
     Keys.forwardTo: root.view ? [root.view] : []
+
+    TapHandler {
+        acceptedButtons: Qt.MiddleButton
+        onTapped: root.controller.hide()
+    }
     Keys.onPressed: event => {
         if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier) {
             return;

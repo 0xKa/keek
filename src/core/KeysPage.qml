@@ -69,6 +69,11 @@ Item {
                     text: qsTr("Close the popup")
                 }
 
+                Label {
+                    Kirigami.FormData.label: qsTr("Middle click")
+                    text: qsTr("Close the popup")
+                }
+
                 Item {
                     Kirigami.FormData.isSection: true
                     Kirigami.FormData.label: qsTr("Text and PDF")

@@ -204,6 +204,52 @@ private Q_SLOTS:
         QCOMPARE(controller.state()["visible"_L1].toBool(), false);
     }
 
+    void middleClickCloses_data()
+    {
+        QTest::addColumn<QString>("file");
+        QTest::addColumn<bool>("onTitle");
+        QTest::newRow("title") << fileA() << true;
+        QTest::newRow("text") << fileA() << false;
+        QTest::newRow("image") << fixture("image-landscape.png") << false;
+        QTest::newRow("pdf") << fixture("pdf-document.pdf") << false;
+        QTest::newRow("video") << fixture("video-clip.webm") << false;
+        QTest::newRow("folder") << fixture("folder") << false;
+        QTest::newRow("archive") << fixture("archive-files.zip") << false;
+    }
+
+    void middleClickCloses()
+    {
+        QFETCH(QString, file);
+        QFETCH(bool, onTitle);
+
+        Controller controller;
+        QVERIFY(showAndActivate(controller, file));
+        QTRY_VERIFY(status(controller) == u"ready"_s || status(controller) == u"error"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        const QPoint point(window->width() / 2, onTitle ? 20 : window->height() / 2);
+
+        QTest::mouseClick(window, Qt::LeftButton, {}, point);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+        QTest::mouseClick(window, Qt::MiddleButton, {}, point);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), false);
+    }
+
+    void middleClickAfterMovingSelectsTheFileInDolphin()
+    {
+        Controller controller;
+        QStringList selected;
+        controller.setDolphinSelector([&selected](const QString &path) {
+            selected.append(path);
+        });
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QVERIFY(controller.next());
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        QTest::mouseClick(window, Qt::MiddleButton, {}, QPoint(window->width() / 2, window->height() / 2));
+        QCOMPARE(controller.state()["visible"_L1].toBool(), false);
+        QCOMPARE(selected, QStringList{inFolder(u"b.txt"_s)});
+    }
+
     void otherKeysDoNotClose()
     {
         Controller controller;
