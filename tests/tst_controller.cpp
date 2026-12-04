@@ -622,13 +622,22 @@ private Q_SLOTS:
         controller.show({file});
         QTRY_COMPARE(status(controller), u"ready"_s);
         QQuickWindow *window = controller.window()->quickWindow();
+        const int edge = 6;
         const int corner = 16;
+        const int width = window->width();
+        const int height = window->height();
+        const QList<QRect> edges = {
+            QRect(0, 0, edge, height),
+            QRect(width - edge, 0, edge, height),
+            QRect(0, height - edge, width, edge),
+        };
         const QList<QRect> corners = {
             QRect(0, 0, corner, corner),
-            QRect(window->width() - corner, 0, corner, corner),
-            QRect(0, window->height() - corner, corner, corner),
-            QRect(window->width() - corner, window->height() - corner, corner, corner),
+            QRect(width - corner, 0, corner, corner),
+            QRect(0, height - corner, corner, corner),
+            QRect(width - corner, height - corner, corner, corner),
         };
+        const QStringList titleButtons = {u"pin"_s, u"close"_s};
         int buttons = 0;
         const QList<QQuickItem *> items = window->contentItem()->findChildren<QQuickItem *>();
         for (const QQuickItem *item : items) {
@@ -637,6 +646,12 @@ private Q_SLOTS:
             }
             ++buttons;
             const QRect area = item->mapRectToScene(QRectF(0, 0, item->width(), item->height())).toAlignedRect();
+            for (const QRect &rect : edges) {
+                QVERIFY2(!area.intersects(rect), qPrintable(u"%1 covers a resize edge"_s.arg(item->objectName())));
+            }
+            if (titleButtons.contains(item->objectName())) {
+                continue;
+            }
             for (const QRect &rect : corners) {
                 QVERIFY2(!area.intersects(rect), qPrintable(u"%1 covers a resize corner"_s.arg(item->objectName())));
             }
@@ -742,7 +757,7 @@ private Q_SLOTS:
             {QPoint(2, height / 2), Qt::LeftEdge},
             {QPoint(width / 2, 2), Qt::TopEdge},
             {QPoint(width - 2, 2), Qt::TopEdge | Qt::RightEdge},
-            {QPoint(width - 8, 8), Qt::TopEdge | Qt::RightEdge},
+            {QPoint(width - 3, 12), Qt::TopEdge | Qt::RightEdge},
             {QPoint(8, height - 8), Qt::BottomEdge | Qt::LeftEdge},
         };
         for (const auto &[point, expected] : edges) {
