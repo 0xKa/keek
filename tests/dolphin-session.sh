@@ -1,7 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 
-action="servicemenu_keek.desktop::quicklook"
+action="servicemenu_keek.desktop::preview"
 
 if [ -z "${KEEK_SESSION_DIR:-}" ]; then
     for tool in kwin_wayland dolphin qdbus-qt6 dbus-run-session; do
@@ -85,7 +85,7 @@ start_dolphin() {
     shift
     dolphin --new-window "$@" >"$dir/dolphin-$label.log" 2>&1 &
     dolphin_pid=$!
-    wait_for 200 action_registered || fail "$label: Dolphin did not register the Quick Look action"
+    wait_for 200 action_registered || fail "$label: Dolphin did not register the Preview with Keek action"
 }
 
 trigger_until() {
@@ -144,7 +144,7 @@ rc="$dir/data/kxmlgui5/dolphin/dolphinui.rc"
 start_dolphin selection --select "$dir/files/a.png" "$dir/files/b.txt"
 wait_for 50 grep -q '<ToolBar' "$rc" || fail "shortcut: Dolphin did not merge its own layout into the stub: $(cat "$rc")"
 grep -q 'version="1"' "$rc" && fail "shortcut: the merged file kept the stub's version"
-[ "$("$shortcut" status)" = bound ] || fail "shortcut: the merged file lost the Quick Look shortcut"
+[ "$("$shortcut" status)" = bound ] || fail "shortcut: the merged file lost the Preview with Keek shortcut"
 [ "$(selection_shortcut)" = "(ai) 4 0 0 0 0" ] || fail "shortcut: selection mode still has a shortcut: $(selection_shortcut)"
 "$shortcut" check 2>/dev/null && fail "shortcut: check passed while Dolphin was open"
 "$shortcut" bind || fail "shortcut: binding again while Dolphin is open should change nothing and succeed"

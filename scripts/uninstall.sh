@@ -23,7 +23,7 @@ if [ ! -f "$build/install_manifest.txt" ]; then
     exit 1
 fi
 
-if [ "$("$root/scripts/dolphin-shortcut.sh" status)" = bound ] && ! "$root/scripts/dolphin-shortcut.sh" check; then
+if [ "$("$root/scripts/dolphin-shortcut.sh" status)" != unbound ] && ! "$root/scripts/dolphin-shortcut.sh" check; then
     exit 1
 fi
 

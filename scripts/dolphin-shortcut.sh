@@ -3,7 +3,8 @@ set -euo pipefail
 
 usage() {
     echo "Usage: $0 bind|unbind|status|check [dolphinui.rc]"
-    echo "Gives Space to Keek's Quick Look action in Dolphin, takes it back, or reports which."
+    echo "status prints bound, unbound, or stale for a binding to the quicklook name of Keek 1.x."
+    echo "Gives Space to Keek's \"Preview with Keek\" action in Dolphin, takes it back, or reports which."
     echo "check fails while a Dolphin window is open, because the file must then not be edited."
 }
 
@@ -26,8 +27,8 @@ edit() {
         if (!selection) {
             print indent "<Action name=\"toggle_selection_mode\" shortcut=\"; \"/>"
         }
-        if (!quicklook) {
-            print indent "<Action name=\"servicemenu_keek.desktop::quicklook\" shortcut=\"Space\"/>"
+        if (!preview) {
+            print indent "<Action name=\"servicemenu_keek.desktop::preview\" shortcut=\"Space\"/>"
         }
     }
     function withoutSpace(line,    value, parts, count, i, result) {
@@ -88,10 +89,14 @@ edit() {
         }
     }
     inside && /name="servicemenu_keek\.desktop::quicklook"/ {
+        stale = 1
+        next
+    }
+    inside && /name="servicemenu_keek\.desktop::preview"/ {
         if (mode == "status") {
             bound = /shortcut="Space"/
-        } else if (mode == "bind" && /^[ \t]*<Action name="servicemenu_keek\.desktop::quicklook" shortcut="Space"\/>[ \t]*$/) {
-            quicklook = 1
+        } else if (mode == "bind" && /^[ \t]*<Action name="servicemenu_keek\.desktop::preview" shortcut="Space"\/>[ \t]*$/) {
+            preview = 1
             print
         }
         next
@@ -123,7 +128,7 @@ edit() {
             fail("there is no </gui> to add the shortcut before")
         }
         if (mode == "status") {
-            exit bound ? 0 : 3
+            exit bound ? 0 : stale ? 5 : 3
         }
     }
     ' "$file"
@@ -183,7 +188,7 @@ bind)
 <gui name="dolphin" version="1">
  <ActionProperties scheme="Default">
   <Action name="toggle_selection_mode" shortcut="; "/>
-  <Action name="servicemenu_keek.desktop::quicklook" shortcut="Space"/>
+  <Action name="servicemenu_keek.desktop::preview" shortcut="Space"/>
  </ActionProperties>
 </gui>
 XML
@@ -197,11 +202,15 @@ unbind)
     rm -f "$backup"
     ;;
 status)
-    if [ -e "$file" ] && edit status >/dev/null; then
-        echo bound
-    else
-        echo unbound
+    result=3
+    if [ -e "$file" ]; then
+        edit status >/dev/null && result=0 || result=$?
     fi
+    case $result in
+    0) echo bound ;;
+    5) echo stale ;;
+    *) echo unbound ;;
+    esac
     ;;
 check)
     refuse_while_dolphin_is_open

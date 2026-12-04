@@ -9,7 +9,7 @@ autostart=false
 
 usage() {
     echo "Usage: $0 [--autostart] [--no-shortcut]"
-    echo "Installs Keek under the build's install prefix and gives Space to Quick Look in Dolphin."
+    echo "Installs Keek under the build's install prefix and gives Space to \"Preview with Keek\" in Dolphin."
     echo "  --autostart    also start keekd at login"
     echo "  --no-shortcut  leave Dolphin's shortcuts alone"
 }
@@ -49,7 +49,7 @@ busctl --user emit /KIconLoader org.kde.KIconLoader iconChanged i 0 >/dev/null 2
 
 if $shortcut; then
     "$root/scripts/dolphin-shortcut.sh" bind
-    echo "Space now opens Quick Look in Dolphin. Select Files and Folders has no shortcut; it is still in the Edit menu."
+    echo "Space now opens \"Preview with Keek\" in Dolphin. Select Files and Folders has no shortcut; it is still in the Edit menu."
 fi
 
 if $autostart; then

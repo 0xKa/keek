@@ -1,4 +1,4 @@
-# The Dolphin shortcut for Quick Look
+# The Dolphin shortcut for Preview with Keek
 
 Keek is triggered by a Dolphin service-menu action with Space bound to it. This page records how that binding works, what Dolphin saves, and what an installer has to do to set it up for a user.
 
@@ -12,15 +12,16 @@ The file is generated from `data/keek.desktop.in` and installed by `cmake --inst
 [Desktop Entry]
 Type=Service
 MimeType=all/all;
-Actions=quicklook
+Actions=preview
 
-[Desktop Action quicklook]
-Name=Quick Look
+[Desktop Action preview]
+Name=Preview with Keek
 Icon=io.github._0xKa.keek
 Exec=/home/<user>/.local/bin/keek show %F
 ```
 
-- **The names are fixed.** Dolphin names the action `servicemenu_keek.desktop::quicklook`, built from the file name and the action key. The saved shortcut is tied to that name, so renaming the file or the action key drops every user's binding.
+- **The names are fixed.** Dolphin names the action `servicemenu_keek.desktop::preview`, built from the file name and the action key. The saved shortcut is tied to that name, so renaming the file or the action key drops every user's binding. The label, `Name`, can change freely.
+- **Keek 1.x called the action `quicklook`**, labelled "Quick Look". `dolphin-shortcut.sh bind` and `unbind` remove a `servicemenu_keek.desktop::quicklook` line wherever they find one, so running `scripts/install.sh` again moves Space to the new name. `status` prints `stale` for an old binding, and `uninstall.sh` treats it like `bound`: it refuses to run while Dolphin is open.
 - **`all/all` covers files and folders.**
 - **The icon is Keek's own,** `io.github._0xKa.keek`, the name `KEEK_APP_ID` gives the SVG installed under `hicolor/scalable/apps`. The `keekd` autostart entry uses it too.
 - **`desktop-file-validate` rejects the file.** It does not know the service-menu format. Ignore its errors.
@@ -40,12 +41,12 @@ Dolphin saves it in `~/.local/share/kxmlgui5/dolphin/dolphinui.rc`, inside the `
 <ActionProperties scheme="Default">
  ...
  <Action name="toggle_selection_mode" shortcut="; "/>
- <Action name="servicemenu_keek.desktop::quicklook" shortcut="Space"/>
+ <Action name="servicemenu_keek.desktop::preview" shortcut="Space"/>
 </ActionProperties>
 ```
 
 - **The first line unbinds selection mode.** Dolphin ships with Space bound to `toggle_selection_mode` ("Select Files and Folders"). The value `"; "` is an empty main shortcut and an empty alternate, which overrides that default.
-- **The second line binds Quick Look.**
+- **The second line binds Preview with Keek.**
 - **The file does not exist on a fresh account.** Dolphin creates it on the first customisation, as a full copy of its menu and toolbar layout with a `version` attribute on the root element (142 lines, version 49 here).
 
 ## What an installer has to do
@@ -53,7 +54,7 @@ Dolphin saves it in `~/.local/share/kxmlgui5/dolphin/dolphinui.rc`, inside the `
 1. **Install the service-menu file** and make it executable. `cmake --install build` already does this.
 2. **Set the two shortcut lines.** If `dolphinui.rc` exists, back it up and merge the two `Action` lines into its `ActionProperties` element, leaving everything else alone. If it does not exist, write a stub with `version="1"` that holds only the `ActionProperties` element. See "A fresh account" below.
 3. **Make sure Dolphin is closed.** See "When Dolphin reads the file" below.
-4. **Uninstall in reverse:** remove the Quick Look line, restore Space on `toggle_selection_mode` by removing its line, and delete the service-menu file.
+4. **Uninstall in reverse:** remove the Preview with Keek line, restore Space on `toggle_selection_mode` by removing its line, and delete the service-menu file.
 
 Edit `dolphinui.rc` only while Dolphin is closed. A running Dolphin holds the shortcuts in memory and writes the file when they change, so it can overwrite the edit.
 
@@ -66,21 +67,21 @@ From the KXMLGUI source (`kxmlguiversionhandler.cpp`), checked in the `dolphin` 
 <gui name="dolphin" version="1">
  <ActionProperties scheme="Default">
   <Action name="toggle_selection_mode" shortcut="; "/>
-  <Action name="servicemenu_keek.desktop::quicklook" shortcut="Space"/>
+  <Action name="servicemenu_keek.desktop::preview" shortcut="Space"/>
  </ActionProperties>
 </gui>
 ```
 
-On the first start, Dolphin turns it into its full 142-line file at version 49, with the two lines kept. Dolphin writes them back in its own order, Quick Look first.
+On the first start, Dolphin turns it into its full 142-line file at version 49, with the two lines kept. Dolphin writes them back in its own order, Preview with Keek first.
 
 ### `scripts/dolphin-shortcut.sh`
 
 This script does steps 2 and 4 for the installer:
 
 ```bash
-scripts/dolphin-shortcut.sh bind      # give Space to Quick Look
+scripts/dolphin-shortcut.sh bind      # give Space to Preview with Keek
 scripts/dolphin-shortcut.sh unbind    # give it back to selection mode
-scripts/dolphin-shortcut.sh status    # prints bound or unbound
+scripts/dolphin-shortcut.sh status    # prints bound, unbound or stale
 scripts/dolphin-shortcut.sh check     # fails while a Dolphin window is open
 ```
 
@@ -98,7 +99,7 @@ Each takes an optional path to the file, which defaults to `~/.local/share/kxmlg
 `scripts/install.sh` does this unless it is given `--no-shortcut`. To do it in Dolphin instead:
 
 1. Close every Dolphin window and open Dolphin again.
-2. Open Configure Keyboard Shortcuts (Ctrl+Alt+,) and search for "Quick Look".
+2. Open Configure Keyboard Shortcuts (Ctrl+Alt+,) and search for "Keek".
 3. Set its shortcut to Space and accept the prompt to take it from "Select Files and Folders".
 
 ## What to do with selection mode
@@ -111,7 +112,7 @@ Do not move it to Ctrl+Space. Dolphin's file view uses Ctrl+Space itself to togg
 
 From source:
 
-- **Each window keeps its own copy.** A Dolphin window reads the service-menu actions, command line included, when it sets up, and again when the context-menu settings are applied. A window opened before the file was installed has no Quick Look action.
+- **Each window keeps its own copy.** A Dolphin window reads the service-menu actions, command line included, when it sets up, and again when the context-menu settings are applied. A window opened before the file was installed has no Preview with Keek action.
 - **A missing file can erase the binding.** When the shortcuts dialog is opened, Dolphin removes saved shortcuts for service-menu actions that no longer exist.
 
 For development this means the `Exec` line should keep pointing at one stable path, `~/.local/bin/keek`. Installing a new build over that path takes effect at once; changing the `Exec` line needs a Dolphin restart.
@@ -123,7 +124,7 @@ For tests and agents, Dolphin's main-window D-Bus interface can list and trigger
 ```bash
 svc=$(busctl --user list --no-legend | grep -o 'org.kde.dolphin-[0-9]*' | head -1)
 qdbus-qt6 "$svc" /dolphin/Dolphin_1 org.kde.KMainWindow.actions
-qdbus-qt6 "$svc" /dolphin/Dolphin_1 org.kde.KMainWindow.activateAction "servicemenu_keek.desktop::quicklook"
+qdbus-qt6 "$svc" /dolphin/Dolphin_1 org.kde.KMainWindow.activateAction "servicemenu_keek.desktop::preview"
 ```
 
 The action does not appear under `/dolphin/Dolphin_1/actions/`, unlike Dolphin's built-in actions, so `activateAction` is the way in. The `dolphin` test in `tests/dolphin-session.sh` does this in an isolated headless session; it does not exercise the real Space key.

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Service
 MimeType=all/all;
-Actions=quicklook
+Actions=preview
 
-[Desktop Action quicklook]
-Name=Quick Look
+[Desktop Action preview]
+Name=Preview with Keek
 Icon=@KEEK_APP_ID@
 Exec=@KDE_INSTALL_FULL_BINDIR@/keek show %F

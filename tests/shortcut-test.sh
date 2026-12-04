@@ -6,6 +6,7 @@ sample=$(dirname "$0")/shortcut/dolphinui.rc
 dir=$(mktemp -d /tmp/keek-XXXXXX)
 trap 'rm -rf "$dir"' EXIT
 rc="$dir/kxmlgui5/dolphin/dolphinui.rc"
+preview='  <Action name="servicemenu_keek.desktop::preview" shortcut="Space"/>'
 quicklook='  <Action name="servicemenu_keek.desktop::quicklook" shortcut="Space"/>'
 unbound='  <Action name="toggle_selection_mode" shortcut="; "/>'
 failures=0
@@ -48,7 +49,7 @@ echo "ok: a missing file gets a stub that unbind removes"
 
 start_from
 check "sample: bind" "$helper" bind "$rc"
-check "sample: Quick Look gets Space" grep -qxF "$quicklook" <(properties)
+check "sample: Preview with Keek gets Space" grep -qxF "$preview" <(properties)
 check "sample: selection mode loses Space" grep -qxF "$unbound" <(properties)
 check "sample: menu and toolbar entries are untouched" [ "$(grep -c '^ *<Action name="toggle_selection_mode"/>$' "$rc")" -eq 2 ]
 check "sample: other shortcuts are kept" grep -qF 'shortcut="Ctrl+Shift+F9"' <(properties)
@@ -63,11 +64,24 @@ check "sample: unbind removes the backup" [ ! -e "$rc.before-keek" ]
 check "sample: status after unbind" [ "$("$helper" status "$rc")" = unbound ]
 echo "ok: binding and unbinding leave the rest of the file as it was"
 
-start_from "s|^ </ActionProperties>|$quicklook\n$unbound\n&|"
+start_from "s|^ </ActionProperties>|$preview\n$unbound\n&|"
 check "reordered: bind" "$helper" bind "$rc"
 check "reordered: lines in Dolphin's order count as bound" cmp -s "$rc" "$dir/original"
 check "reordered: no backup for a change that was not made" [ ! -e "$rc.before-keek" ]
 echo "ok: a file Dolphin rewrote in its own order is already bound"
+
+start_from "s|^ </ActionProperties>|$quicklook\n$unbound\n&|"
+check "old: the quicklook name of Keek 1.x counts as stale" [ "$("$helper" status "$rc")" = stale ]
+check "old: bind" "$helper" bind "$rc"
+check "old: the old line is gone" [ "$(grep -cF 'servicemenu_keek.desktop::quicklook' "$rc")" -eq 0 ]
+check "old: Preview with Keek gets Space" grep -qxF "$preview" <(properties)
+check "old: selection mode still has no Space" [ "$(properties | grep -cxF "$unbound")" -eq 1 ]
+check "old: status" [ "$("$helper" status "$rc")" = bound ]
+start_from "s|^ </ActionProperties>|$quicklook\n$unbound\n&|"
+check "old: unbind" "$helper" unbind "$rc"
+check "old: unbind removes the old line too" [ "$(grep -cF 'servicemenu_keek.desktop::' "$rc")" -eq 0 ]
+check "old: unbind gives Space back to selection mode" [ "$(properties | grep -cxF "$unbound")" -eq 0 ]
+echo "ok: a binding from the quicklook name of Keek 1.x moves to the new name, and unbind removes it"
 
 start_from 's|^  <Action name="show_preview".*|  <Action name="toggle_selection_mode" shortcut="Space; Ctrl+Shift+S"/>|'
 check "custom: bind" "$helper" bind "$rc"
@@ -79,13 +93,13 @@ echo "ok: a custom selection mode shortcut keeps its other keys"
 
 start_from '/<ActionProperties/,/<\/ActionProperties>/c\ <ActionProperties scheme="Default"/>'
 check "empty: bind" "$helper" bind "$rc"
-check "empty: Quick Look gets Space" grep -qxF "$quicklook" <(properties)
+check "empty: Preview with Keek gets Space" grep -qxF "$preview" <(properties)
 check "empty: status" [ "$("$helper" status "$rc")" = bound ]
 echo "ok: an empty ActionProperties element is filled in"
 
 start_from '/<ActionProperties/,/<\/ActionProperties>/d'
 check "none: bind" "$helper" bind "$rc"
-check "none: Quick Look gets Space" grep -qxF "$quicklook" <(properties)
+check "none: Preview with Keek gets Space" grep -qxF "$preview" <(properties)
 check "none: the element closes before </gui>" [ "$(tail -2 "$rc" | head -1)" = " </ActionProperties>" ]
 echo "ok: a file without ActionProperties gets the element"
 

@@ -13,6 +13,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Changed
 
+- Dolphin's action is now called "Preview with Keek" instead of "Quick Look", and its ID is `preview` instead of `quicklook`. Run `scripts/install.sh` again with Dolphin closed to move Space to it: the shortcut script removes the old `quicklook` binding.
 - Dolphin's menu entry for Keek shows Keek's icon instead of a generic preview icon.
 - The popup no longer shrinks while you move between files with the arrow keys. It grows when a file needs more room, and starts from the file's own size again the next time it opens.
 - Moving to another file keeps the current preview on screen until the next one is ready, then fades the new one in over it, instead of blanking the popup first. A spinner shows when the next preview takes a moment.

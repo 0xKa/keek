@@ -73,7 +73,7 @@ scripts/uninstall.sh             # remove everything and give Space back
 |---|---|
 | `~/.local/bin/keek` | The command Dolphin runs. |
 | `~/.local/bin/keekd` | The daemon. |
-| `~/.local/share/kio/servicemenus/keek.desktop` | The "Quick Look" action for Dolphin. |
+| `~/.local/share/kio/servicemenus/keek.desktop` | The "Preview with Keek" action for Dolphin. |
 | `~/.local/share/applications/io.github._0xKa.keek.desktop` | The "Keek" entry in the application menu. It runs `keek`, which opens the Keek window. Its name matches the application ID, so Plasma shows the right name and icon for Keek's windows. |
 | `~/.local/share/icons/hicolor/scalable/apps/io.github._0xKa.keek.svg` | The Keek logo from `data/icons/keek.svg`, used by the application-menu entry and Keek's windows. |
 | `~/.local/share/dbus-1/services/io.github._0xKa.keek.service` | Lets D-Bus start `keekd` on the first call. |
@@ -419,7 +419,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it only grows while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
-| `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Quick Look action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It moves to another file and closes, triggers the action again to see that Dolphin now passes that file, and checks that a folder no window shows opens no window. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |
+| `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Preview with Keek action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It moves to another file and closes, triggers the action again to see that Dolphin now passes that file, and checks that a folder no window shows opens no window. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |
 | `shortcut` | `unit` | `scripts/dolphin-shortcut.sh` on a sample `dolphinui.rc` and on variants of it: binding, unbinding, a missing file, a custom shortcut and a layout it must refuse. |
 | `appstreamtest` | none | Added by a KDE build module. It passes because there is no metadata to check yet. |
 
@@ -460,7 +460,7 @@ KEEK_UPDATE_REFERENCES=1 ctest --preset dev -R previews
 
 ## Releasing
 
-Versions follow [Semantic Versioning](https://semver.org/). A change that breaks something people rely on bumps the major number: a `keek` command or flag, the settings file, the installed files, or the Space binding and the `keek.desktop` and `quicklook` names behind it. New features bump the minor number and fixes the patch number.
+Versions follow [Semantic Versioning](https://semver.org/). A change that breaks something people rely on bumps the major number: a `keek` command or flag, the settings file, the installed files, or the Space binding and the `keek.desktop` and `preview` names behind it. New features bump the minor number and fixes the patch number.
 
 ### The version
 
