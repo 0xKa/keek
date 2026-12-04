@@ -90,7 +90,7 @@ private:
     void idleTimeout();
     void setShowing(bool showing);
     void closePopup();
-    void popupLostFocus();
+    void popupLostFocus(quint64 generation);
     bool movedAwayFromRequest() const;
     void selectCurrent();
     void previewMovedTo();
@@ -111,6 +111,7 @@ private:
     bool m_hadActivationToken = false;
     bool m_showing = false;
     bool m_pinned = false;
+    quint64 m_popupGeneration = 0;
     int m_openingFiles = 0;
     QTimer m_idleTimer;
     QTimer m_releaseTimer;

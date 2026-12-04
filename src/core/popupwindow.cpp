@@ -238,6 +238,7 @@ void PopupWindow::present()
         polishContent();
         m_drawn = false;
         m_sizedByUser = false;
+        m_hadFocus = false;
     }
     applyPreferredSize();
     m_view->show();

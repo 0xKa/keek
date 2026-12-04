@@ -74,7 +74,14 @@ Controller::Controller(QObject *parent)
         }
         updateIdleTimer();
     });
-    connect(m_window.get(), &PopupWindow::focusLost, this, &Controller::popupLostFocus, Qt::QueuedConnection);
+    connect(m_window.get(), &PopupWindow::focusLost, this, [this] {
+        QMetaObject::invokeMethod(
+            this,
+            [this, generation = m_popupGeneration] {
+                popupLostFocus(generation);
+            },
+            Qt::QueuedConnection);
+    });
     m_window->load();
     updateIdleTimer();
     if (m_idleTimer.isActive() && m_idleTimer.intervalAsDuration() < startupGrace) {
@@ -175,6 +182,7 @@ void Controller::show(const QStringList &paths, const QString &activationToken)
     }
 
     const bool follow = m_pinned && m_window->isVisible();
+    ++m_popupGeneration;
     m_requested = paths;
     m_files = paths.size() == 1 ? browsableSiblings(paths.constFirst()) : paths;
     m_index = std::max<qsizetype>(0, m_files.indexOf(paths.constFirst()));
@@ -318,6 +326,7 @@ void Controller::closePopup()
     if (!m_window->isVisible()) {
         return;
     }
+    ++m_popupGeneration;
     m_previewTimer.stop();
     m_window->hide();
     setShowing(false);
@@ -325,9 +334,9 @@ void Controller::closePopup()
     qCInfo(lcKeek) << "hide";
 }
 
-void Controller::popupLostFocus()
+void Controller::popupLostFocus(quint64 generation)
 {
-    if (!m_window->isVisible() || m_window->isActive() || m_pinned) {
+    if (generation != m_popupGeneration || !m_window->isVisible() || m_window->isActive() || m_pinned) {
         return;
     }
     qCInfo(lcKeek) << "lost focus";

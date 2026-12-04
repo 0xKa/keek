@@ -320,7 +320,7 @@ Dolphin's selection does not follow the arrows while the popup is open: Dolphin 
 
 ### Clicking elsewhere
 
-The popup closes when it loses keyboard focus, such as when you click Dolphin or another window. `PopupWindow` emits `focusLost` only after the popup has had focus while visible, so a popup KWin never focused, for example because of focus stealing prevention, does not close by itself. The controller closes it on the next turn of the event loop, and only if it has not got focus back.
+The popup closes when it loses keyboard focus, such as when you click Dolphin or another window. `PopupWindow` emits `focusLost` only after the popup has had focus while visible, so a popup KWin never focused, for example because of focus stealing prevention, does not close by itself. The controller closes it on the next turn of the event loop, and only if it has not got focus back and the popup has not been shown or closed since.
 
 Closing this way never selects a file in Dolphin: the click that took focus away may have selected another file there already.
 
