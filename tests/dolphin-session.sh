@@ -157,6 +157,7 @@ wait_for 50 state_has '"status":"ready"' || fail "selection: the preview did not
 wait_for 50 state_has '"active":true' || fail "selection: the popup did not get keyboard focus"
 echo "ok: two selected files reach the popup, with an activation token and keyboard focus"
 wait_for 30 popup_centred || fail "selection: the popup is not centred at its own size: $(popup_geometry)"
+state_has '"resized":false' || fail "selection: keekd took KWin's sizing for a size set by hand"
 "$keek" next || fail "selection: could not move to the next file"
 wait_for 50 state_has '"status":"ready"' "\"$dir/files/b.txt\"" || fail "next: the text preview did not become ready"
 wait_for 30 popup_centred || fail "next: the popup is not centred at its new size: $(popup_geometry)"
@@ -164,6 +165,7 @@ wait_for 30 popup_centred || fail "next: the popup is not centred at its new siz
 "$keek" show "$dir/files/c.webm" || fail "video: keek show failed"
 wait_for 50 state_has '"status":"ready"' '"renderer":"video"' || fail "video: the video preview did not become ready"
 wait_for 30 popup_centred || fail "video: the popup is not centred once the video has loaded: $(popup_geometry)"
+state_has '"resized":false' || fail "video: keekd took KWin's sizing for a size set by hand"
 echo "ok: the popup is centred at its own size, and stays centred when the next file has another size or loads late"
 
 "$keek" hide

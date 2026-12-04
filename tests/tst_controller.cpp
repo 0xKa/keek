@@ -503,8 +503,41 @@ private Q_SLOTS:
     {
         Controller controller;
         QVERIFY(showAndActivate(controller, fileA()));
+        controller.setPinned(true);
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(&other));
+        controller.setPinned(false);
+
         controller.show({fileB()});
         QTRY_VERIFY(controller.window()->isActive());
+        QVERIFY(!other.isActive());
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+    }
+
+    void aSizeSetOutsideKeekStaysUntilThePopupCloses()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fileA()));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(controller.state()["resized"_L1].toBool(), false);
+        QQuickWindow *window = controller.window()->quickWindow();
+        const QSize fitted = window->size();
+        const QSize chosen = fitted + QSize(123, 77);
+
+        window->resize(chosen);
+        QTRY_COMPARE(controller.state()["resized"_L1].toBool(), true);
+        controller.show({fixture("image-small.png")});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QTest::qWait(50);
+        QCOMPARE(window->size(), chosen);
+
+        controller.hide();
+        controller.show({fileA()});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(controller.state()["resized"_L1].toBool(), false);
+        QTRY_COMPARE(window->size(), fitted);
     }
 
     void pinningNeedsAVisiblePopupAndEndsWhenItCloses()

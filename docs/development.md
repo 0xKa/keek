@@ -151,7 +151,8 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 - **Showing waits for the size.** `PopupWindow` keeps a hidden popup hidden until the root's `sized` is true, for at most 150 ms, so it opens at its final size. `keek state` already reports `visible` as true during the wait. Just before showing it polishes the whole item tree: positioners such as `Column` measure their children only when polished, which a hidden window never does, so without it the popup opened at a stale size and jumped to the right one a frame later.
 - **KWin places the popup.** It centres a new window and keeps it centred when it resizes. A resize sent before the first frame is drawn can lose the centre, so `PopupWindow` holds resizes until then. When KWin answers with the old size, `PopupWindow` asks again, up to 3 times.
 - **You can move and resize it.** Dragging the title row emits `moveRequested` from `Popup.qml`, and dragging an edge or a corner, 6 or 16 pixels deep, emits `resizeRequested(edges)`. `PopupWindow` hands both to KWin with `startSystemMove()` and `startSystemResize()`; Keek cannot place a window itself on Wayland. KWin will not shrink the popup below 480 × 320.
-- **A size set by hand stays until the popup closes.** Once a resize starts, `PopupWindow` stops applying the size the view asks for, so moving to another file keeps the size you chose. The next time the popup opens, it fits the file again. Moving the popup does not stop the automatic size.
+- **A size set by hand stays until the popup closes.** Once a resize starts, `PopupWindow` stops applying the size the view asks for, so moving to another file keeps the size you chose. The same happens when KWin resizes the popup by itself, for example with Meta and a right-button drag or when it is tiled: a size that is neither the one Keek asked for nor the one it had before that request counts as set by hand. `keek state` reports it as `resized`. The next time the popup opens, it fits the file again. Moving the popup does not stop the automatic size.
+- **The corners stay free.** The title buttons and the media control bar keep 16 pixels from the window's edge, so they never cover a resize corner.
 - **The offscreen screen is 1920 × 1080.** The tests and the screenshot page use `tests/offscreen.json`, so the sizes do not depend on Qt's default offscreen screen.
 
 ### Animation
@@ -377,6 +378,7 @@ Exit codes:
 | `visible` | Whether the popup is showing. |
 | `active` | Whether the popup has keyboard focus. |
 | `pinned` | Whether the popup is pinned. |
+| `resized` | Whether the popup's size was set by hand or by KWin, so it no longer follows the file. |
 | `status` | `hidden`, `loading`, `ready` or `error`. Wait for `ready` or `error` before taking a screenshot. |
 | `file` | The file the popup is on, or `null`. Its preview may still be loading while an arrow is held. It keeps its value after the popup is hidden. |
 | `files` | Every file passed to the last `show`. |

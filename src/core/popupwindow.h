@@ -71,5 +71,7 @@ private:
     bool m_drawn = false;
     bool m_hadFocus = false;
     bool m_sizedByUser = false;
+    QSize m_requestedSize;
+    QSize m_sizeBeforeRequest;
     int m_corrections = 0;
 };

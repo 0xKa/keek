@@ -473,6 +473,7 @@ QJsonObject Controller::state() const
         {u"visible"_s, m_window->isVisible()},
         {u"active"_s, m_window->isActive()},
         {u"pinned"_s, m_pinned},
+        {u"resized"_s, m_window->isSizedByUser()},
         {u"status"_s, status()},
         {u"file"_s, hasFile ? QJsonValue(currentFile()) : QJsonValue()},
         {u"files"_s, QJsonArray::fromStringList(m_requested)},

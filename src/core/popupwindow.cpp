@@ -174,7 +174,16 @@ bool PopupWindow::isSizedByUser() const
 
 void PopupWindow::reassertSize()
 {
-    if (!m_view || !m_view->isVisible() || m_corrections >= maximumCorrections || preferredSize() == m_view->size()) {
+    if (!m_view || !m_view->isVisible() || m_sizedByUser) {
+        return;
+    }
+    const QSize size = m_view->size();
+    if (m_drawn && !m_requestedSize.isEmpty() && size != m_requestedSize && size != m_sizeBeforeRequest) {
+        m_sizedByUser = true;
+        qCInfo(lcKeek) << "the window system resized the popup to" << size;
+        return;
+    }
+    if (m_corrections >= maximumCorrections || preferredSize() == size) {
         return;
     }
     ++m_corrections;
@@ -191,6 +200,8 @@ void PopupWindow::applyPreferredSize()
     if (preferred.isEmpty() || preferred == m_view->size()) {
         return;
     }
+    m_sizeBeforeRequest = m_view->size();
+    m_requestedSize = preferred;
     m_view->resize(preferred);
     root->setSize(preferred);
 }
