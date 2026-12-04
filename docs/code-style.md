@@ -46,7 +46,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | Lint stays clean | `cmake --build --preset dev --target all_qmllint` prints no warnings. Fix a warning; do not suppress it. |
 | Typed properties | `required property Controller controller`, not `var` or `QtObject`. Cast a `Loader` item with `as` before using it. |
 | Qualify by `id` | Write `root.controller` and `view.width`, never a bare name from an outer scope. |
-| Views extend `PreviewView` | The root of every view is `PreviewView`. It reads the file from `controller.currentFileUrl`. |
+| Views extend `PreviewView` | The root of every view is `PreviewView`. It reads the file from its own `source`, and the controller's error and notice from `fileError` and `notice`, which `Popup.qml` sets. Never from the controller, whose current file can move on before the preview does. |
 | No popup keys in views | Space, Esc, Enter and the arrows without modifiers belong to `Popup.qml`. A view handles only its own keys, such as Ctrl + ↑ or Page Down, and leaves the rest unaccepted. |
 | Ignore key repeat on close and open | The Space, Esc and Enter handlers return early when `event.isAutoRepeat` is set. Held arrows keep moving. |
 | Sizes from `Metrics` | Margins, heights, font sizes and opacities in popup views come from the `Metrics` singleton. No inline numbers for layout; add a named value there instead. The Keek window uses `Kirigami.FormLayout` and `Kirigami.Units`, leaving the popup free of Kirigami. |

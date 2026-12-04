@@ -22,14 +22,14 @@ class Controller : public QObject
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("Controller is created by the daemon")
-    Q_PROPERTY(QString currentFile READ currentFile NOTIFY currentFileChanged FINAL)
-    Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY currentFileChanged FINAL)
-    Q_PROPERTY(int index READ index NOTIFY currentFileChanged FINAL)
-    Q_PROPERTY(int count READ count NOTIFY currentFileChanged FINAL)
-    Q_PROPERTY(QUrl currentFileUrl READ currentFileUrl NOTIFY currentFileChanged FINAL)
-    Q_PROPERTY(QString fileError READ fileError NOTIFY currentFileChanged FINAL)
-    Q_PROPERTY(QString notice READ notice NOTIFY currentFileChanged FINAL)
-    Q_PROPERTY(QString rendererComponent READ rendererComponent NOTIFY currentFileChanged FINAL)
+    Q_PROPERTY(QString currentFile READ currentFile NOTIFY positionChanged FINAL)
+    Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY positionChanged FINAL)
+    Q_PROPERTY(int index READ index NOTIFY positionChanged FINAL)
+    Q_PROPERTY(int count READ count NOTIFY positionChanged FINAL)
+    Q_PROPERTY(QUrl previewUrl READ previewUrl NOTIFY previewChanged FINAL)
+    Q_PROPERTY(QString fileError READ fileError NOTIFY previewChanged FINAL)
+    Q_PROPERTY(QString notice READ notice NOTIFY previewChanged FINAL)
+    Q_PROPERTY(QString rendererComponent READ rendererComponent NOTIFY previewChanged FINAL)
     Q_PROPERTY(bool showing READ isShowing NOTIFY showingChanged FINAL)
 
 public:
@@ -46,7 +46,7 @@ public:
     QString currentFileName() const;
     int index() const;
     int count() const;
-    QUrl currentFileUrl() const;
+    QUrl previewUrl() const;
     QString fileError() const;
     QString notice() const;
     QString rendererComponent() const;
@@ -57,6 +57,8 @@ public:
     Q_INVOKABLE void hide();
     Q_INVOKABLE bool next();
     Q_INVOKABLE bool previous();
+    Q_INVOKABLE bool move(int step, bool held = false);
+    Q_INVOKABLE void settle();
     Q_INVOKABLE void openCurrentFile();
     Q_INVOKABLE void useFallback(const QString &reason = {});
     void setFileOpener(FileOpener opener);
@@ -67,7 +69,8 @@ public:
     QJsonObject state() const;
 
 Q_SIGNALS:
-    void currentFileChanged();
+    void positionChanged();
+    void previewChanged();
     void showingChanged();
     void stopRequested();
 
@@ -80,8 +83,8 @@ private:
     bool canStop() const;
     void idleTimeout();
     void setShowing(bool showing);
-    bool moveBy(int step);
     void selectCurrent();
+    void previewMovedTo();
 
     RendererRegistry m_registry;
     const Renderer *m_renderer;
@@ -89,6 +92,8 @@ private:
     QStringList m_requested;
     QStringList m_files;
     qsizetype m_index = 0;
+    QString m_previewFile;
+    QTimer m_previewTimer;
     FileOpener m_opener;
     QString m_fileError;
     QString m_notice;

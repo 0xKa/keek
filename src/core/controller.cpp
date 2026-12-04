@@ -21,6 +21,7 @@ namespace
 {
 constexpr std::chrono::seconds releaseDelay(2);
 constexpr std::chrono::seconds startupGrace(5);
+constexpr std::chrono::milliseconds heldPreviewDelay(150);
 
 void openWithDefaultApplication(const QString &file, const QString &activationToken, QObject *context, std::function<void()> finished)
 {
@@ -52,6 +53,9 @@ Controller::Controller(QObject *parent)
     m_idleTimer.setSingleShot(true);
     connect(&m_idleTimer, &QTimer::timeout, this, &Controller::idleTimeout);
     connect(GeneralSettings::instance(), &GeneralSettings::changed, this, &Controller::updateIdleTimer);
+    m_previewTimer.setSingleShot(true);
+    m_previewTimer.setInterval(heldPreviewDelay);
+    connect(&m_previewTimer, &QTimer::timeout, this, &Controller::previewMovedTo);
     m_releaseTimer.setSingleShot(true);
     m_releaseTimer.setInterval(releaseDelay);
     connect(&m_releaseTimer, &QTimer::timeout, this, &releaseFreedMemory);
@@ -108,9 +112,9 @@ int Controller::count() const
     return int(m_files.size());
 }
 
-QUrl Controller::currentFileUrl() const
+QUrl Controller::previewUrl() const
 {
-    return m_files.isEmpty() ? QUrl() : QUrl::fromLocalFile(currentFile());
+    return m_previewFile.isEmpty() ? QUrl() : QUrl::fromLocalFile(m_previewFile);
 }
 
 QString Controller::fileError() const
@@ -153,6 +157,7 @@ void Controller::show(const QStringList &paths, const QString &activationToken)
     m_index = std::max<qsizetype>(0, m_files.indexOf(paths.constFirst()));
     m_hadActivationToken = !activationToken.isEmpty();
     m_lastError.clear();
+    Q_EMIT positionChanged();
     selectCurrent();
     setShowing(true);
 
@@ -163,15 +168,17 @@ void Controller::show(const QStringList &paths, const QString &activationToken)
 
 void Controller::selectCurrent()
 {
+    m_previewTimer.stop();
+    m_previewFile = currentFile();
     m_fileError.clear();
     m_notice.clear();
-    const QFileInfo info(currentFile());
+    const QFileInfo info(m_previewFile);
     if (!info.exists()) {
         m_renderer = &m_registry.fallback();
         m_mimeType = QMimeType();
         m_fileError = tr("This file does not exist. It may have been moved or deleted.");
     } else {
-        const RendererRegistry::Match match = m_registry.select(currentFile());
+        const RendererRegistry::Match match = m_registry.select(m_previewFile);
         m_mimeType = match.mimeType;
         if (info.isReadable()) {
             m_renderer = match.renderer;
@@ -180,20 +187,20 @@ void Controller::selectCurrent()
             m_fileError = info.isDir() ? tr("You do not have permission to open this folder.") : tr("You do not have permission to read this file.");
         }
     }
-    Q_EMIT currentFileChanged();
+    Q_EMIT previewChanged();
 }
 
 bool Controller::next()
 {
-    return moveBy(1);
+    return move(1);
 }
 
 bool Controller::previous()
 {
-    return moveBy(-1);
+    return move(-1);
 }
 
-bool Controller::moveBy(int step)
+bool Controller::move(int step, bool held)
 {
     const qsizetype target = m_index + step;
     if (!m_window->isVisible() || target < 0 || target >= m_files.size()) {
@@ -201,9 +208,26 @@ bool Controller::moveBy(int step)
     }
     m_index = target;
     m_lastError.clear();
+    Q_EMIT positionChanged();
+    if (held) {
+        m_previewTimer.start();
+        return true;
+    }
+    previewMovedTo();
+    return true;
+}
+
+void Controller::settle()
+{
+    if (m_previewTimer.isActive()) {
+        previewMovedTo();
+    }
+}
+
+void Controller::previewMovedTo()
+{
     selectCurrent();
     qCInfo(lcKeek).noquote() << "move to" << currentFile() << "renderer" << m_renderer->id;
-    return true;
 }
 
 void Controller::openCurrentFile()
@@ -224,10 +248,10 @@ void Controller::useFallback(const QString &reason)
     if (m_renderer == &m_registry.fallback()) {
         return;
     }
-    qCInfo(lcKeek).noquote() << "renderer" << m_renderer->id << "could not show" << currentFile() << "- using" << m_registry.fallback().id;
+    qCInfo(lcKeek).noquote() << "renderer" << m_renderer->id << "could not show" << m_previewFile << "- using" << m_registry.fallback().id;
     m_renderer = &m_registry.fallback();
     m_notice = reason;
-    Q_EMIT currentFileChanged();
+    Q_EMIT previewChanged();
 }
 
 void Controller::setFileOpener(FileOpener opener)
@@ -249,6 +273,7 @@ void Controller::hide()
     if (!m_window->isVisible()) {
         return;
     }
+    m_previewTimer.stop();
     m_window->hide();
     setShowing(false);
     qCInfo(lcKeek) << "hide";
@@ -360,6 +385,9 @@ QString Controller::status() const
 {
     if (!m_window->isVisible()) {
         return u"hidden"_s;
+    }
+    if (m_previewTimer.isActive()) {
+        return u"loading"_s;
     }
     if (!m_fileError.isEmpty() || !m_window->contentError().isEmpty()) {
         return u"error"_s;

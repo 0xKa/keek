@@ -25,7 +25,7 @@ PreviewView {
     TextFile {
         id: file
 
-        source: view.controller ? view.controller.currentFileUrl : ""
+        source: view.source
         tabWidth: Metrics.tabWidthInCharacters
     }
 

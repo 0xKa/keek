@@ -216,6 +216,46 @@ private Q_SLOTS:
         QCOMPARE(controller.state()["index"_L1].toInt(), 0);
     }
 
+    void aHeldArrowMovesAtOnceButPreviewsLater()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QTRY_COMPARE(controller.state()["status"_L1].toString(), u"ready"_s);
+        QSignalSpy previews(&controller, &Controller::previewChanged);
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        QKeyEvent first(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &first);
+        QCOMPARE(current(controller), u"b.txt"_s);
+        QCOMPARE(controller.previewUrl(), QUrl::fromLocalFile(inFolder(u"b.txt"_s)));
+        QCOMPARE(previews.count(), 1);
+
+        QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier, QString(), true);
+        QCoreApplication::sendEvent(window, &repeat);
+        QCOMPARE(current(controller), u"c.txt"_s);
+        QCOMPARE(controller.previewUrl(), QUrl::fromLocalFile(inFolder(u"b.txt"_s)));
+        QCOMPARE(controller.state()["status"_L1].toString(), u"loading"_s);
+        QCOMPARE(previews.count(), 1);
+
+        QTRY_COMPARE(controller.previewUrl(), QUrl::fromLocalFile(inFolder(u"c.txt"_s)));
+        QCOMPARE(previews.count(), 2);
+    }
+
+    void releasingAHeldArrowPreviewsAtOnce()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier, QString(), true);
+        QCoreApplication::sendEvent(window, &repeat);
+        QCOMPARE(controller.previewUrl(), QUrl::fromLocalFile(inFolder(u"a.txt"_s)));
+
+        QKeyEvent release(QEvent::KeyRelease, Qt::Key_Down, Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &release);
+        QCOMPARE(controller.previewUrl(), QUrl::fromLocalFile(inFolder(u"b.txt"_s)));
+    }
+
     void severalFilesBrowseOnlyThemInTheGivenOrder()
     {
         Controller controller;

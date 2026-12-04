@@ -41,11 +41,11 @@ Rectangle {
         switch (event.key) {
         case Qt.Key_Up:
         case Qt.Key_Left:
-            root.controller.previous();
+            root.controller.move(-1, event.isAutoRepeat);
             break;
         case Qt.Key_Down:
         case Qt.Key_Right:
-            root.controller.next();
+            root.controller.move(1, event.isAutoRepeat);
             break;
         case Qt.Key_Space:
         case Qt.Key_Escape:
@@ -73,6 +73,21 @@ Rectangle {
 
         font: position.font
         text: position.format(root.controller.count, root.controller.count)
+    }
+
+    Keys.onReleased: event => {
+        if (event.isAutoRepeat || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier) {
+            return;
+        }
+        switch (event.key) {
+        case Qt.Key_Up:
+        case Qt.Key_Left:
+        case Qt.Key_Down:
+        case Qt.Key_Right:
+            root.controller.settle();
+            event.accepted = true;
+            break;
+        }
     }
 
     Text {
@@ -125,7 +140,7 @@ Rectangle {
     Connections {
         target: root.controller
 
-        function onCurrentFileChanged() {
+        function onPreviewChanged() {
             revealAnimation.stop();
             root.revealProgress = 0;
             Qt.callLater(root.reveal);
@@ -159,6 +174,27 @@ Rectangle {
 
     Binding {
         target: root.view
+        property: "source"
+        value: root.controller.previewUrl
+        when: root.view !== null
+    }
+
+    Binding {
+        target: root.view
+        property: "fileError"
+        value: root.controller.fileError
+        when: root.view !== null
+    }
+
+    Binding {
+        target: root.view
+        property: "notice"
+        value: root.controller.notice
+        when: root.view !== null
+    }
+
+    Binding {
+        target: root.view
         property: "available"
         value: Qt.size(root.availableSize.width, root.availableSize.height - Metrics.titleHeight)
         when: root.view !== null
@@ -168,7 +204,7 @@ Rectangle {
         id: errorOverview
 
         anchors.fill: content
-        source: root.failed ? root.controller.currentFileUrl : ""
+        source: root.failed ? root.controller.previewUrl : ""
         thumbnails: false
         message: root.contentError
         visible: root.failed

@@ -21,7 +21,7 @@ PreviewView {
     ImageInfo {
         id: info
 
-        source: view.controller ? view.controller.currentFileUrl : ""
+        source: view.source
         onSourceChanged: view.failed = false
     }
 

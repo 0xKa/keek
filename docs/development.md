@@ -129,7 +129,7 @@ A renderer is a `Renderer` value: an ID, the name of a QML view, and a function 
 To add a renderer:
 
 1. Add a `<name>renderer.cpp` that returns the `Renderer`, and declare it in `renderer.h`.
-2. Add a `<Name>View.qml` whose root is `PreviewView`. It reads the file from `controller.currentFileUrl`, sets `ready` and `error`, and sets `preferredWidth` and `preferredHeight` once it knows them. See "Popup size and placement" below.
+2. Add a `<Name>View.qml` whose root is `PreviewView`. It reads the file from its `source`, which `Popup.qml` sets, sets `ready` and `error`, and sets `preferredWidth` and `preferredHeight` once it knows them. See "Popup size and placement" below.
 3. Register it in `RendererRegistry`'s constructor, before the fallback, and list the files in `src/core/CMakeLists.txt`.
 4. Add sample files to `tests/fixtures/`, rows to the tables in `tst_renderers.cpp` and `tst_previews.cpp`, and generate the reference screenshots.
 
@@ -268,6 +268,8 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Enter | Close the popup and open the file in its default application. |
 | Space or Esc | Close the popup. |
 
+**Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
+
 `Popup.qml` handles the arrows without modifiers, Enter, Space and Esc. Every other key goes to the view first. When a key changes, update the Keys tab in `KeysPage.qml` too. The text and PDF views scroll with `KeyScroller.qml` and show their position with `ScrollMarker.qml`.
 
 ### Which files the arrows move through
@@ -338,7 +340,7 @@ Exit codes:
 | `visible` | Whether the popup is showing. |
 | `active` | Whether the popup has keyboard focus. |
 | `status` | `hidden`, `loading`, `ready` or `error`. Wait for `ready` or `error` before taking a screenshot. |
-| `file` | The file being shown, or `null`. It keeps its value after the popup is hidden. |
+| `file` | The file the popup is on, or `null`. Its preview may still be loading while an arrow is held. It keeps its value after the popup is hidden. |
 | `files` | Every file passed to the last `show`. |
 | `index` | The position of `file` in the list the arrows move through, from 0, or `null`. |
 | `count` | How many files that list holds. |

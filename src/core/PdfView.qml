@@ -33,7 +33,7 @@ PreviewView {
     PdfDocument {
         id: document
 
-        source: view.controller ? view.controller.currentFileUrl : ""
+        source: view.source
         onSourceChanged: {
             view.firstPageShown = false;
             view.locked = false;

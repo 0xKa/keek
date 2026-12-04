@@ -22,14 +22,14 @@ PreviewView {
     ArchiveInfo {
         id: info
 
-        source: view.controller ? view.controller.currentFileUrl : ""
+        source: view.source
         maximumEntries: Metrics.folderEntries
     }
 
     FileDetails {
         id: details
 
-        source: view.controller ? view.controller.currentFileUrl : ""
+        source: view.source
     }
 
     Column {

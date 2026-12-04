@@ -12,7 +12,6 @@ PreviewView {
     readonly property bool muted: view.video ? MediaSettings.videoMuted : MediaSettings.audioMuted
     readonly property bool loaded: player.mediaStatus !== MediaPlayer.NoMedia && player.mediaStatus !== MediaPlayer.LoadingMedia && player.mediaStatus !== MediaPlayer.InvalidMedia
     readonly property bool failed: player.error !== MediaPlayer.NoError || player.mediaStatus === MediaPlayer.InvalidMedia || (view.loaded && (view.video ? !player.hasVideo : !player.hasAudio))
-    readonly property url source: view.controller ? view.controller.currentFileUrl : ""
     default property alias content: stage.data
     readonly property MediaPlayer player: player
     readonly property string title: player.metaData.stringValue(MediaMetaData.Title)

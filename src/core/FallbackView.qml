@@ -4,7 +4,7 @@ PreviewView {
     id: view
 
     ready: overview.finished
-    error: view.controller ? view.controller.fileError : ""
+    error: view.fileError
     preferredWidth: overview.implicitWidth
     preferredHeight: overview.implicitHeight
 
@@ -12,8 +12,8 @@ PreviewView {
         id: overview
 
         anchors.fill: parent
-        source: view.controller && view.controller.fileError === "" ? view.controller.currentFileUrl : ""
-        message: view.controller ? view.controller.notice : ""
+        source: view.fileError === "" ? view.source : ""
+        message: view.notice
         messageIcon: "dialog-information"
     }
 }
