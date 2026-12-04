@@ -26,6 +26,7 @@ constexpr QSize fallbackAvailableSize(1280, 800);
 constexpr double screenShare = 0.85;
 constexpr int maximumCorrections = 3;
 constexpr std::chrono::milliseconds maximumSizeWait(150);
+constexpr qsizetype rememberedOwnSizes = 8;
 
 void ensureIconTheme()
 {
@@ -120,7 +121,7 @@ void PopupWindow::updateAvailableSize()
 QSize PopupWindow::preferredSize() const
 {
     const QQuickItem *root = rootItem();
-    return root ? root->property("preferredSize").toSizeF().toSize() : QSize();
+    return root ? root->property("preferredSize").toSizeF().toSize().expandedTo(m_view->minimumSize()) : QSize();
 }
 
 bool PopupWindow::isContentSized() const
@@ -178,7 +179,7 @@ void PopupWindow::reassertSize()
         return;
     }
     const QSize size = m_view->size();
-    if (m_drawn && !m_requestedSize.isEmpty() && size != m_requestedSize && size != m_sizeBeforeRequest) {
+    if (m_drawn && !m_ownSizes.isEmpty() && !m_ownSizes.contains(size) && size != preferredSize()) {
         m_sizedByUser = true;
         qCInfo(lcKeek) << "the window system resized the popup to" << size;
         return;
@@ -197,13 +198,22 @@ void PopupWindow::applyPreferredSize()
         return;
     }
     const QSize preferred = preferredSize();
+    rememberOwnSize(m_view->size());
     if (preferred.isEmpty() || preferred == m_view->size()) {
         return;
     }
-    m_sizeBeforeRequest = m_view->size();
-    m_requestedSize = preferred;
+    rememberOwnSize(preferred);
     m_view->resize(preferred);
     root->setSize(preferred);
+}
+
+void PopupWindow::rememberOwnSize(QSize size)
+{
+    m_ownSizes.removeAll(size);
+    m_ownSizes.append(size);
+    while (m_ownSizes.size() > rememberedOwnSizes) {
+        m_ownSizes.removeFirst();
+    }
 }
 
 bool PopupWindow::isReady() const
@@ -250,6 +260,7 @@ void PopupWindow::present()
         m_drawn = false;
         m_sizedByUser = false;
         m_hadFocus = false;
+        m_ownSizes.clear();
     }
     applyPreferredSize();
     m_view->show();
@@ -282,6 +293,7 @@ void PopupWindow::hide()
     m_showPending = false;
     m_hadFocus = false;
     m_sizedByUser = false;
+    m_ownSizes.clear();
     m_sizeWait.stop();
     m_pendingToken.clear();
     m_focus = Focus::Take;

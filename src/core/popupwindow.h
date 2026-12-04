@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QImage>
+#include <QList>
 #include <QObject>
 #include <QSize>
 #include <QTimer>
@@ -57,6 +58,7 @@ private:
     void updateAvailableSize();
     void reassertSize();
     void applyPreferredSize();
+    void rememberOwnSize(QSize size);
     QSize preferredSize() const;
     bool isContentSized() const;
     void polishContent();
@@ -71,7 +73,6 @@ private:
     bool m_drawn = false;
     bool m_hadFocus = false;
     bool m_sizedByUser = false;
-    QSize m_requestedSize;
-    QSize m_sizeBeforeRequest;
+    QList<QSize> m_ownSizes;
     int m_corrections = 0;
 };
