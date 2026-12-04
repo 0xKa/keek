@@ -9,6 +9,7 @@
 #include <functional>
 #include <memory>
 
+class KWindowShadow;
 class QQuickItem;
 class QQuickView;
 class QQuickWindow;
@@ -62,10 +63,13 @@ private:
     QSize preferredSize() const;
     bool isContentSized() const;
     void polishContent();
+    void createShadow();
+    void showShadow();
     QQuickItem *rootItem() const;
 
     QObject *m_controller;
     std::unique_ptr<QQuickView> m_view;
+    std::unique_ptr<KWindowShadow> m_shadow;
     QTimer m_sizeWait;
     QString m_pendingToken;
     bool m_showPending = false;

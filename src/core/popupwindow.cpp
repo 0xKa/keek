@@ -3,8 +3,10 @@
 #include "logging.h"
 
 #include <KWaylandExtras>
+#include <KWindowShadow>
 #include <KWindowSystem>
 
+#include <QColor>
 #include <QFuture>
 #include <QIcon>
 #include <QMetaMethod>
@@ -15,7 +17,9 @@
 #include <QScreen>
 #include <QStandardPaths>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <utility>
 
 using namespace Qt::StringLiterals;
@@ -27,6 +31,8 @@ constexpr double screenShare = 0.85;
 constexpr int maximumCorrections = 3;
 constexpr std::chrono::milliseconds maximumSizeWait(150);
 constexpr qsizetype rememberedOwnSizes = 8;
+constexpr int shadowRadius = 28;
+constexpr double shadowStrength = 0.45;
 
 void ensureIconTheme()
 {
@@ -35,6 +41,28 @@ void ensureIconTheme()
     }
     QIcon::setThemeSearchPaths(QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"icons"_s, QStandardPaths::LocateDirectory));
     QIcon::setThemeName(u"breeze"_s);
+}
+
+QImage shadowImage()
+{
+    const int size = 2 * shadowRadius + 1;
+    QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
+    for (int y = 0; y < size; ++y) {
+        for (int x = 0; x < size; ++x) {
+            const double dx = std::max(0.0, std::abs(x - shadowRadius) - 0.5);
+            const double dy = std::max(0.0, std::abs(y - shadowRadius) - 0.5);
+            const double fade = 1.0 - std::min(std::hypot(dx, dy), double(shadowRadius)) / shadowRadius;
+            image.setPixelColor(x, y, QColor(0, 0, 0, int(std::lround(255 * shadowStrength * fade * fade))));
+        }
+    }
+    return image;
+}
+
+KWindowShadowTile::Ptr shadowTile(const QImage &image, int x, int y, int width, int height)
+{
+    auto tile = KWindowShadowTile::Ptr::create();
+    tile->setImage(image.copy(x, y, width, height));
+    return tile;
 }
 
 void polishTree(QQuickItem *item)
@@ -84,6 +112,7 @@ void PopupWindow::load()
     connect(m_view.get(), &QWindow::widthChanged, this, &PopupWindow::reassertSize, Qt::QueuedConnection);
     connect(m_view.get(), &QWindow::heightChanged, this, &PopupWindow::reassertSize, Qt::QueuedConnection);
 
+    createShadow();
     m_view->loadFromModule("Keek", "Popup");
 
     const QList<QQmlError> errors = m_view->errors();
@@ -104,6 +133,32 @@ void PopupWindow::load()
     connect(root, SIGNAL(resizeRequested(int)), this, SLOT(startResize(int)));
     m_view->setMinimumSize(root->property("minimumSize").toSizeF().toSize());
     updateAvailableSize();
+}
+
+void PopupWindow::createShadow()
+{
+    const QImage image = shadowImage();
+    const int r = shadowRadius;
+    m_shadow = std::make_unique<KWindowShadow>();
+    m_shadow->setTopLeftTile(shadowTile(image, 0, 0, r, r));
+    m_shadow->setTopTile(shadowTile(image, r, 0, 1, r));
+    m_shadow->setTopRightTile(shadowTile(image, r + 1, 0, r, r));
+    m_shadow->setLeftTile(shadowTile(image, 0, r, r, 1));
+    m_shadow->setRightTile(shadowTile(image, r + 1, r, r, 1));
+    m_shadow->setBottomLeftTile(shadowTile(image, 0, r + 1, r, r));
+    m_shadow->setBottomTile(shadowTile(image, r, r + 1, 1, r));
+    m_shadow->setBottomRightTile(shadowTile(image, r + 1, r + 1, r, r));
+    m_shadow->setPadding(QMargins(r, r, r, r));
+    m_shadow->setWindow(m_view.get());
+}
+
+void PopupWindow::showShadow()
+{
+    if (!m_shadow) {
+        return;
+    }
+    m_shadow->destroy();
+    m_shadow->create();
 }
 
 void PopupWindow::updateAvailableSize()
@@ -264,6 +319,9 @@ void PopupWindow::present()
     }
     applyPreferredSize();
     m_view->show();
+    if (!wasVisible) {
+        showShadow();
+    }
 
     const QString token = std::exchange(m_pendingToken, QString());
     if (std::exchange(m_focus, Focus::Take) == Focus::Keep) {
@@ -297,6 +355,9 @@ void PopupWindow::hide()
     m_sizeWait.stop();
     m_pendingToken.clear();
     m_focus = Focus::Take;
+    if (m_shadow) {
+        m_shadow->destroy();
+    }
     if (m_view) {
         m_view->hide();
     }
