@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-04
+
 ### Added
 
 - Previews for zip, 7-Zip and tar archives: how many files and folders they hold, their packed and unpacked size, and their first entries. When everything sits in one folder, the list shows that folder expanded, as Dolphin's tree view does.
