@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-04
+
 ### Added
 
 - A pin button in the popup's title, or P, keeps the popup open when you click elsewhere. While it is pinned, pressing Space on another file in Dolphin shows that file in the popup and leaves the focus in Dolphin, and Space on the file it shows closes it. `keek pin` does the same from the command line.

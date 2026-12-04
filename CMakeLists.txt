@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(keek VERSION 1.2.0 LANGUAGES CXX)
+project(keek VERSION 1.3.0 LANGUAGES CXX)
 
 set(KEEK_APP_ID "io.github._0xKa.keek")
 
