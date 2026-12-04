@@ -1,5 +1,6 @@
 #include "folderinfo.h"
 
+#include "dolphinviewsettings.h"
 #include "folderlisting.h"
 
 #include <KFileItem>
@@ -118,7 +119,7 @@ void FolderInfo::load()
 
     const QString folder = m_source.toLocalFile();
     if (!folder.isEmpty()) {
-        const QFileInfoList entries = sortedEntries(folder, false);
+        const QFileInfoList entries = sortedEntries(folder, dolphinListingOrder(folder), false);
         for (const QFileInfo &entry : entries) {
             if (entry.isDir()) {
                 ++m_folderCount;

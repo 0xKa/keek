@@ -13,6 +13,8 @@ sudo dnf install cmake ninja-build extra-cmake-modules \
   kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-karchive-devel kf6-kirigami
 ```
 
+KDE Frameworks must be 6.23 or newer, for KConfig's constructor that reads from a `QIODevice`.
+
 At run time Keek also uses `kf6-kirigami` for the Settings tab and `qqc2-breeze-style` for the Breeze look of Qt Quick Controls (`keekd` falls back to `org.kde.breeze` when no `QT_QUICK_CONTROLS_STYLE` is set and the module is installed). Both ship with a Plasma desktop.
 
 The tests also need `dbus-run-session`, `kwin_wayland`, `dolphin` and `qdbus-qt6`. They ship with a Plasma desktop.
@@ -99,7 +101,7 @@ scripts/uninstall.sh             # remove everything and give Space back
 The application ID is set once, as `KEEK_APP_ID` in the top-level `CMakeLists.txt`. The D-Bus service name and interface name are derived from it.
 
 - **`Controller`** holds the state: the list of files to move through, the current one, its renderer, the last error, and whether the last request carried an activation token. It is the object the QML binds to.
-- **`folderlisting`** builds the list the arrow keys move through, in Dolphin's default order.
+- **`folderlisting`** builds the list the arrow keys move through, and **`dolphinviewsettings`** reads the order Dolphin shows a folder in.
 - **`PopupWindow`** is the one place that creates and shows the popup. A later move to a layer-shell overlay changes this class and nothing else.
 - **`MainWindow`** creates and shows the Keek window. `Controller` creates it when it is opened and destroys it when it is closed.
 - **`GeneralSettings`** and **`MediaSettings`** read and write `~/.config/keekrc`. Each is one object for the whole process, shared by the controller and both windows, so a change made in the Keek window reaches the popup at once.
@@ -270,10 +272,25 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 
 ### Which files the arrows move through
 
-- **One file shown:** every file and folder next to it, in Dolphin's default order: folders first, then names in natural order (`file2` before `file10`), ignoring case. Hidden files are left out unless the shown file is hidden.
+- **One file shown:** every file and folder next to it, in the order Dolphin shows that folder. Hidden files are included when Dolphin shows them, or when the shown file is hidden.
 - **Several files shown:** only those files, in the order they were given.
 - **At either end** the arrow does nothing. The list does not wrap.
 - **The list is built once per `show`.** Files added to the folder while the popup is open are not in it.
+
+The folder view's list of entries uses the same order, without hidden files.
+
+#### Following Dolphin's order
+
+Dolphin has no API for its sort order, so `dolphinListingOrder()` in `dolphinviewsettings.cpp` reads Dolphin's own settings the way Dolphin's `ViewProperties` does, and `sortedEntries()` in `folderlisting.cpp` sorts the way its `KFileItemModel::lessThan` does.
+
+- **Where the settings are.** `GlobalViewProps` in `dolphinrc` (default true) means one set for every folder, stored on `~/.local/share/dolphin/view_properties/global`. Otherwise each folder has its own: on the folder itself when it is in the home folder and writable, or under `view_properties/local/<SHA-1 of the folder's URL, in Base64>`. A folder with nothing stored uses the shared set.
+- **How they are stored.** A `.directory` file in that folder with a `[Dolphin]` or `[Settings]` group wins. Otherwise the extended attribute `user.kde.fm.viewproperties#1` holds the same text.
+- **What is read.** `SortRole`, `SortOrder`, `SortFoldersFirst`, `SortHiddenLast` and `HiddenFilesShown`, plus `SortingChoice` (natural, case-insensitive or case-sensitive names) from `dolphinrc`'s `[General]` and `DirectorySizeMode` from its `[ContentDisplay]`.
+- **The Downloads folder** sorts newest first with folders mixed in, unless it has its own settings newer than `ViewPropsTimestamp`, as in Dolphin.
+- **The comparison,** in order: hidden files last if `SortHiddenLast`; folders first if `SortFoldersFirst`, or always when sorting by size with folders counted; the sort role, reversed for a descending order; then the name, then the name compared case-sensitively.
+- **Roles.** Name, size, modified, created, accessed and type. A folder's size is its number of entries, or 0 when Dolphin is set to show the content size. Type compares the translated type name, such as "PDF document". Times compare in whole seconds. Every other role, such as rating or duration, falls back to the name.
+- **Names** compare the part before the extension first, then the extension, so `a.txt` comes before `a_b.txt`. Natural order compares numbers by value (`file2` before `file10`) and ignores case.
+- **Not covered:** Dolphin's filter bar, search results, folders expanded in the tree view, and grouping by a different role than the sort. A `.hidden` file listing names to hide is ignored.
 
 Dolphin's selection does not follow. Dolphin offers no way to read or set it from outside.
 
