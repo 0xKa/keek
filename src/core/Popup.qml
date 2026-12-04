@@ -407,14 +407,6 @@ Rectangle {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        z: 6
-        color: "transparent"
-        border.width: 1
-        border.color: Qt.alpha(root.palette.windowText, Metrics.outlineOpacity)
-    }
-
     FileOverview {
         id: errorOverview
 

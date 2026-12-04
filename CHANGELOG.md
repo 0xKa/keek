@@ -12,7 +12,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Changed
 
-- The popup has a soft shadow and a thin outline, so it stands out from the window behind it.
+- The popup has a soft shadow, so it stands out from the window behind it.
 - The popup closes when you click outside it, instead of staying open behind the window you clicked.
 
 ## 1.2.0 - 2026-12-04
