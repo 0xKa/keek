@@ -159,6 +159,10 @@ private Q_SLOTS:
 
         controller.toggle({fileA()});
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+
+        const QFileInfo file(fileA());
+        controller.toggle({file.absolutePath() + u"/./"_s + file.fileName()});
+        QCOMPARE(controller.state()["visible"_L1].toBool(), false);
     }
 
     void toggleSwitchesToAnotherFile()
@@ -514,6 +518,74 @@ private Q_SLOTS:
         QTRY_VERIFY(controller.window()->isActive());
         QVERIFY(!other.isActive());
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+    }
+
+    void aLateFocusLossDoesNotCloseThePopupShownAgain()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fileA()));
+        controller.setPinned(true);
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(&other));
+        controller.setPinned(false);
+
+        Q_EMIT controller.window()->focusLost();
+        controller.show({fileB()});
+        QTest::qWait(50);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+    }
+
+    void aScreenTooSmallKeepsTheMinimumWithoutCountingAsResized()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fileA()));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        auto *view = qobject_cast<QQuickView *>(controller.window()->quickWindow());
+
+        view->rootObject()->setProperty("availableSize", QSizeF(400, 300));
+        QTRY_COMPARE(view->size(), QSize(480, 320));
+        QTest::qWait(50);
+        QCOMPARE(controller.state()["resized"_L1].toBool(), false);
+    }
+
+    void controlsKeepClearOfTheResizeCorners_data()
+    {
+        QTest::addColumn<QString>("file");
+        QTest::newRow("text") << fixture("text-plain.txt");
+        QTest::newRow("audio") << fixture("audio-tone.flac");
+        QTest::newRow("video") << fixture("video-clip.webm");
+    }
+
+    void controlsKeepClearOfTheResizeCorners()
+    {
+        QFETCH(QString, file);
+
+        Controller controller;
+        controller.show({file});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        const int corner = 16;
+        const QList<QRect> corners = {
+            QRect(0, 0, corner, corner),
+            QRect(window->width() - corner, 0, corner, corner),
+            QRect(0, window->height() - corner, corner, corner),
+            QRect(window->width() - corner, window->height() - corner, corner, corner),
+        };
+        int buttons = 0;
+        const QList<QQuickItem *> items = window->contentItem()->findChildren<QQuickItem *>();
+        for (const QQuickItem *item : items) {
+            if (!item->inherits("QQuickAbstractButton") || !item->isVisible()) {
+                continue;
+            }
+            ++buttons;
+            const QRect area = item->mapRectToScene(QRectF(0, 0, item->width(), item->height())).toAlignedRect();
+            for (const QRect &rect : corners) {
+                QVERIFY2(!area.intersects(rect), qPrintable(u"%1 covers a resize corner"_s.arg(item->objectName())));
+            }
+        }
+        QVERIFY(buttons >= 2);
     }
 
     void aSizeSetOutsideKeekStaysUntilThePopupCloses()
