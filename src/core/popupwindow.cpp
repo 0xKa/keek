@@ -31,8 +31,8 @@ constexpr double screenShare = 0.85;
 constexpr int maximumCorrections = 3;
 constexpr std::chrono::milliseconds maximumSizeWait(150);
 constexpr qsizetype rememberedOwnSizes = 8;
-constexpr int shadowRadius = 40;
-constexpr double shadowStrength = 0.7;
+constexpr int shadowRadius = 28;
+constexpr double shadowStrength = 0.45;
 
 void ensureIconTheme()
 {
@@ -52,7 +52,7 @@ QImage shadowImage()
             const double dx = std::max(0.0, std::abs(x - shadowRadius) - 0.5);
             const double dy = std::max(0.0, std::abs(y - shadowRadius) - 0.5);
             const double fade = 1.0 - std::min(std::hypot(dx, dy), double(shadowRadius)) / shadowRadius;
-            image.setPixelColor(x, y, QColor(0, 0, 0, int(std::lround(255 * shadowStrength * std::pow(fade, 1.6)))));
+            image.setPixelColor(x, y, QColor(0, 0, 0, int(std::lround(255 * shadowStrength * fade * fade))));
         }
     }
     return image;
