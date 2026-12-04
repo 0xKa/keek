@@ -72,6 +72,7 @@ void PopupWindow::load()
     m_view->setPersistentGraphics(false);
     m_view->setInitialProperties({{u"controller"_s, QVariant::fromValue(m_controller)}});
     connect(m_view.get(), &QWindow::visibleChanged, this, &PopupWindow::visibleChanged);
+    connect(m_view.get(), &QWindow::activeChanged, this, &PopupWindow::activeChanged);
     connect(m_view.get(), &QWindow::screenChanged, this, &PopupWindow::updateAvailableSize);
     connect(m_view.get(), &QQuickWindow::frameSwapped, this, [this] {
         if (!m_drawn) {
@@ -221,9 +222,21 @@ void PopupWindow::present()
     KWindowSystem::activateWindow(m_view.get());
 }
 
+void PopupWindow::activeChanged()
+{
+    if (m_view->isActive()) {
+        m_hadFocus = m_view->isVisible();
+        return;
+    }
+    if (std::exchange(m_hadFocus, false) && m_view->isVisible()) {
+        Q_EMIT focusLost();
+    }
+}
+
 void PopupWindow::hide()
 {
     m_showPending = false;
+    m_hadFocus = false;
     m_sizeWait.stop();
     m_pendingToken.clear();
     if (m_view) {

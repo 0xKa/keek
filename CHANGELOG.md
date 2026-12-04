@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Changed
+
+- The popup closes when you click outside it, instead of staying open behind the window you clicked.
+
 ## 1.2.0 - 2026-12-04
 
 ### Added

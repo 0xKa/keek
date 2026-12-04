@@ -315,6 +315,12 @@ Dolphin's selection does not follow the arrows while the popup is open: Dolphin 
 - **The window is not raised.** Focus returns to whatever KWin picks when the popup closes, normally the Dolphin it was opened from.
 - **Tests replace it** with `Controller::setDolphinSelector`. The `controller` and `previews` tests also run on a private bus, so they can never reach a real Dolphin.
 
+### Clicking elsewhere
+
+The popup closes when it loses keyboard focus, such as when you click Dolphin or another window. `PopupWindow` emits `focusLost` only after the popup has had focus while visible, so a popup KWin never focused, for example because of focus stealing prevention, does not close by itself. The controller closes it on the next turn of the event loop, and only if it has not got focus back.
+
+Closing this way never selects a file in Dolphin: the click that took focus away may have selected another file there already.
+
 ### Opening a file
 
 Enter asks KWin for an activation token, so the application that opens gets focus, and then opens the file with `KIO::OpenUrlJob`. Executables are not run. Tests replace the opener with `Controller::setFileOpener`, so they never start an application.
@@ -415,7 +421,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 |---|---|---|
 | `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
-| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, selecting in Dolphin and screenshots. Runs on a private bus. |
+| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, closing on losing focus, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it only grows while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |

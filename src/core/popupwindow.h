@@ -38,12 +38,14 @@ public:
 
 Q_SIGNALS:
     void visibleChanged();
+    void focusLost();
 
 private Q_SLOTS:
     void contentSizeChanged();
 
 private:
     void present();
+    void activeChanged();
     void updateAvailableSize();
     void reassertSize();
     void applyPreferredSize();
@@ -58,5 +60,6 @@ private:
     QString m_pendingToken;
     bool m_showPending = false;
     bool m_drawn = false;
+    bool m_hadFocus = false;
     int m_corrections = 0;
 };

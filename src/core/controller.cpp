@@ -73,6 +73,7 @@ Controller::Controller(QObject *parent)
         }
         updateIdleTimer();
     });
+    connect(m_window.get(), &PopupWindow::focusLost, this, &Controller::popupLostFocus, Qt::QueuedConnection);
     m_window->load();
     updateIdleTimer();
     if (m_idleTimer.isActive() && m_idleTimer.intervalAsDuration() < startupGrace) {
@@ -304,6 +305,15 @@ void Controller::closePopup()
     m_window->hide();
     setShowing(false);
     qCInfo(lcKeek) << "hide";
+}
+
+void Controller::popupLostFocus()
+{
+    if (!m_window->isVisible() || m_window->isActive()) {
+        return;
+    }
+    qCInfo(lcKeek) << "lost focus";
+    closePopup();
 }
 
 bool Controller::screenshot(const QString &file, QString *error)

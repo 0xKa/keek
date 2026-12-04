@@ -86,6 +86,7 @@ private:
     void idleTimeout();
     void setShowing(bool showing);
     void closePopup();
+    void popupLostFocus();
     bool movedAwayFromRequest() const;
     void selectCurrent();
     void previewMovedTo();

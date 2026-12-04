@@ -16,6 +16,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QWindow>
 
 using namespace Qt::StringLiterals;
 using namespace std::chrono_literals;
@@ -428,6 +429,24 @@ private Q_SLOTS:
             QVERIFY(controller.next());
             controller.hide();
         }
+        QVERIFY(selected.isEmpty());
+    }
+
+    void losingFocusCloses()
+    {
+        Controller controller;
+        QStringList selected;
+        controller.setDolphinSelector([&selected](const QString &file) {
+            selected.append(file);
+        });
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QVERIFY(controller.next());
+
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(&other));
+        QTRY_COMPARE(controller.state()["visible"_L1].toBool(), false);
         QVERIFY(selected.isEmpty());
     }
 
