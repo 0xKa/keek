@@ -297,7 +297,7 @@ void Controller::setDolphinSelector(DolphinSelector selector)
 
 void Controller::toggle(const QStringList &paths, const QString &activationToken)
 {
-    if (m_window->isVisible() && !paths.isEmpty() && paths.first() == currentFile()) {
+    if (m_window->isVisible() && !paths.isEmpty() && QDir::cleanPath(paths.first()) == QDir::cleanPath(currentFile())) {
         hide();
         return;
     }

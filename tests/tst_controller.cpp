@@ -565,6 +565,9 @@ private Q_SLOTS:
 
         QTest::keyClick(window, Qt::Key_P);
         QVERIFY(controller.isPinned());
+        QKeyEvent repeat(QEvent::KeyPress, Qt::Key_P, Qt::NoModifier, u"p"_s, true);
+        QCoreApplication::sendEvent(window, &repeat);
+        QVERIFY(controller.isPinned());
         QTest::keyClick(window, Qt::Key_P);
         QVERIFY(!controller.isPinned());
 
@@ -572,8 +575,17 @@ private Q_SLOTS:
         QVERIFY(pin);
         click(window, pin);
         QVERIFY(controller.isPinned());
+        QVERIFY(pin->property("checked").toBool());
         click(window, pin);
         QVERIFY(!controller.isPinned());
+        QVERIFY(!pin->property("checked").toBool());
+        QTest::keyClick(window, Qt::Key_P);
+        QVERIFY(pin->property("checked").toBool());
+        QTest::keyClick(window, Qt::Key_P);
+
+        const QString before = controller.currentFile();
+        QTest::keyClick(window, Qt::Key_Down);
+        QVERIFY(controller.currentFile() != before);
 
         auto *close = window->contentItem()->findChild<QQuickItem *>(u"close"_s);
         QVERIFY(close);

@@ -312,7 +312,7 @@ Dolphin has no API for its sort order, so `dolphinListingOrder()` in `dolphinvie
 
 Dolphin's selection does not follow the arrows while the popup is open: Dolphin offers no way to read its selection from outside. When the popup closes, though, Keek can hand the last file back:
 
-- **When:** the popup was opened with one file, the arrows moved to a different file, `SelectInDolphin` is on (the default), and it closes with Space, Esc or `keek hide`. Enter, which opens the file, does not select it.
+- **When:** the popup was opened with one file, the arrows moved to a different file, `SelectInDolphin` is on (the default), and it closes with Space, Esc, the close button in the title row or `keek hide`. Enter, which opens the file, does not select it.
 - **How:** `DolphinSelection` lists the `org.kde.dolphin-<pid>` names on the session bus, in order, and asks each one's `/dolphin/Dolphin_1` (`org.kde.dolphin.MainWindow`) `isItemVisibleInAnyView(url)`. The first that answers true gets `openFiles([url], false)`, which in a window that already shows the folder clears that view's selection, switches to that tab or pane and selects the file. Every call is asynchronous, so a slow Dolphin never holds up `keekd`.
 - **Never a new window.** `openFiles` would open a tab for a folder no window shows, so it is only called after `isItemVisibleInAnyView` says yes. When no window shows the folder, the log says `no Dolphin window shows <file>` and nothing else happens.
 - **Only `Dolphin_1`.** Like Dolphin's own `ShowItems`, Keek asks each process's first window, which is the only one in a Dolphin started from the application menu.
