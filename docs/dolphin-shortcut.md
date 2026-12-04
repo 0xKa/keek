@@ -16,12 +16,13 @@ Actions=quicklook
 
 [Desktop Action quicklook]
 Name=Quick Look
-Icon=view-preview
+Icon=io.github._0xKa.keek
 Exec=/home/<user>/.local/bin/keek show %F
 ```
 
 - **The names are fixed.** Dolphin names the action `servicemenu_keek.desktop::quicklook`, built from the file name and the action key. The saved shortcut is tied to that name, so renaming the file or the action key drops every user's binding.
 - **`all/all` covers files and folders.**
+- **The icon is Keek's own,** `io.github._0xKa.keek`, the name `KEEK_APP_ID` gives the SVG installed under `hicolor/scalable/apps`. The `keekd` autostart entry uses it too.
 - **`desktop-file-validate` rejects the file.** It does not know the service-menu format. Ignore its errors.
 
 ## What Dolphin passes to the command

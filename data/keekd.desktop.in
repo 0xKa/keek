@@ -2,7 +2,7 @@
 Type=Application
 Name=Keek
 Comment=Starts the Keek daemon so the first Quick Look after login is fast
-Icon=view-preview
+Icon=@KEEK_APP_ID@
 Exec=@KDE_INSTALL_FULL_BINDIR@/keekd
 NoDisplay=true
 OnlyShowIn=KDE;

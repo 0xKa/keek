@@ -5,5 +5,5 @@ Actions=quicklook
 
 [Desktop Action quicklook]
 Name=Quick Look
-Icon=view-preview
+Icon=@KEEK_APP_ID@
 Exec=@KDE_INSTALL_FULL_BINDIR@/keek show %F
