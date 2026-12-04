@@ -16,6 +16,7 @@
 #include <QJsonObject>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -46,6 +47,11 @@ private:
     QTemporaryDir m_copies;
 
 private Q_SLOTS:
+    void init()
+    {
+        QTest::failOnWarning(QRegularExpression(u"TypeError"_s));
+    }
+
     void initTestCase()
     {
         if (!isTestEnvironment()) {

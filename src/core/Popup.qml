@@ -107,8 +107,8 @@ Rectangle {
             root.finishReveal();
         }
     }
-    readonly property real wantedWidth: root.failed ? errorOverview.implicitWidth : root.hasPreference ? root.view.preferredWidth : Metrics.popupDefaultWidth
-    readonly property real wantedHeight: (root.failed ? errorOverview.implicitHeight : root.hasPreference ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
+    readonly property real wantedWidth: root.failed ? errorOverview.implicitWidth : root.hasPreference && root.view !== null ? root.view.preferredWidth : Metrics.popupDefaultWidth
+    readonly property real wantedHeight: (root.failed ? errorOverview.implicitHeight : root.hasPreference && root.view !== null ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
     readonly property size preferredSize: Qt.size(Math.ceil(Math.min(root.availableSize.width, Math.max(Metrics.popupMinimumWidth, root.wantedWidth, root.floorSize.width))), Math.ceil(Math.min(root.availableSize.height, Math.max(Metrics.popupMinimumHeight, root.wantedHeight, root.floorSize.height))))
 
     color: palette.window
