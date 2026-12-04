@@ -185,6 +185,25 @@ private Q_SLOTS:
         QTRY_COMPARE(controller.window()->size(), QSize(480, 320));
     }
 
+    void theTitleShowsThePositionInTheList()
+    {
+        Controller controller;
+        controller.show({fixture(u"text-plain.txt"_s), fixture(u"text-code.cpp"_s)});
+        QQuickItem *root = controller.window()->quickWindow()->contentItem()->childItems().value(0);
+        QVERIFY(root);
+        auto *position = root->findChild<QQuickItem *>(u"position"_s);
+        QVERIFY(position);
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QVERIFY(position->isVisible());
+        QCOMPARE(position->property("text").toString(), u"1 / 2"_s);
+
+        QVERIFY(controller.next());
+        QCOMPARE(position->property("text").toString(), u"2 / 2"_s);
+
+        controller.show({fixture(u"missing.png"_s)});
+        QVERIFY(!position->isVisible());
+    }
+
     void readyMeansTheContentHasFadedIn()
     {
         Controller controller;

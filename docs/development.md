@@ -276,6 +276,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 - **Several files shown:** only those files, in the order they were given.
 - **At either end** the arrow does nothing. The list does not wrap.
 - **The list is built once per `show`.** Files added to the folder while the popup is open are not in it.
+- **The title shows the position** in this list, such as `3 / 12`, dimmed at its right edge, when the list holds more than one file. The name stays centred, with room kept for the widest position.
 
 The folder view's list of entries uses the same order, without hidden files.
 

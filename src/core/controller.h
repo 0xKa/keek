@@ -24,6 +24,8 @@ class Controller : public QObject
     QML_UNCREATABLE("Controller is created by the daemon")
     Q_PROPERTY(QString currentFile READ currentFile NOTIFY currentFileChanged FINAL)
     Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY currentFileChanged FINAL)
+    Q_PROPERTY(int index READ index NOTIFY currentFileChanged FINAL)
+    Q_PROPERTY(int count READ count NOTIFY currentFileChanged FINAL)
     Q_PROPERTY(QUrl currentFileUrl READ currentFileUrl NOTIFY currentFileChanged FINAL)
     Q_PROPERTY(QString fileError READ fileError NOTIFY currentFileChanged FINAL)
     Q_PROPERTY(QString notice READ notice NOTIFY currentFileChanged FINAL)
@@ -42,6 +44,8 @@ public:
 
     QString currentFile() const;
     QString currentFileName() const;
+    int index() const;
+    int count() const;
     QUrl currentFileUrl() const;
     QString fileError() const;
     QString notice() const;

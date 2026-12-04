@@ -98,6 +98,16 @@ QString Controller::currentFileName() const
     return QFileInfo(currentFile()).fileName();
 }
 
+int Controller::index() const
+{
+    return m_files.isEmpty() ? -1 : int(m_index);
+}
+
+int Controller::count() const
+{
+    return int(m_files.size());
+}
+
 QUrl Controller::currentFileUrl() const
 {
     return m_files.isEmpty() ? QUrl() : QUrl::fromLocalFile(currentFile());

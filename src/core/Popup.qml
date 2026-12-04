@@ -65,14 +65,24 @@ Rectangle {
         event.accepted = true;
     }
 
+    readonly property bool showsPosition: root.controller.count > 1
+    readonly property real titleInset: Metrics.margin + (root.showsPosition ? widestPosition.advanceWidth + Metrics.titleSpacing : 0)
+
+    TextMetrics {
+        id: widestPosition
+
+        font: position.font
+        text: position.format(root.controller.count, root.controller.count)
+    }
+
     Text {
         id: title
 
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: Metrics.margin
-        anchors.rightMargin: Metrics.margin
+        anchors.leftMargin: root.titleInset
+        anchors.rightMargin: root.titleInset
         height: Metrics.titleHeight
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
@@ -80,6 +90,24 @@ Rectangle {
         color: root.palette.windowText
         font.pointSize: Metrics.titleFontSize
         text: root.controller.currentFileName
+    }
+
+    Text {
+        id: position
+
+        objectName: "position"
+        function format(index: int, count: int): string {
+            return qsTr("%1 / %2").arg(index).arg(count);
+        }
+
+        anchors.right: parent.right
+        anchors.rightMargin: Metrics.margin
+        anchors.verticalCenter: title.verticalCenter
+        visible: root.showsPosition
+        color: root.palette.windowText
+        opacity: Metrics.mutedOpacity
+        font.pointSize: Metrics.titleFontSize
+        text: format(root.controller.index + 1, root.controller.count)
     }
 
     Loader {
