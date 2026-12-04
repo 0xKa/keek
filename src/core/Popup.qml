@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 
@@ -21,6 +23,10 @@ Rectangle {
     readonly property bool failed: root.front.failed
     readonly property bool hasPreference: root.front.hasPreference
     readonly property bool sized: root.front.sized
+    readonly property size minimumSize: Qt.size(Metrics.popupMinimumWidth, Metrics.popupMinimumHeight)
+
+    signal moveRequested
+    signal resizeRequested(int edges)
 
     function reveal() {
         if (!root.sized || root.revealProgress >= 1 || revealAnimation.running) {
@@ -165,6 +171,27 @@ Rectangle {
         }
     }
 
+    Item {
+        id: titleBar
+
+        objectName: "titleBar"
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: Metrics.titleHeight
+
+        DragHandler {
+            id: titleDrag
+
+            target: null
+            onActiveChanged: {
+                if (titleDrag.active) {
+                    root.moveRequested();
+                }
+            }
+        }
+    }
+
     Text {
         id: title
 
@@ -291,6 +318,44 @@ Rectangle {
         property: "color"
         value: root.color
         when: root.Window.window !== null
+    }
+
+    Repeater {
+        model: [Qt.TopEdge, Qt.BottomEdge, Qt.LeftEdge, Qt.RightEdge, Qt.TopEdge | Qt.LeftEdge, Qt.TopEdge | Qt.RightEdge, Qt.BottomEdge | Qt.LeftEdge, Qt.BottomEdge | Qt.RightEdge]
+
+        delegate: Item {
+            id: handle
+
+            required property int modelData
+            readonly property bool atLeft: (handle.modelData & Qt.LeftEdge) !== 0
+            readonly property bool atRight: (handle.modelData & Qt.RightEdge) !== 0
+            readonly property bool atTop: (handle.modelData & Qt.TopEdge) !== 0
+            readonly property bool atBottom: (handle.modelData & Qt.BottomEdge) !== 0
+            readonly property bool horizontal: handle.atLeft || handle.atRight
+            readonly property bool vertical: handle.atTop || handle.atBottom
+
+            objectName: "resize" + handle.modelData
+            z: 4
+            width: handle.horizontal ? (handle.vertical ? Metrics.resizeCornerSize : Metrics.resizeEdgeSize) : root.width - 2 * Metrics.resizeCornerSize
+            height: handle.vertical ? (handle.horizontal ? Metrics.resizeCornerSize : Metrics.resizeEdgeSize) : root.height - 2 * Metrics.resizeCornerSize
+            x: handle.atLeft ? 0 : handle.atRight ? root.width - handle.width : Metrics.resizeCornerSize
+            y: handle.atTop ? 0 : handle.atBottom ? root.height - handle.height : Metrics.resizeCornerSize
+
+            HoverHandler {
+                cursorShape: !handle.horizontal ? Qt.SizeVerCursor : !handle.vertical ? Qt.SizeHorCursor : handle.atLeft === handle.atTop ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+            }
+
+            DragHandler {
+                id: edgeDrag
+
+                target: null
+                onActiveChanged: {
+                    if (edgeDrag.active) {
+                        root.resizeRequested(handle.modelData);
+                    }
+                }
+            }
+        }
     }
 
     FileOverview {

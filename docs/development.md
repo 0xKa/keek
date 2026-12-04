@@ -150,6 +150,8 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 - **Before the size is known:** the popup uses 960 × 640. An error is sized to its message.
 - **Showing waits for the size.** `PopupWindow` keeps a hidden popup hidden until the root's `sized` is true, for at most 150 ms, so it opens at its final size. `keek state` already reports `visible` as true during the wait. Just before showing it polishes the whole item tree: positioners such as `Column` measure their children only when polished, which a hidden window never does, so without it the popup opened at a stale size and jumped to the right one a frame later.
 - **KWin places the popup.** It centres a new window and keeps it centred when it resizes. A resize sent before the first frame is drawn can lose the centre, so `PopupWindow` holds resizes until then. When KWin answers with the old size, `PopupWindow` asks again, up to 3 times.
+- **You can move and resize it.** Dragging the title row emits `moveRequested` from `Popup.qml`, and dragging an edge or a corner, 6 or 16 pixels deep, emits `resizeRequested(edges)`. `PopupWindow` hands both to KWin with `startSystemMove()` and `startSystemResize()`; Keek cannot place a window itself on Wayland. KWin will not shrink the popup below 480 × 320.
+- **A size set by hand stays until the popup closes.** Once a resize starts, `PopupWindow` stops applying the size the view asks for, so moving to another file keeps the size you chose. The next time the popup opens, it fits the file again. Moving the popup does not stop the automatic size.
 - **The offscreen screen is 1920 × 1080.** The tests and the screenshot page use `tests/offscreen.json`, so the sizes do not depend on Qt's default offscreen screen.
 
 ### Animation
@@ -421,7 +423,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 |---|---|---|
 | `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
-| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, closing on losing focus, selecting in Dolphin and screenshots. Runs on a private bus. |
+| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, closing on losing focus, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it only grows while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |

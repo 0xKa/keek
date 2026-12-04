@@ -99,6 +99,9 @@ void PopupWindow::load()
     for (const char *name : {"preferredSize", "sized"}) {
         connect(root, meta->property(meta->indexOfProperty(name)).notifySignal(), this, changed, Qt::QueuedConnection);
     }
+    connect(root, SIGNAL(moveRequested()), this, SLOT(startMove()));
+    connect(root, SIGNAL(resizeRequested(int)), this, SLOT(startResize(int)));
+    m_view->setMinimumSize(root->property("minimumSize").toSizeF().toSize());
     updateAvailableSize();
 }
 
@@ -145,6 +148,30 @@ void PopupWindow::contentSizeChanged()
     applyPreferredSize();
 }
 
+void PopupWindow::startMove()
+{
+    if (m_view && !m_view->startSystemMove()) {
+        qCInfo(lcKeek) << "the window system did not start a move";
+    }
+}
+
+void PopupWindow::startResize(int edges)
+{
+    if (!m_view) {
+        return;
+    }
+    if (!m_view->startSystemResize(Qt::Edges(edges))) {
+        qCInfo(lcKeek) << "the window system did not start a resize";
+        return;
+    }
+    m_sizedByUser = true;
+}
+
+bool PopupWindow::isSizedByUser() const
+{
+    return m_sizedByUser;
+}
+
 void PopupWindow::reassertSize()
 {
     if (!m_view || !m_view->isVisible() || m_corrections >= maximumCorrections || preferredSize() == m_view->size()) {
@@ -157,7 +184,7 @@ void PopupWindow::reassertSize()
 void PopupWindow::applyPreferredSize()
 {
     QQuickItem *root = rootItem();
-    if (!root || (m_view->isVisible() && !m_drawn)) {
+    if (!root || m_sizedByUser || (m_view->isVisible() && !m_drawn)) {
         return;
     }
     const QSize preferred = preferredSize();
@@ -209,6 +236,7 @@ void PopupWindow::present()
     if (!wasVisible) {
         polishContent();
         m_drawn = false;
+        m_sizedByUser = false;
     }
     applyPreferredSize();
     m_view->show();
@@ -237,6 +265,7 @@ void PopupWindow::hide()
 {
     m_showPending = false;
     m_hadFocus = false;
+    m_sizedByUser = false;
     m_sizeWait.stop();
     m_pendingToken.clear();
     if (m_view) {

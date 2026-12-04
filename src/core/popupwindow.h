@@ -30,6 +30,7 @@ public:
 
     bool isVisible() const;
     bool isActive() const;
+    bool isSizedByUser() const;
     QSize size() const;
     QImage grab();
 
@@ -42,6 +43,8 @@ Q_SIGNALS:
 
 private Q_SLOTS:
     void contentSizeChanged();
+    void startMove();
+    void startResize(int edges);
 
 private:
     void present();
@@ -61,5 +64,6 @@ private:
     bool m_showPending = false;
     bool m_drawn = false;
     bool m_hadFocus = false;
+    bool m_sizedByUser = false;
     int m_corrections = 0;
 };

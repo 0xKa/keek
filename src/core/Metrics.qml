@@ -13,6 +13,8 @@ QtObject {
     readonly property int popupMinimumHeight: 320
     readonly property int popupDefaultWidth: 960
     readonly property int popupDefaultHeight: 640
+    readonly property int resizeEdgeSize: 6
+    readonly property int resizeCornerSize: 16
     readonly property int textColumns: 100
     readonly property int vectorImageSize: 512
     readonly property int revealDuration: 120

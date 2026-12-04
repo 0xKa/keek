@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Added
+
+- You can move the popup by dragging its title, and resize it by dragging its edges or corners. A size you set stays while you move between files, until the popup closes.
+
 ### Changed
 
 - The popup closes when you click outside it, instead of staying open behind the window you clicked.

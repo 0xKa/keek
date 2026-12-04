@@ -12,6 +12,7 @@
 #include <QJsonObject>
 #include <QKeyEvent>
 #include <QQuickItem>
+#include <QQuickView>
 #include <QQuickWindow>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -69,6 +70,17 @@ private:
     static void click(QQuickWindow *window, const QQuickItem *item)
     {
         QTest::mouseClick(window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->height() / 2, item->height() / 2)).toPoint());
+    }
+
+    static void drag(QQuickWindow *window, QPoint from)
+    {
+        const QPoint centre(window->width() / 2, window->height() / 2);
+        const QPoint step = (centre - from) / 10;
+        QTest::mousePress(window, Qt::LeftButton, {}, from);
+        for (int i = 1; i <= 5; ++i) {
+            QTest::mouseMove(window, from + step * i);
+        }
+        QTest::mouseRelease(window, Qt::LeftButton, {}, from + step * 5);
     }
 
     static bool closeMainWindow(Controller &controller)
@@ -448,6 +460,39 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowActive(&other));
         QTRY_COMPARE(controller.state()["visible"_L1].toBool(), false);
         QVERIFY(selected.isEmpty());
+    }
+
+    void theTitleMovesAndTheEdgesResize()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fileA()));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        auto *view = qobject_cast<QQuickView *>(controller.window()->quickWindow());
+        QQuickItem *root = view->rootObject();
+        QSignalSpy moves(root, SIGNAL(moveRequested()));
+        QSignalSpy resizes(root, SIGNAL(resizeRequested(int)));
+        const int width = view->width();
+        const int height = view->height();
+
+        drag(view, QPoint(width / 2, 20));
+        QCOMPARE(moves.count(), 1);
+        QCOMPARE(resizes.count(), 0);
+
+        const QList<std::pair<QPoint, Qt::Edges>> edges = {
+            {QPoint(width - 2, height - 2), Qt::BottomEdge | Qt::RightEdge},
+            {QPoint(2, height / 2), Qt::LeftEdge},
+            {QPoint(width / 2, 2), Qt::TopEdge},
+            {QPoint(width - 2, 2), Qt::TopEdge | Qt::RightEdge},
+        };
+        for (const auto &[point, expected] : edges) {
+            resizes.clear();
+            drag(view, point);
+            QCOMPARE(resizes.count(), 1);
+            QCOMPARE(Qt::Edges(resizes.constFirst().constFirst().toInt()), expected);
+        }
+        QCOMPARE(moves.count(), 1);
+        QVERIFY(!controller.window()->isSizedByUser());
+        QCOMPARE(view->minimumSize(), QSize(480, 320));
     }
 
     void openingNeedsAVisiblePopup()
