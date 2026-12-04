@@ -32,6 +32,7 @@ QtObject {
     readonly property int messageIconSize: 22
     readonly property int messageWidth: 420
     readonly property real mutedOpacity: 0.7
+    readonly property real outlineOpacity: 0.12
 
     readonly property int iconSize: 128
     readonly property int thumbnailSize: 256
