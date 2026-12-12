@@ -7,14 +7,18 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-QSet<QString> readableImageTypes()
+const QSet<QString> &readableImageTypes()
 {
-    QSet<QString> types;
-    const QList<QByteArray> supported = QImageReader::supportedMimeTypes();
-    for (const QByteArray &type : supported) {
-        types.insert(QString::fromLatin1(type));
-    }
-    types.remove(u"application/pdf"_s);
+    static const QSet<QString> types = [] {
+        QSet<QString> supportedTypes;
+        const QList<QByteArray> supported = QImageReader::supportedMimeTypes();
+        supportedTypes.reserve(supported.size());
+        for (const QByteArray &type : supported) {
+            supportedTypes.insert(QString::fromLatin1(type));
+        }
+        supportedTypes.remove(u"application/pdf"_s);
+        return supportedTypes;
+    }();
     return types;
 }
 }
@@ -24,7 +28,8 @@ Renderer imageRenderer()
     return {
         u"image"_s,
         u"ImageView"_s,
-        [types = readableImageTypes()](const QMimeType &type) {
+        [](const QMimeType &type) {
+            const QSet<QString> &types = readableImageTypes();
             if (types.contains(type.name())) {
                 return true;
             }

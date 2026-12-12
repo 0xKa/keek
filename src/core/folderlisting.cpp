@@ -4,19 +4,25 @@
 
 #include <QCollator>
 #include <QDir>
+#include <QDirListing>
 #include <QMimeDatabase>
+#include <QTimeZone>
 
 #include <algorithm>
+#include <optional>
+#include <vector>
 
 namespace
 {
 struct Entry {
-    QFileInfo info;
+    QString path;
     QString name;
     bool folder = false;
     bool hidden = false;
     qint64 number = 0;
     QString type;
+    qsizetype separator = -1;
+    std::optional<QCollatorSortKey> baseKey;
 };
 
 qsizetype extensionSeparator(QStringView text)
@@ -43,27 +49,33 @@ qint64 seconds(const QDateTime &time)
 
 qint64 countEntries(const QString &folder, bool includeHidden)
 {
-    QDir::Filters filters = QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System;
+    using Flag = QDirListing::IteratorFlag;
+    QDirListing::IteratorFlags flags = Flag::IncludeBrokenSymlinks;
     if (includeHidden) {
-        filters |= QDir::Hidden;
+        flags |= Flag::IncludeHidden;
     }
-    return QDir(folder).entryList(filters, QDir::NoSort).size();
+    qint64 count = 0;
+    for (const QDirListing::DirEntry &entry : QDirListing(folder, flags)) {
+        Q_UNUSED(entry);
+        ++count;
+    }
+    return count;
 }
 
-qint64 numberFor(const QFileInfo &info, const ListingOrder &order)
+qint64 numberFor(const QDirListing::DirEntry &entry, bool isFolder, const ListingOrder &order)
 {
     switch (order.role) {
     case ListingOrder::Role::Size:
-        if (info.isDir()) {
-            return order.folderSizeIsCount ? countEntries(info.absoluteFilePath(), order.hiddenShown) : 0;
+        if (isFolder) {
+            return order.folderSizeIsCount ? countEntries(entry.filePath(), order.hiddenShown) : 0;
         }
-        return info.size();
+        return entry.size();
     case ListingOrder::Role::Modified:
-        return seconds(info.lastModified());
+        return seconds(entry.lastModified(QTimeZone::UTC));
     case ListingOrder::Role::Created:
-        return seconds(info.birthTime());
+        return seconds(entry.birthTime(QTimeZone::UTC));
     case ListingOrder::Role::Accessed:
-        return seconds(info.lastRead());
+        return seconds(entry.lastRead(QTimeZone::UTC));
     case ListingOrder::Role::Name:
     case ListingOrder::Role::Type:
         return 0;
@@ -76,11 +88,25 @@ int compareNumbers(qint64 a, qint64 b)
     return a < b ? -1 : a > b ? 1 : 0;
 }
 
+int compareEntryNames(const Entry &a, const Entry &b, ListingOrder::Names names)
+{
+    if (a.baseKey && b.baseKey) {
+        const int result = a.baseKey->compare(*b.baseKey);
+        if (result != 0 || (a.separator < 0 && b.separator < 0)) {
+            return result;
+        }
+        const QStringView extA = a.separator < 0 ? QStringView() : QStringView(a.name).mid(a.separator);
+        const QStringView extB = b.separator < 0 ? QStringView() : QStringView(b.name).mid(b.separator);
+        return cachedNaturalCollator().compare(extA, extB);
+    }
+    return compareNames(a.name, b.name, names);
+}
+
 int compareEntries(const Entry &a, const Entry &b, const ListingOrder &order)
 {
     int result = order.role == ListingOrder::Role::Type ? QString::compare(a.type, b.type) : compareNumbers(a.number, b.number);
     if (result == 0) {
-        result = compareNames(a.name, b.name, order.names);
+        result = compareEntryNames(a, b, order.names);
     }
     if (result == 0) {
         result = QString::compare(a.name, b.name, Qt::CaseSensitive);
@@ -100,6 +126,49 @@ bool lessThan(const Entry &a, const Entry &b, const ListingOrder &order)
     const int result = compareEntries(a, b, order);
     return order.descending ? result > 0 : result < 0;
 }
+
+std::vector<Entry> readEntries(const QString &folder, const ListingOrder &order, bool includeHidden, int *fileCount = nullptr, int *folderCount = nullptr)
+{
+    using Flag = QDirListing::IteratorFlag;
+    QDirListing::IteratorFlags flags = Flag::IncludeBrokenSymlinks;
+    if (includeHidden) {
+        flags |= Flag::IncludeHidden;
+    }
+
+    const bool precomputeKeys = order.role == ListingOrder::Role::Name && order.names == ListingOrder::Names::Natural;
+    const QCollator *collator = precomputeKeys ? &cachedNaturalCollator() : nullptr;
+    std::optional<QMimeDatabase> mimeDatabase;
+    if (order.role == ListingOrder::Role::Type) {
+        mimeDatabase.emplace();
+    }
+
+    std::vector<Entry> entries;
+    for (const QDirListing::DirEntry &dirEntry : QDirListing(folder, flags)) {
+        const bool isFolder = dirEntry.isDir();
+        if (fileCount && folderCount) {
+            if (isFolder) {
+                ++(*folderCount);
+            } else {
+                ++(*fileCount);
+            }
+        }
+        Entry entry;
+        entry.path = dirEntry.filePath();
+        entry.name = dirEntry.fileName();
+        entry.folder = isFolder;
+        entry.hidden = dirEntry.isHidden();
+        entry.number = numberFor(dirEntry, isFolder, order);
+        if (mimeDatabase) {
+            entry.type = mimeDatabase->mimeTypeForFile(dirEntry.fileInfo()).comment();
+        }
+        if (collator) {
+            entry.separator = extensionSeparator(entry.name);
+            entry.baseKey = collator->sortKey(entry.separator < 0 ? entry.name : entry.name.left(entry.separator));
+        }
+        entries.push_back(std::move(entry));
+    }
+    return entries;
+}
 }
 
 QCollator naturalCollator()
@@ -114,6 +183,12 @@ QCollator naturalCollator()
     return collator;
 }
 
+const QCollator &cachedNaturalCollator()
+{
+    thread_local const QCollator collator = naturalCollator();
+    return collator;
+}
+
 int compareNames(const QString &a, const QString &b, ListingOrder::Names names)
 {
     if (names != ListingOrder::Names::Natural) {
@@ -122,7 +197,7 @@ int compareNames(const QString &a, const QString &b, ListingOrder::Names names)
         return result != 0 || sensitivity == Qt::CaseSensitive ? result : QString::compare(a, b, Qt::CaseSensitive);
     }
 
-    static const QCollator collator = naturalCollator();
+    const QCollator &collator = cachedNaturalCollator();
     const qsizetype separatorA = extensionSeparator(a);
     const qsizetype separatorB = extensionSeparator(b);
     const qsizetype baseA = separatorA < 0 ? a.size() : separatorA;
@@ -136,32 +211,33 @@ int compareNames(const QString &a, const QString &b, ListingOrder::Names names)
 
 QFileInfoList sortedEntries(const QString &folder, const ListingOrder &order, bool includeHidden)
 {
-    QDir::Filters filters = QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System;
-    if (includeHidden) {
-        filters |= QDir::Hidden;
-    }
-    const QFileInfoList infos = QDir(folder).entryInfoList(filters, QDir::NoSort);
-
-    const QMimeDatabase mimeDatabase;
-    std::vector<Entry> entries;
-    entries.reserve(infos.size());
-    for (const QFileInfo &info : infos) {
-        Entry entry{info, info.fileName(), info.isDir(), info.isHidden(), numberFor(info, order), {}};
-        if (order.role == ListingOrder::Role::Type) {
-            entry.type = mimeDatabase.mimeTypeForFile(info).comment();
-        }
-        entries.push_back(std::move(entry));
-    }
-    std::stable_sort(entries.begin(), entries.end(), [&order](const Entry &a, const Entry &b) {
+    std::vector<Entry> entries = readEntries(folder, order, includeHidden);
+    std::sort(entries.begin(), entries.end(), [&order](const Entry &a, const Entry &b) {
         return lessThan(a, b, order);
     });
 
     QFileInfoList sorted;
     sorted.reserve(entries.size());
     for (const Entry &entry : entries) {
-        sorted.append(entry.info);
+        sorted.append(QFileInfo(entry.path));
     }
     return sorted;
+}
+
+FolderTopEntries topFolderEntries(const QString &folder, const ListingOrder &order, bool includeHidden, int maximumEntries)
+{
+    FolderTopEntries result;
+    std::vector<Entry> entries = readEntries(folder, order, includeHidden, &result.fileCount, &result.folderCount);
+    const size_t limit = std::min(entries.size(), static_cast<size_t>(std::max(0, maximumEntries)));
+    std::partial_sort(entries.begin(), entries.begin() + static_cast<std::ptrdiff_t>(limit), entries.end(), [&order](const Entry &a, const Entry &b) {
+        return lessThan(a, b, order);
+    });
+
+    result.entries.reserve(static_cast<qsizetype>(limit));
+    for (size_t i = 0; i < limit; ++i) {
+        result.entries.append({std::move(entries[i].path), std::move(entries[i].name), entries[i].folder});
+    }
+    return result;
 }
 
 QStringList browsableSiblings(const QString &path, const ListingOrder &order)
@@ -171,13 +247,21 @@ QStringList browsableSiblings(const QString &path, const ListingOrder &order)
         return {path};
     }
 
-    const QFileInfoList entries = sortedEntries(file.absolutePath(), order, order.hiddenShown || file.isHidden());
+    std::vector<Entry> entries = readEntries(file.absolutePath(), order, order.hiddenShown || file.isHidden());
+    std::sort(entries.begin(), entries.end(), [&order](const Entry &a, const Entry &b) {
+        return lessThan(a, b, order);
+    });
+
     QStringList paths;
-    paths.reserve(entries.size());
-    for (const QFileInfo &entry : entries) {
-        paths.append(entry.absoluteFilePath());
+    paths.reserve(static_cast<qsizetype>(entries.size()));
+    bool found = false;
+    for (Entry &entry : entries) {
+        if (!found && entry.path == path) {
+            found = true;
+        }
+        paths.append(std::move(entry.path));
     }
-    if (!paths.contains(path)) {
+    if (!found) {
         return {path};
     }
     return paths;

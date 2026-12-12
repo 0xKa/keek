@@ -12,6 +12,7 @@ PreviewView {
     readonly property real pageWidth: Math.max(0, list.width - Metrics.margin * 2)
     readonly property size firstPage: document.status === PdfDocument.Ready && document.pageCount > 0 ? document.pagePointSize(0) : Qt.size(0, 0)
     readonly property real preferredZoom: firstPage.width <= 0 || firstPage.height <= 0 ? 0 : Math.min(Metrics.pdfMaximumZoom, (view.available.width - Metrics.margin * 2) / firstPage.width, (view.available.height - Metrics.pageSpacing * 2) / firstPage.height)
+    readonly property real targetPageWidth: Math.max(view.pageWidth, view.preferredWidth - Metrics.margin * 2)
 
     ready: document.status === PdfDocument.Ready && (document.pageCount === 0 || view.firstPageShown)
     error: view.locked ? qsTr("This PDF is protected by a password.") : document.status === PdfDocument.Error ? qsTr("This PDF could not be opened. It may be damaged.") : ""
@@ -58,6 +59,7 @@ PreviewView {
             required property int index
             readonly property size points: document.pagePointSize(page.index)
             readonly property real zoom: page.points.width > 0 ? Math.min(view.pageWidth / page.points.width, Metrics.pdfMaximumZoom) : 0
+            readonly property real renderZoom: page.points.width > 0 ? Math.min(view.targetPageWidth / page.points.width, Metrics.pdfMaximumZoom) : 0
 
             width: list.width
             height: Math.round(page.points.height * page.zoom)
@@ -74,7 +76,7 @@ PreviewView {
                     anchors.fill: parent
                     document: document
                     currentFrame: page.index
-                    sourceSize.width: width * Screen.devicePixelRatio
+                    sourceSize.width: Math.round(page.points.width * page.renderZoom) * Screen.devicePixelRatio
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     cache: false

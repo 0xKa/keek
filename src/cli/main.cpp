@@ -6,10 +6,11 @@
 #include <QDBusConnectionInterface>
 #include <QDBusError>
 #include <QDBusMessage>
-#include <QDeadlineTimer>
+#include <QDBusServiceWatcher>
 #include <QDir>
+#include <QEventLoop>
 #include <QTextStream>
-#include <QThread>
+#include <QTimer>
 
 using namespace Qt::StringLiterals;
 
@@ -109,15 +110,22 @@ int quitDaemon()
         return DaemonUnreachable;
     }
 
-    bus.call(methodCall(u"Quit"_s, {}), QDBus::NoBlock);
+    QDBusServiceWatcher watcher(service, bus, QDBusServiceWatcher::WatchForUnregistration);
+    QEventLoop loop;
+    QObject::connect(&watcher, &QDBusServiceWatcher::serviceUnregistered, &loop, &QEventLoop::quit);
 
-    QDeadlineTimer deadline(callTimeoutMs);
-    while (bus.interface()->isServiceRegistered(service)) {
-        if (deadline.hasExpired()) {
-            err << "keek: keekd did not stop\n";
-            return DaemonError;
-        }
-        QThread::msleep(20);
+    QTimer timer;
+    timer.setSingleShot(true);
+    QObject::connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+    timer.start(callTimeoutMs);
+
+    bus.call(methodCall(u"Quit"_s, {}), QDBus::NoBlock);
+    if (bus.interface()->isServiceRegistered(service)) {
+        loop.exec();
+    }
+    if (bus.interface()->isServiceRegistered(service)) {
+        err << "keek: keekd did not stop\n";
+        return DaemonError;
     }
     return Ok;
 }

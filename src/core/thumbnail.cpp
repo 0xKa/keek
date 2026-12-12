@@ -16,7 +16,11 @@ namespace
 QStringList enabledPlugins()
 {
     const KConfigGroup group = KSharedConfig::openConfig(u"dolphinrc"_s)->group(u"PreviewSettings"_s);
-    return group.readEntry("Plugins", KIO::PreviewJob::defaultPlugins());
+    if (group.hasKey("Plugins")) {
+        return group.readEntry("Plugins", QStringList());
+    }
+    static const QStringList defaults = KIO::PreviewJob::defaultPlugins();
+    return defaults;
 }
 }
 

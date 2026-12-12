@@ -2,6 +2,7 @@
 
 #include <QFutureWatcher>
 #include <QObject>
+#include <QQmlParserStatus>
 #include <QUrl>
 #include <QVariantList>
 #include <QtQmlIntegration/qqmlintegration.h>
@@ -11,9 +12,10 @@ struct FolderTotals {
     bool complete = false;
 };
 
-class FolderInfo : public QObject
+class FolderInfo : public QObject, public QQmlParserStatus
 {
     Q_OBJECT
+    Q_INTERFACES(QQmlParserStatus)
     QML_ELEMENT
     Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged FINAL)
     Q_PROPERTY(int maximumEntries READ maximumEntries WRITE setMaximumEntries NOTIFY sourceChanged FINAL)
@@ -26,6 +28,9 @@ class FolderInfo : public QObject
 public:
     explicit FolderInfo(QObject *parent = nullptr);
     ~FolderInfo() override;
+
+    void classBegin() override;
+    void componentComplete() override;
 
     QUrl source() const;
     void setSource(const QUrl &source);
@@ -44,6 +49,7 @@ Q_SIGNALS:
 
 private:
     void load();
+    void updateTotalSize();
     void startCounting(const QString &folder);
     void stopCounting();
 
@@ -51,7 +57,9 @@ private:
     int m_maximumEntries = 8;
     int m_fileCount = 0;
     int m_folderCount = 0;
+    bool m_complete = true;
     QVariantList m_entries;
     FolderTotals m_totals;
+    QString m_totalSize;
     QFutureWatcher<FolderTotals> m_watcher;
 };

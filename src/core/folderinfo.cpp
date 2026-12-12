@@ -16,6 +16,7 @@ using namespace Qt::StringLiterals;
 namespace
 {
 constexpr qint64 progressIntervalMs = 200;
+constexpr quint32 checkMask = 127;
 
 void countFolder(QPromise<FolderTotals> &promise, const QString &folder)
 {
@@ -23,18 +24,24 @@ void countFolder(QPromise<FolderTotals> &promise, const QString &folder)
     FolderTotals totals;
     QElapsedTimer sinceReport;
     sinceReport.start();
+    quint32 seen = 0;
 
     for (const QDirListing::DirEntry &entry : QDirListing(folder, Flag::Recursive | Flag::IncludeHidden | Flag::ExcludeOther)) {
-        if (promise.isCanceled()) {
-            return;
+        if ((++seen & checkMask) == 0) {
+            if (promise.isCanceled()) {
+                return;
+            }
+            if (sinceReport.elapsed() >= progressIntervalMs) {
+                promise.addResult(totals);
+                sinceReport.restart();
+            }
         }
-        if (entry.isFile() && !entry.isSymLink()) {
+        if (!entry.isSymLink() && entry.isFile()) {
             totals.bytes += entry.size();
         }
-        if (sinceReport.elapsed() >= progressIntervalMs) {
-            promise.addResult(totals);
-            sinceReport.restart();
-        }
+    }
+    if (promise.isCanceled()) {
+        return;
     }
     totals.complete = true;
     promise.addResult(totals);
@@ -44,8 +51,10 @@ void countFolder(QPromise<FolderTotals> &promise, const QString &folder)
 FolderInfo::FolderInfo(QObject *parent)
     : QObject(parent)
 {
+    updateTotalSize();
     connect(&m_watcher, &QFutureWatcher<FolderTotals>::resultReadyAt, this, [this](int index) {
         m_totals = m_watcher.resultAt(index);
+        updateTotalSize();
         Q_EMIT totalsChanged();
     });
 }
@@ -53,6 +62,17 @@ FolderInfo::FolderInfo(QObject *parent)
 FolderInfo::~FolderInfo()
 {
     stopCounting();
+}
+
+void FolderInfo::classBegin()
+{
+    m_complete = false;
+}
+
+void FolderInfo::componentComplete()
+{
+    m_complete = true;
+    load();
 }
 
 QUrl FolderInfo::source() const
@@ -66,7 +86,9 @@ void FolderInfo::setSource(const QUrl &source)
         return;
     }
     m_source = source;
-    load();
+    if (m_complete) {
+        load();
+    }
 }
 
 int FolderInfo::maximumEntries() const
@@ -80,7 +102,9 @@ void FolderInfo::setMaximumEntries(int count)
         return;
     }
     m_maximumEntries = count;
-    load();
+    if (m_complete && !m_source.isEmpty()) {
+        load();
+    }
 }
 
 int FolderInfo::fileCount() const
@@ -100,12 +124,17 @@ QVariantList FolderInfo::entries() const
 
 QString FolderInfo::totalSize() const
 {
-    return KFormat().formatByteSize(static_cast<double>(m_totals.bytes));
+    return m_totalSize;
 }
 
 bool FolderInfo::isCounting() const
 {
     return !m_totals.complete;
+}
+
+void FolderInfo::updateTotalSize()
+{
+    m_totalSize = KFormat().formatByteSize(static_cast<double>(m_totals.bytes));
 }
 
 void FolderInfo::load()
@@ -115,21 +144,19 @@ void FolderInfo::load()
     m_folderCount = 0;
     m_entries.clear();
     m_totals = {};
-    m_totals.complete = m_source.toLocalFile().isEmpty();
 
     const QString folder = m_source.toLocalFile();
+    m_totals.complete = folder.isEmpty();
+    updateTotalSize();
+
     if (!folder.isEmpty()) {
-        const QFileInfoList entries = sortedEntries(folder, dolphinListingOrder(folder), false);
-        for (const QFileInfo &entry : entries) {
-            if (entry.isDir()) {
-                ++m_folderCount;
-            } else {
-                ++m_fileCount;
-            }
-            if (m_entries.size() < m_maximumEntries) {
-                const KFileItem item(QUrl::fromLocalFile(entry.absoluteFilePath()));
-                m_entries.append(QVariantMap{{u"name"_s, entry.fileName()}, {u"iconName"_s, item.iconName()}, {u"folder"_s, entry.isDir()}});
-            }
+        const FolderTopEntries listing = topFolderEntries(folder, dolphinListingOrder(folder), false, m_maximumEntries);
+        m_fileCount = listing.fileCount;
+        m_folderCount = listing.folderCount;
+        m_entries.reserve(listing.entries.size());
+        for (const FolderEntry &entry : listing.entries) {
+            const KFileItem item(QUrl::fromLocalFile(entry.path));
+            m_entries.append(QVariantMap{{u"name"_s, entry.name}, {u"iconName"_s, item.iconName()}, {u"folder"_s, entry.folder}});
         }
         startCounting(folder);
     }

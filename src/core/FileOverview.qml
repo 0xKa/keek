@@ -7,7 +7,6 @@ Item {
     property bool thumbnails: true
     property alias message: summary.message
     property alias messageIcon: summary.messageIcon
-    readonly property bool exists: details.exists
     readonly property bool finished: !details.exists || !overview.thumbnails || summary.finished
 
     implicitWidth: summary.implicitWidth + Metrics.margin * 2

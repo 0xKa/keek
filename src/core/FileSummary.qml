@@ -68,7 +68,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: Metrics.messageIconSize
             height: Metrics.messageIconSize
-            name: summary.messageIcon
+            name: summary.message !== "" ? summary.messageIcon : ""
         }
 
         Text {

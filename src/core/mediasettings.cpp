@@ -11,7 +11,8 @@ namespace
 {
 KConfigGroup mediaGroup()
 {
-    return KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig)->group(u"Media"_s);
+    static const KSharedConfig::Ptr config = KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig);
+    return config->group(u"Media"_s);
 }
 }
 

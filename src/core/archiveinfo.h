@@ -65,10 +65,13 @@ Q_SIGNALS:
 private:
     void load();
     void stopLoading();
+    void updateCachedListing();
 
     QUrl m_source;
     int m_maximumEntries = 8;
     bool m_loading = false;
     ArchiveListing m_listing;
+    QString m_unpackedSize;
+    QVariantList m_entries;
     QFutureWatcher<ArchiveListing> m_watcher;
 };

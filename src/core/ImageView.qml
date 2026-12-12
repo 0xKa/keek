@@ -9,6 +9,7 @@ PreviewView {
     readonly property real zoom: info.scalable ? fit : Math.min(fit, 1 / Screen.devicePixelRatio)
     readonly property real naturalZoom: !sized ? 0 : info.scalable ? Metrics.vectorImageSize / Math.max(info.size.width, info.size.height) : 1 / Screen.devicePixelRatio
     readonly property real preferredZoom: !sized || view.available.width <= 0 || view.available.height <= 0 ? 0 : Math.min(naturalZoom, view.available.width / info.size.width, view.available.height / info.size.height)
+    readonly property real decodeZoom: Math.max(view.zoom, view.preferredZoom)
 
     preferredWidth: Math.round(info.size.width * view.preferredZoom)
     preferredHeight: Math.round(info.size.height * view.preferredZoom)
@@ -32,7 +33,7 @@ PreviewView {
         width: view.sized ? Math.round(info.size.width * view.zoom) : view.width
         height: view.sized ? Math.round(info.size.height * view.zoom) : view.height
         source: view.width > 0 && view.height > 0 ? info.source : ""
-        sourceSize: Qt.size(width, height)
+        sourceSize: view.sized ? Qt.size(Math.round(info.size.width * view.decodeZoom), Math.round(info.size.height * view.decodeZoom)) : Qt.size(width, height)
         fillMode: Image.PreserveAspectFit
         asynchronous: true
         autoTransform: true

@@ -112,7 +112,6 @@ void PopupWindow::load()
     connect(m_view.get(), &QWindow::widthChanged, this, &PopupWindow::reassertSize, Qt::QueuedConnection);
     connect(m_view.get(), &QWindow::heightChanged, this, &PopupWindow::reassertSize, Qt::QueuedConnection);
 
-    createShadow();
     m_view->loadFromModule("Keek", "Popup");
 
     const QList<QQmlError> errors = m_view->errors();
@@ -155,7 +154,7 @@ void PopupWindow::createShadow()
 void PopupWindow::showShadow()
 {
     if (!m_shadow) {
-        return;
+        createShadow();
     }
     m_shadow->destroy();
     m_shadow->create();

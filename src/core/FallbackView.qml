@@ -5,8 +5,8 @@ PreviewView {
 
     ready: overview.finished
     error: view.fileError
-    preferredWidth: overview.implicitWidth
-    preferredHeight: overview.implicitHeight
+    preferredWidth: overview.finished ? overview.implicitWidth : 0
+    preferredHeight: overview.finished ? overview.implicitHeight : 0
 
     FileOverview {
         id: overview

@@ -24,7 +24,6 @@ public:
     void close();
 
     bool isVisible() const;
-    bool isActive() const;
     QSize size() const;
     QImage grab();
 

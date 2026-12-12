@@ -15,12 +15,19 @@ RendererRegistry::RendererRegistry()
 RendererRegistry::Match RendererRegistry::select(const QString &path) const
 {
     const QMimeType mimeType = m_mimeDatabase.mimeTypeForFile(path);
+    const QString name = mimeType.name();
+    if (const auto it = m_cache.constFind(name); it != m_cache.constEnd()) {
+        return {it.value(), mimeType};
+    }
     for (const Renderer &renderer : m_renderers) {
         if (renderer.accepts(mimeType)) {
+            m_cache.insert(name, &renderer);
             return {&renderer, mimeType};
         }
     }
-    return {&fallback(), mimeType};
+    const Renderer *chosen = &fallback();
+    m_cache.insert(name, chosen);
+    return {chosen, mimeType};
 }
 
 const Renderer &RendererRegistry::fallback() const

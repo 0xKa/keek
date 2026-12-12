@@ -29,8 +29,22 @@ struct ListingOrder {
     Names names = Names::Natural;
 };
 
+struct FolderEntry {
+    QString path;
+    QString name;
+    bool folder = false;
+};
+
+struct FolderTopEntries {
+    int fileCount = 0;
+    int folderCount = 0;
+    QList<FolderEntry> entries;
+};
+
 QCollator naturalCollator();
+const QCollator &cachedNaturalCollator();
 int compareNames(const QString &a, const QString &b, ListingOrder::Names names);
 QFileInfoList sortedEntries(const QString &folder, const ListingOrder &order, bool includeHidden);
+FolderTopEntries topFolderEntries(const QString &folder, const ListingOrder &order, bool includeHidden, int maximumEntries);
 QStringList browsableSiblings(const QString &path, const ListingOrder &order);
 QStringList browsableSiblings(const QString &path);
