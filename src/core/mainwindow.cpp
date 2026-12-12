@@ -82,11 +82,6 @@ bool MainWindow::isVisible() const
     return m_view->isVisible();
 }
 
-bool MainWindow::isActive() const
-{
-    return m_view->isActive();
-}
-
 QSize MainWindow::size() const
 {
     return m_view->size();
