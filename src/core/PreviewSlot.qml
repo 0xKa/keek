@@ -52,34 +52,6 @@ Item {
 
     Binding {
         target: slot.view
-        property: "controller"
-        value: slot.controller
-        when: slot.view !== null
-    }
-
-    Binding {
-        target: slot.view
-        property: "source"
-        value: slot.source
-        when: slot.view !== null
-    }
-
-    Binding {
-        target: slot.view
-        property: "fileError"
-        value: slot.fileError
-        when: slot.view !== null
-    }
-
-    Binding {
-        target: slot.view
-        property: "notice"
-        value: slot.notice
-        when: slot.view !== null
-    }
-
-    Binding {
-        target: slot.view
         property: "current"
         value: slot.current
         when: slot.view !== null

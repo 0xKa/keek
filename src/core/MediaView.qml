@@ -9,6 +9,7 @@ PreviewView {
 
     property bool video: true
     property bool stageReady: true
+    property bool initialized: false
     readonly property bool muted: view.video ? MediaSettings.videoMuted : MediaSettings.audioMuted
     readonly property bool loaded: player.mediaStatus !== MediaPlayer.NoMedia && player.mediaStatus !== MediaPlayer.LoadingMedia && player.mediaStatus !== MediaPlayer.InvalidMedia
     readonly property bool failed: player.error !== MediaPlayer.NoError || player.mediaStatus === MediaPlayer.InvalidMedia || (view.loaded && (view.video ? !player.hasVideo : !player.hasAudio))
@@ -106,8 +107,15 @@ PreviewView {
         audioOutput: AudioOutput {
             muted: view.muted
         }
-        onSourceChanged: view.start()
-        Component.onCompleted: view.start()
+        onSourceChanged: {
+            if (view.initialized) {
+                view.start();
+            }
+        }
+        Component.onCompleted: {
+            view.initialized = true;
+            view.start();
+        }
     }
 
     Item {

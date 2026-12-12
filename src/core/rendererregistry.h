@@ -2,6 +2,7 @@
 
 #include "renderer.h"
 
+#include <QHash>
 #include <QMimeDatabase>
 
 #include <vector>
@@ -22,4 +23,5 @@ public:
 private:
     std::vector<Renderer> m_renderers;
     QMimeDatabase m_mimeDatabase;
+    mutable QHash<QString, const Renderer *> m_cache;
 };

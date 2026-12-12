@@ -27,7 +27,8 @@ constexpr std::array unitNames = {
 
 KConfigGroup generalGroup()
 {
-    return KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig)->group(u"General"_s);
+    static const KSharedConfig::Ptr config = KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig);
+    return config->group(u"General"_s);
 }
 
 void write(const char *key, const QVariant &value)

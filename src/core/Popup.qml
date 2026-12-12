@@ -107,8 +107,9 @@ Rectangle {
             root.finishReveal();
         }
     }
-    readonly property real wantedWidth: root.failed ? errorOverview.implicitWidth : root.hasPreference && root.view !== null ? root.view.preferredWidth : Metrics.popupDefaultWidth
-    readonly property real wantedHeight: (root.failed ? errorOverview.implicitHeight : root.hasPreference && root.view !== null ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
+    readonly property FileOverview errorItem: errorOverview.item as FileOverview
+    readonly property real wantedWidth: root.failed ? (root.errorItem !== null ? root.errorItem.implicitWidth : Metrics.popupDefaultWidth) : root.hasPreference && root.view !== null ? root.view.preferredWidth : Metrics.popupDefaultWidth
+    readonly property real wantedHeight: (root.failed ? (root.errorItem !== null ? root.errorItem.implicitHeight : Metrics.popupDefaultHeight) : root.hasPreference && root.view !== null ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
     readonly property size preferredSize: Qt.size(Math.ceil(Math.min(root.availableSize.width, Math.max(Metrics.popupMinimumWidth, root.wantedWidth, root.floorSize.width))), Math.ceil(Math.min(root.availableSize.height, Math.max(Metrics.popupMinimumHeight, root.wantedHeight, root.floorSize.height))))
 
     color: palette.window
@@ -420,14 +421,17 @@ Rectangle {
         border.color: Qt.alpha(root.palette.windowText, Metrics.outlineOpacity)
     }
 
-    FileOverview {
+    Loader {
         id: errorOverview
 
         anchors.fill: content
-        source: root.failed ? root.front.source : ""
-        thumbnails: false
-        message: root.contentError
+        active: root.failed
         visible: root.failed
         z: 1
+        sourceComponent: FileOverview {
+            source: root.failed ? root.front.source : ""
+            thumbnails: false
+            message: root.contentError
+        }
     }
 }
