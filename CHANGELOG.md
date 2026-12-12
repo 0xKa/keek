@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-12
+
 ### Changed
 
 - The pin and close buttons sit closer to the popup's right edge.
