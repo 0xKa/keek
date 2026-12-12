@@ -32,7 +32,7 @@ PreviewView {
         anchors.centerIn: parent
         width: view.sized ? Math.round(info.size.width * view.zoom) : view.width
         height: view.sized ? Math.round(info.size.height * view.zoom) : view.height
-        source: (view.sized && view.decodeZoom > 0) || (view.width > 0 && view.height > 0) ? info.source : ""
+        source: view.width > 0 && view.height > 0 ? info.source : ""
         sourceSize: view.sized ? Qt.size(Math.round(info.size.width * view.decodeZoom), Math.round(info.size.height * view.decodeZoom)) : Qt.size(width, height)
         fillMode: Image.PreserveAspectFit
         asynchronous: true

@@ -96,7 +96,7 @@ private:
 private Q_SLOTS:
     void init()
     {
-        QTest::failOnWarning(QRegularExpression(u"TypeError"_s));
+        QTest::failOnWarning(QRegularExpression(u"TypeError|Binding loop"_s));
     }
 
     void initTestCase()
