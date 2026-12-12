@@ -1,9 +1,12 @@
 #pragma once
 
 #include <QFont>
+#include <QList>
 #include <QObject>
 #include <QUrl>
 #include <QtQmlIntegration/qqmlintegration.h>
+
+#include <utility>
 
 class TextFile : public QObject
 {
@@ -17,10 +20,15 @@ class TextFile : public QObject
     Q_PROPERTY(QString error READ error NOTIFY contentChanged FINAL)
     Q_PROPERTY(int tabWidth READ tabWidth WRITE setTabWidth NOTIFY tabWidthChanged FINAL)
     Q_PROPERTY(int columns READ columns NOTIFY columnsChanged FINAL)
+    Q_PROPERTY(int lineCount READ lineCount NOTIFY contentChanged FINAL)
+    Q_PROPERTY(bool chunked READ isChunked NOTIFY contentChanged FINAL)
+    Q_PROPERTY(int chunkCount READ chunkCount NOTIFY contentChanged FINAL)
     Q_PROPERTY(QFont fixedFont READ fixedFont CONSTANT FINAL)
 
 public:
     static constexpr qint64 maxBytes = 512 * 1024;
+    static constexpr int chunkThresholdLines = 500;
+    static constexpr int linesPerChunk = 100;
 
     explicit TextFile(QObject *parent = nullptr);
 
@@ -37,6 +45,12 @@ public:
     int tabWidth() const;
     void setTabWidth(int tabWidth);
     int columns() const;
+    int lineCount() const;
+    bool isChunked() const;
+    int chunkCount() const;
+    quint64 revision() const;
+    Q_INVOKABLE QString chunkText(int index) const;
+    QStringView chunkView(int index) const;
 
 Q_SIGNALS:
     void sourceChanged();
@@ -47,6 +61,7 @@ Q_SIGNALS:
 private:
     void load();
     void measure();
+    void indexChunks();
 
     QUrl m_source;
     QString m_text;
@@ -55,4 +70,7 @@ private:
     bool m_truncated = false;
     int m_tabWidth = 4;
     int m_columns = 0;
+    int m_lineCount = 0;
+    quint64 m_revision = 0;
+    QList<std::pair<qsizetype, qsizetype>> m_chunks;
 };

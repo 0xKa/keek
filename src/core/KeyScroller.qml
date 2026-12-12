@@ -40,9 +40,16 @@ QtObject {
         case Qt.Key_Home:
             scroller.scrollBy(-total);
             return true;
-        case Qt.Key_End:
-            scroller.scrollBy(total);
+        case Qt.Key_End: {
+            const list = area as ListView;
+            if (list !== null) {
+                list.positionViewAtEnd();
+                scroller.scrollBy(list.bottomMargin);
+            } else {
+                scroller.scrollBy(total);
+            }
             return true;
+        }
         }
         return false;
     }

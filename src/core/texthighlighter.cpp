@@ -1,25 +1,89 @@
 #include "texthighlighter.h"
 
+#include <KSyntaxHighlighting/AbstractHighlighter>
 #include <KSyntaxHighlighting/Definition>
+#include <KSyntaxHighlighting/Format>
 #include <KSyntaxHighlighting/Repository>
+#include <KSyntaxHighlighting/State>
 #include <KSyntaxHighlighting/Theme>
 
-#include <QAbstractTextDocumentLayout>
 #include <QCoreApplication>
+#include <QHash>
 #include <QQuickItem>
+#include <QSyntaxHighlighter>
 #include <QTextBlock>
+#include <QTextBlockUserData>
+#include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
 
-#include <algorithm>
+#include <vector>
 
 namespace
 {
-constexpr int initialHighlightBlocks = 200;
-constexpr int lookaheadBlocks = 80;
-constexpr int highlightChunkBlocks = 200;
-
 Q_GLOBAL_STATIC(KSyntaxHighlighting::Repository, repository)
+
+class BlockStateData : public QTextBlockUserData
+{
+public:
+    KSyntaxHighlighting::State state;
+};
+
+class StateScanner : public KSyntaxHighlighting::AbstractHighlighter
+{
+public:
+    using KSyntaxHighlighting::AbstractHighlighter::highlightLine;
+
+protected:
+    void applyFormat(int, int, const KSyntaxHighlighting::Format &) override
+    {
+    }
+};
+
+struct ChunkStateCache {
+    QPointer<TextFile> file;
+    quint64 revision = 0;
+    QString definitionName;
+    std::vector<KSyntaxHighlighting::State> startStates;
+};
+
+KSyntaxHighlighting::State chunkStartState(TextFile *file, const KSyntaxHighlighting::Definition &definition, int chunkIndex)
+{
+    if (chunkIndex <= 0 || !file || !definition.isValid()) {
+        return {};
+    }
+
+    static ChunkStateCache cache;
+    const QString defName = definition.name();
+    if (cache.file != file || cache.revision != file->revision() || cache.definitionName != defName) {
+        cache.file = file;
+        cache.revision = file->revision();
+        cache.definitionName = defName;
+        cache.startStates.clear();
+        cache.startStates.emplace_back();
+    }
+
+    if (static_cast<size_t>(chunkIndex) >= cache.startStates.size()) {
+        StateScanner scanner;
+        scanner.setDefinition(definition);
+        KSyntaxHighlighting::State state = cache.startStates.back();
+        for (int idx = static_cast<int>(cache.startStates.size()) - 1; idx < chunkIndex; ++idx) {
+            const QStringView chunk = file->chunkView(idx);
+            qsizetype pos = 0;
+            while (pos <= chunk.size()) {
+                const qsizetype end = chunk.indexOf(u'\n', pos);
+                const QString line = (end < 0 ? chunk.sliced(pos) : chunk.sliced(pos, end - pos)).toString();
+                state = scanner.highlightLine(line, state);
+                if (end < 0) {
+                    break;
+                }
+                pos = end + 1;
+            }
+            cache.startStates.push_back(state);
+        }
+    }
+    return cache.startStates[static_cast<size_t>(chunkIndex)];
+}
 
 bool hasRightToLeftScript(QStringView text)
 {
@@ -62,10 +126,89 @@ void drawOnlyVisibleLines(const QQuickTextDocument *document)
 }
 }
 
+class ChunkSyntaxHighlighter : public QSyntaxHighlighter, public KSyntaxHighlighting::AbstractHighlighter
+{
+public:
+    explicit ChunkSyntaxHighlighter(QObject *parent = nullptr)
+        : QSyntaxHighlighter(parent)
+    {
+    }
+
+    void setInitialState(const KSyntaxHighlighting::State &state)
+    {
+        m_initialState = state;
+    }
+
+    void resetFormatCache()
+    {
+        m_formatCache.clear();
+    }
+
+protected:
+    void highlightBlock(const QString &text) override
+    {
+        KSyntaxHighlighting::State state;
+        if (currentBlock().position() == 0) {
+            state = m_initialState;
+        } else if (const auto *previous = static_cast<const BlockStateData *>(currentBlock().previous().userData())) {
+            state = previous->state;
+        }
+
+        state = highlightLine(text, state);
+
+        auto *data = static_cast<BlockStateData *>(currentBlockUserData());
+        if (!data) {
+            data = new BlockStateData;
+            setCurrentBlockUserData(data);
+        }
+        data->state = state;
+    }
+
+    void applyFormat(int offset, int length, const KSyntaxHighlighting::Format &format) override
+    {
+        if (length <= 0 || format.isDefaultTextStyle(theme())) {
+            return;
+        }
+        const int id = format.id();
+        auto it = m_formatCache.constFind(id);
+        if (it == m_formatCache.constEnd()) {
+            QTextCharFormat charFormat;
+            const KSyntaxHighlighting::Theme currentTheme = theme();
+            if (format.hasTextColor(currentTheme)) {
+                charFormat.setForeground(format.textColor(currentTheme));
+            }
+            if (format.hasBackgroundColor(currentTheme)) {
+                charFormat.setBackground(format.backgroundColor(currentTheme));
+            }
+            if (format.isBold(currentTheme)) {
+                charFormat.setFontWeight(QFont::Bold);
+            }
+            if (format.isItalic(currentTheme)) {
+                charFormat.setFontItalic(true);
+            }
+            if (format.isUnderline(currentTheme)) {
+                charFormat.setFontUnderline(true);
+            }
+            if (format.isStrikeThrough(currentTheme)) {
+                charFormat.setFontStrikeOut(true);
+            }
+            it = m_formatCache.insert(id, charFormat);
+        }
+        setFormat(offset, length, it.value());
+    }
+
+private:
+    KSyntaxHighlighting::State m_initialState;
+    QHash<int, QTextCharFormat> m_formatCache;
+};
+
 TextHighlighter::TextHighlighter(QObject *parent)
     : QObject(parent)
+    , m_highlighter(std::make_unique<ChunkSyntaxHighlighter>())
 {
 }
+
+TextHighlighter::~TextHighlighter() = default;
 
 void TextHighlighter::classBegin()
 {
@@ -89,7 +232,7 @@ void TextHighlighter::setDocument(QQuickTextDocument *document)
         return;
     }
     m_document = document;
-    if (m_document) {
+    if (m_document && m_chunkIndex < 0) {
         drawOnlyVisibleLines(m_document);
     }
     Q_EMIT documentChanged();
@@ -130,19 +273,19 @@ void TextHighlighter::setDark(bool dark)
     apply();
 }
 
-qreal TextHighlighter::viewportBottom() const
+int TextHighlighter::chunkIndex() const
 {
-    return m_viewportBottom;
+    return m_chunkIndex;
 }
 
-void TextHighlighter::setViewportBottom(qreal bottom)
+void TextHighlighter::setChunkIndex(int chunkIndex)
 {
-    if (qFuzzyCompare(m_viewportBottom, bottom)) {
+    if (m_chunkIndex == chunkIndex) {
         return;
     }
-    m_viewportBottom = bottom;
-    Q_EMIT viewportBottomChanged();
-    highlightToViewport();
+    m_chunkIndex = chunkIndex;
+    Q_EMIT chunkIndexChanged();
+    apply();
 }
 
 void TextHighlighter::apply()
@@ -152,72 +295,29 @@ void TextHighlighter::apply()
     }
     QTextDocument *document = m_document->textDocument();
     document->setUndoRedoEnabled(false);
+    if (m_chunkIndex >= 0) {
+        document->setDocumentMargin(0);
+    }
 
-    QCoreApplication::removePostedEvents(&m_highlighter, QEvent::MetaCall);
-    m_highlighter.setDocument(nullptr);
-    m_hasDefinition = false;
-    m_highlightedBlocks = 0;
+    QCoreApplication::removePostedEvents(m_highlighter.get(), QEvent::MetaCall);
+    m_highlighter->setDocument(nullptr);
 
     const QSizeF pageSize = document->pageSize();
     document->setPageSize(QSizeF(0, 0));
 
-    const QString text = m_file->text();
+    const QString text = m_chunkIndex >= 0 ? m_file->chunkText(m_chunkIndex) : m_file->text();
     document->setPlainText(text);
     setLineDirections(document, text);
 
     const KSyntaxHighlighting::Definition definition = repository->definitionForFileName(m_file->fileName());
     if (definition.isValid()) {
-        m_hasDefinition = true;
-        m_highlighter.setDefinition(definition);
-        m_highlighter.setTheme(repository->defaultTheme(m_dark ? KSyntaxHighlighting::Repository::DarkTheme : KSyntaxHighlighting::Repository::LightTheme));
-        m_highlighter.setDocument(document);
-        QCoreApplication::removePostedEvents(&m_highlighter, QEvent::MetaCall);
-        highlightUpTo(document, initialHighlightBlocks);
+        m_highlighter->setDefinition(definition);
+        m_highlighter->setTheme(repository->defaultTheme(m_dark ? KSyntaxHighlighting::Repository::DarkTheme : KSyntaxHighlighting::Repository::LightTheme));
+        m_highlighter->resetFormatCache();
+        m_highlighter->setInitialState(m_chunkIndex >= 0 ? chunkStartState(m_file, definition, m_chunkIndex) : KSyntaxHighlighting::State());
+        m_highlighter->setDocument(document);
+        m_highlighter->rehighlight();
     }
 
     document->setPageSize(pageSize);
-    highlightToViewport();
-}
-
-void TextHighlighter::highlightToViewport()
-{
-    if (!m_complete || !m_hasDefinition || !m_document) {
-        return;
-    }
-    QTextDocument *document = m_document->textDocument();
-    const int totalBlocks = document->blockCount();
-    if (m_highlightedBlocks >= totalBlocks || m_viewportBottom <= 0) {
-        return;
-    }
-
-    int targetBlock = m_highlightedBlocks;
-    if (const QAbstractTextDocumentLayout *layout = document->documentLayout()) {
-        const int position = layout->hitTest(QPointF(0, m_viewportBottom), Qt::FuzzyHit);
-        if (position >= 0) {
-            const QTextBlock block = document->findBlock(position);
-            if (block.isValid()) {
-                targetBlock = block.blockNumber() + 1;
-            }
-        }
-    }
-    if (targetBlock + lookaheadBlocks <= m_highlightedBlocks) {
-        return;
-    }
-
-    const int endBlock = std::min(totalBlocks, std::max(targetBlock + highlightChunkBlocks, m_highlightedBlocks + highlightChunkBlocks));
-    const QSizeF pageSize = document->pageSize();
-    document->setPageSize(QSizeF(0, 0));
-    highlightUpTo(document, endBlock);
-    document->setPageSize(pageSize);
-}
-
-void TextHighlighter::highlightUpTo(QTextDocument *document, int endBlock)
-{
-    const int limit = std::min(endBlock, document->blockCount());
-    QTextBlock block = document->findBlockByNumber(m_highlightedBlocks);
-    while (block.isValid() && m_highlightedBlocks < limit) {
-        m_highlighter.rehighlightBlock(block);
-        block = block.next();
-        ++m_highlightedBlocks;
-    }
 }

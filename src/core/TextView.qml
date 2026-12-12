@@ -1,14 +1,17 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 PreviewView {
     id: view
 
     readonly property bool dark: palette.base.hslLightness < 0.5
+    readonly property Flickable activeFlickable: file.chunked ? chunkList : flickable
 
     ready: file.ready
     error: file.error
     preferredWidth: Math.min(file.columns, Metrics.textColumns) * metrics.averageCharacterWidth + Metrics.textPaddingX + Metrics.margin
-    preferredHeight: flickable.contentHeight + (notice.visible ? notice.height : 0)
+    preferredHeight: (file.chunked ? file.lineCount * metrics.lineSpacing + Metrics.textPaddingY * 2 : flickable.contentHeight) + (notice.visible ? notice.height : 0)
 
     Keys.onPressed: event => {
         event.accepted = scroller.handle(event);
@@ -17,7 +20,7 @@ PreviewView {
     KeyScroller {
         id: scroller
 
-        flickable: flickable
+        flickable: view.activeFlickable
         lineStep: metrics.lineSpacing * Metrics.linesPerScrollStep
         pageOverlap: metrics.lineSpacing * Metrics.linesKeptOnPageScroll
     }
@@ -49,6 +52,7 @@ PreviewView {
         contentHeight: text.height + Metrics.textPaddingY * 2
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+        visible: !file.chunked
 
         TextEdit {
             id: text
@@ -67,8 +71,52 @@ PreviewView {
         }
     }
 
+    ListView {
+        id: chunkList
+
+        anchors.fill: parent
+        anchors.bottomMargin: notice.visible ? notice.height : 0
+        topMargin: Metrics.textPaddingY
+        bottomMargin: Metrics.textPaddingY
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        visible: file.chunked
+        model: file.chunked ? file.chunkCount : 0
+
+        delegate: Item {
+            id: chunkItem
+
+            required property int index
+
+            width: chunkList.width
+            height: chunkText.implicitHeight
+
+            TextEdit {
+                id: chunkText
+
+                x: Metrics.textPaddingX
+                width: Math.ceil(chunkList.width - Metrics.textPaddingX - Metrics.margin)
+                font: file.fixedFont
+                color: view.palette.text
+                textFormat: TextEdit.PlainText
+                wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
+                readOnly: true
+                selectByMouse: false
+                activeFocusOnPress: false
+
+                TextHighlighter {
+                    document: chunkText.textDocument
+                    textFile: file
+                    dark: view.dark
+                    chunkIndex: chunkItem.index
+                }
+            }
+        }
+    }
+
     ScrollMarker {
-        flickable: flickable
+        flickable: view.activeFlickable
     }
 
     Rectangle {
@@ -90,8 +138,7 @@ PreviewView {
 
     TextHighlighter {
         document: text.textDocument
-        textFile: file
+        textFile: file.chunked ? null : file
         dark: view.dark
-        viewportBottom: flickable.contentY + flickable.height
     }
 }
