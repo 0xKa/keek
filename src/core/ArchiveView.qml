@@ -16,8 +16,8 @@ PreviewView {
 
     ready: !info.loading
     error: info.failed ? qsTr("This archive could not be opened. It may be damaged or protected by a password.") : ""
-    preferredWidth: layout.implicitWidth + Metrics.margin * 2
-    preferredHeight: layout.implicitHeight + Metrics.margin * 2
+    preferredWidth: !info.loading && !info.failed ? layout.implicitWidth + Metrics.margin * 2 : 0
+    preferredHeight: !info.loading && !info.failed ? layout.implicitHeight + Metrics.margin * 2 : 0
 
     ArchiveInfo {
         id: info

@@ -13,6 +13,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 - `keekd` starts faster by deferring shadow, image-format, and error-view setup until needed, and caches icons, renderer lookups, and thumbnail plugin lists.
 - `keek quit` returns as soon as the daemon unregisters from D-Bus instead of polling.
 
+### Fixed
+
+- Archive and fallback previews wait for their contents before opening instead of flashing at a placeholder size and resizing.
+
 ## 1.3.0 - 2026-12-04
 
 ### Added

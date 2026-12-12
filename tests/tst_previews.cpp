@@ -58,7 +58,7 @@ private:
 private Q_SLOTS:
     void init()
     {
-        QTest::failOnWarning(QRegularExpression(u"TypeError"_s));
+        QTest::failOnWarning(QRegularExpression(u"TypeError|Binding loop"_s));
         if (m_fixtureController && std::strcmp(QTest::currentTestFunction(), "fixtures") != 0) {
             m_fixtureController.reset();
         }
@@ -239,6 +239,48 @@ private Q_SLOTS:
         controller.show({fixture(u"image-small.png"_s)});
         QTRY_COMPARE(status(controller), u"ready"_s);
         QCOMPARE(controller.window()->size(), QSize(480, 320));
+    }
+
+    void anArchiveOpensAtItsFinalSizeWithoutJumping()
+    {
+        Controller controller;
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        for (const QString &name : {u"archive-files.zip"_s, u"archive-broken.zip"_s}) {
+            QList<QSize> visibleSizes;
+            const auto recordSize = [window, &visibleSizes] {
+                const QSize size = window->size();
+                if (visibleSizes.isEmpty() || visibleSizes.constLast() != size) {
+                    visibleSizes.append(size);
+                }
+            };
+            const auto onVisible = QObject::connect(window, &QWindow::visibleChanged, this, [&recordSize](bool visible) {
+                if (visible) {
+                    recordSize();
+                }
+            });
+            const auto onWidth = QObject::connect(window, &QWindow::widthChanged, this, [window, &visibleSizes, &recordSize] {
+                if (window->isVisible() && !visibleSizes.isEmpty()) {
+                    recordSize();
+                }
+            });
+            const auto onHeight = QObject::connect(window, &QWindow::heightChanged, this, [window, &visibleSizes, &recordSize] {
+                if (window->isVisible() && !visibleSizes.isEmpty()) {
+                    recordSize();
+                }
+            });
+
+            controller.show({fixture(name)});
+            QVERIFY(!window->isVisible());
+            QTRY_VERIFY(settled(controller));
+            QTest::qWait(50);
+
+            QObject::disconnect(onVisible);
+            QObject::disconnect(onWidth);
+            QObject::disconnect(onHeight);
+            QCOMPARE(visibleSizes, QList<QSize>{window->size()});
+            controller.hide();
+        }
     }
 
     void theTitleShowsThePositionInTheList()
