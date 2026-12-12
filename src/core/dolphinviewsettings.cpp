@@ -13,6 +13,7 @@
 
 #include <memory>
 
+#include <sys/stat.h>
 #include <sys/xattr.h>
 
 using namespace Qt::StringLiterals;
@@ -20,6 +21,35 @@ using namespace Qt::StringLiterals;
 namespace
 {
 constexpr char attributeName[] = "user.kde.fm.viewproperties#1";
+
+struct DolphinConfig {
+    bool global = true;
+    ListingOrder::Names names = ListingOrder::Names::Natural;
+    bool folderSizeIsCount = true;
+    QDateTime validSince;
+};
+
+struct FileStamp {
+    bool exists = false;
+    ino_t inode = 0;
+    off_t size = 0;
+    time_t mtimeSec = 0;
+    long mtimeNsec = 0;
+    time_t ctimeSec = 0;
+    long ctimeNsec = 0;
+
+    bool operator==(const FileStamp &) const = default;
+};
+
+FileStamp fileStamp(const QString &path)
+{
+    struct stat st{};
+    const QByteArray encoded = QFile::encodeName(path);
+    if (stat(encoded.constData(), &st) != 0) {
+        return {};
+    }
+    return {true, st.st_ino, st.st_size, st.st_mtim.tv_sec, st.st_mtim.tv_nsec, st.st_ctim.tv_sec, st.st_ctim.tv_nsec};
+}
 
 QString propertiesDirectory()
 {
@@ -136,19 +166,49 @@ void applyDownloadsStyle(ListingOrder &order)
     order.descending = true;
     order.foldersFirst = false;
 }
+
+DolphinConfig readDolphinConfig()
+{
+    const QString configPath = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/dolphinrc"_s;
+    const FileStamp stamp = fileStamp(configPath);
+
+    static QString cachedPath;
+    static FileStamp cachedStamp;
+    static DolphinConfig cachedConfig;
+    static bool initialized = false;
+
+    if (initialized && cachedPath == configPath && cachedStamp == stamp) {
+        return cachedConfig;
+    }
+
+    DolphinConfig parsed;
+    if (stamp.exists) {
+        const KConfig dolphinrc(configPath, KConfig::SimpleConfig);
+        const KConfigGroup general = dolphinrc.group(u"General"_s);
+        parsed.global = general.readEntry("GlobalViewProps", true);
+        parsed.names = namesFor(general.readEntry("SortingChoice", QString()));
+        parsed.folderSizeIsCount =
+            dolphinrc.group(u"ContentDisplay"_s).readEntry("DirectorySizeMode", u"ContentCount"_s).compare("ContentCount"_L1, Qt::CaseInsensitive) == 0;
+        parsed.validSince = general.readEntry("ViewPropsTimestamp", QDateTime());
+    }
+
+    cachedPath = configPath;
+    cachedStamp = stamp;
+    cachedConfig = parsed;
+    initialized = true;
+    return parsed;
+}
 }
 
 ListingOrder dolphinListingOrder(const QString &folder)
 {
-    const KConfig dolphinrc(u"dolphinrc"_s, KConfig::SimpleConfig);
-    const KConfigGroup general = dolphinrc.group(u"General"_s);
-    const bool global = general.readEntry("GlobalViewProps", true);
+    const DolphinConfig config = readDolphinConfig();
     const QString downloadsFolder = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     const bool downloads = !downloadsFolder.isEmpty() && QDir::cleanPath(folder) == QDir::cleanPath(downloadsFolder);
 
     std::unique_ptr<KConfig> properties;
     bool stored = false;
-    if (!global || downloads) {
+    if (!config.global || downloads) {
         properties = storedProperties(folderStorage(folder));
         stored = properties != nullptr;
     }
@@ -157,15 +217,13 @@ ListingOrder dolphinListingOrder(const QString &folder)
     }
 
     ListingOrder order;
-    order.names = namesFor(general.readEntry("SortingChoice", QString()));
-    order.folderSizeIsCount =
-        dolphinrc.group(u"ContentDisplay"_s).readEntry("DirectorySizeMode", u"ContentCount"_s).compare("ContentCount"_L1, Qt::CaseInsensitive) == 0;
+    order.names = config.names;
+    order.folderSizeIsCount = config.folderSizeIsCount;
     readProperties(properties.get(), order);
 
     if (downloads) {
         const QDateTime changed = properties ? properties->group(u"Dolphin"_s).readEntry("Timestamp", QDateTime()) : QDateTime();
-        const QDateTime validSince = general.readEntry("ViewPropsTimestamp", QDateTime());
-        if (!stored || (validSince.isValid() && changed < validSince)) {
+        if (!stored || (config.validSince.isValid() && changed < config.validSince)) {
             applyDownloadsStyle(order);
         }
     }

@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 using namespace Qt::StringLiterals;
 
@@ -71,30 +72,42 @@ void countEntries(const KArchiveDirectory *directory, bool hidden, ArchiveListin
 
 QList<ArchiveEntry> visibleEntries(const KArchiveDirectory *directory)
 {
-    QList<ArchiveEntry> entries;
+    struct SortableEntry {
+        ArchiveEntry entry;
+        QCollatorSortKey key;
+    };
+
+    const QCollator &collator = cachedNaturalCollator();
     const QStringList names = directory->entries();
+    std::vector<SortableEntry> sortable;
+    sortable.reserve(static_cast<size_t>(names.size()));
     for (const QString &name : names) {
         if (!isHidden(name)) {
-            entries.append({name, directory->entry(name)->isDirectory()});
+            sortable.push_back({{name, directory->entry(name)->isDirectory()}, collator.sortKey(name)});
         }
     }
-    const QCollator collator = naturalCollator();
-    std::sort(entries.begin(), entries.end(), [&collator](const ArchiveEntry &a, const ArchiveEntry &b) {
-        if (a.folder != b.folder) {
-            return a.folder;
+    std::sort(sortable.begin(), sortable.end(), [](const SortableEntry &a, const SortableEntry &b) {
+        if (a.entry.folder != b.entry.folder) {
+            return a.entry.folder;
         }
-        const int order = collator.compare(a.name, b.name);
-        return order != 0 ? order < 0 : a.name < b.name;
+        const int order = a.key.compare(b.key);
+        return order != 0 ? order < 0 : a.entry.name < b.entry.name;
     });
+
+    QList<ArchiveEntry> entries;
+    entries.reserve(static_cast<qsizetype>(sortable.size()));
+    for (SortableEntry &item : sortable) {
+        entries.append(std::move(item.entry));
+    }
     return entries;
 }
 
-QString entryIconName(const ArchiveEntry &entry)
+QString entryIconName(const ArchiveEntry &entry, const QMimeDatabase &mimeDatabase)
 {
     if (entry.folder) {
         return u"folder"_s;
     }
-    const QMimeType type = QMimeDatabase().mimeTypeForFile(entry.name, QMimeDatabase::MatchExtension);
+    const QMimeType type = mimeDatabase.mimeTypeForFile(entry.name, QMimeDatabase::MatchExtension);
     return QIcon::hasThemeIcon(type.iconName()) ? type.iconName() : type.genericIconName();
 }
 }
@@ -127,12 +140,14 @@ ArchiveListing listArchive(const QString &path)
 ArchiveInfo::ArchiveInfo(QObject *parent)
     : QObject(parent)
 {
+    updateCachedListing();
     connect(&m_watcher, &QFutureWatcher<ArchiveListing>::finished, this, [this] {
         if (m_watcher.isCanceled() || m_watcher.future().resultCount() == 0) {
             return;
         }
         m_listing = m_watcher.result();
         m_loading = false;
+        updateCachedListing();
         Q_EMIT listingChanged();
     });
 }
@@ -168,6 +183,7 @@ void ArchiveInfo::setMaximumEntries(int count)
         return;
     }
     m_maximumEntries = count;
+    updateCachedListing();
     Q_EMIT maximumEntriesChanged();
     Q_EMIT listingChanged();
 }
@@ -194,7 +210,7 @@ int ArchiveInfo::folderCount() const
 
 QString ArchiveInfo::unpackedSize() const
 {
-    return KFormat().formatByteSize(static_cast<double>(m_listing.bytes));
+    return m_unpackedSize;
 }
 
 QString ArchiveInfo::root() const
@@ -204,13 +220,7 @@ QString ArchiveInfo::root() const
 
 QVariantList ArchiveInfo::entries() const
 {
-    QVariantList entries;
-    const qsizetype count = std::min<qsizetype>(m_listing.entries.size(), std::max(0, m_maximumEntries));
-    for (qsizetype i = 0; i < count; ++i) {
-        const ArchiveEntry &entry = m_listing.entries.at(i);
-        entries.append(QVariantMap{{u"name"_s, entry.name}, {u"iconName"_s, entryIconName(entry)}, {u"folder"_s, entry.folder}});
-    }
-    return entries;
+    return m_entries;
 }
 
 int ArchiveInfo::moreEntries() const
@@ -218,10 +228,27 @@ int ArchiveInfo::moreEntries() const
     return static_cast<int>(std::max<qsizetype>(0, m_listing.entries.size() - std::max(0, m_maximumEntries)));
 }
 
+void ArchiveInfo::updateCachedListing()
+{
+    m_unpackedSize = KFormat().formatByteSize(static_cast<double>(m_listing.bytes));
+    m_entries.clear();
+    const qsizetype count = std::min<qsizetype>(m_listing.entries.size(), std::max(0, m_maximumEntries));
+    if (count == 0) {
+        return;
+    }
+    const QMimeDatabase mimeDatabase;
+    m_entries.reserve(count);
+    for (qsizetype i = 0; i < count; ++i) {
+        const ArchiveEntry &entry = m_listing.entries.at(i);
+        m_entries.append(QVariantMap{{u"name"_s, entry.name}, {u"iconName"_s, entryIconName(entry, mimeDatabase)}, {u"folder"_s, entry.folder}});
+    }
+}
+
 void ArchiveInfo::load()
 {
     stopLoading();
     m_listing = {};
+    updateCachedListing();
     const QString path = m_source.toLocalFile();
     m_loading = !path.isEmpty();
     if (m_loading) {
