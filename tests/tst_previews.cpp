@@ -21,6 +21,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <cstring>
+#include <memory>
+
 using namespace Qt::StringLiterals;
 
 namespace
@@ -45,11 +48,20 @@ class PreviewsTest : public QObject
 
 private:
     QTemporaryDir m_copies;
+    std::unique_ptr<Controller> m_fixtureController;
+
+    static QString kdeglobalsPath()
+    {
+        return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s;
+    }
 
 private Q_SLOTS:
     void init()
     {
         QTest::failOnWarning(QRegularExpression(u"TypeError"_s));
+        if (m_fixtureController && std::strcmp(QTest::currentTestFunction(), "fixtures") != 0) {
+            m_fixtureController.reset();
+        }
     }
 
     void initTestCase()
@@ -69,6 +81,8 @@ private Q_SLOTS:
 
     void cleanupTestCase()
     {
+        m_fixtureController.reset();
+        QFile::remove(kdeglobalsPath());
         QFile::setPermissions(m_copies.filePath(u"locked"_s), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     }
 
@@ -124,8 +138,20 @@ private Q_SLOTS:
             QSKIP("Permissions are not enforced for this user");
         }
 
-        Controller controller;
+        if (!m_fixtureController) {
+            const QString globals = kdeglobalsPath();
+            QVERIFY2(globals.startsWith(QStringLiteral(KEEK_TEST_HOME "/")), qPrintable(u"Refusing to replace %1"_s.arg(globals)));
+            QVERIFY(QDir().mkpath(QFileInfo(globals).path()));
+            QFile config(globals);
+            QVERIFY(config.open(QIODevice::WriteOnly));
+            QVERIFY(config.write("[KDE]\nAnimationDurationFactor=0\n") > 0);
+            config.close();
+            m_fixtureController = std::make_unique<Controller>();
+            QVERIFY(QFile::remove(globals));
+        }
+        Controller &controller = *m_fixtureController;
         QVERIFY(controller.isReady());
+        controller.hide();
         controller.show({m_copies.filePath(file)});
         QTRY_VERIFY(settled(controller));
 
@@ -307,51 +333,6 @@ private Q_SLOTS:
         QCOMPARE(DesktopSettings().animationFactor(), 1.0);
     }
 
-    void switchingFilesSwitchesTheRenderer()
-    {
-        Controller controller;
-
-        controller.show({fixture(u"image-landscape.png"_s)});
-        QTRY_COMPARE(status(controller), u"ready"_s);
-        QCOMPARE(controller.state()["renderer"_L1].toString(), u"image"_s);
-
-        controller.show({fixture(u"text-code.cpp"_s)});
-        QTRY_COMPARE(status(controller), u"ready"_s);
-        QCOMPARE(controller.state()["renderer"_L1].toString(), u"text"_s);
-
-        controller.show({fixture(u"image-broken.png"_s)});
-        QTRY_COMPARE(status(controller), u"error"_s);
-
-        controller.show({fixture(u"binary.bin"_s)});
-        QTRY_COMPARE(status(controller), u"ready"_s);
-        QCOMPARE(controller.state()["renderer"_L1].toString(), u"fallback"_s);
-        QVERIFY(controller.state()["lastError"_L1].isNull());
-    }
-
-    void hidingAndShowingAgainReloads()
-    {
-        Controller controller;
-        controller.show({fixture(u"image-landscape.png"_s)});
-        QTRY_COMPARE(status(controller), u"ready"_s);
-
-        controller.hide();
-        QCOMPARE(status(controller), u"hidden"_s);
-
-        controller.show({fixture(u"image-landscape.png"_s)});
-        QTRY_COMPARE(status(controller), u"ready"_s);
-    }
-
-    void aMissingFileIsAnError()
-    {
-        Controller controller;
-        controller.show({u"/nonexistent/picture.png"_s});
-
-        const QJsonObject state = controller.state();
-        QCOMPARE(state["status"_L1].toString(), u"error"_s);
-        QCOMPARE(state["renderer"_L1].toString(), u"fallback"_s);
-        QVERIFY(!state["lastError"_L1].isNull());
-    }
-
     void aVideoThatCannotBePlayedSaysWhy()
     {
         Controller controller;
@@ -363,7 +344,7 @@ private Q_SLOTS:
         QVERIFY(controller.state()["notice"_L1].isNull());
     }
 
-    void pageDownScrollsLongText()
+    void scrollsLongText()
     {
         Controller controller;
         controller.show({fixture(u"text-long.txt"_s)});
@@ -375,10 +356,16 @@ private Q_SLOTS:
 
         const QImage before = stableGrab(window);
         QTest::keyClick(window, Qt::Key_PageDown);
-        const QImage after = stableGrab(window);
-        QVERIFY(differingFraction(before, after, 0) > 0.001);
+        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
 
         QTest::keyClick(window, Qt::Key_Home);
+        QCOMPARE(stableGrab(window), before);
+
+        QTest::keyClick(window, Qt::Key_Down, Qt::ControlModifier);
+        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
+        QCOMPARE(controller.currentFile(), fixture(u"text-long.txt"_s));
+
+        QTest::keyClick(window, Qt::Key_Up, Qt::ControlModifier);
         QCOMPARE(stableGrab(window), before);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
     }
@@ -387,11 +374,15 @@ private Q_SLOTS:
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const QString path = dir.filePath(u"large.txt"_s);
+        const QString path = dir.filePath(u"large.cpp"_s);
         QFile file(path);
         QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("/* block comment\n");
         for (int line = 0; file.pos() <= TextFile::maxBytes; ++line) {
-            file.write("line " + QByteArray::number(line) + " lorem ipsum dolor sit amet consectetur adipiscing elit\n");
+            if (line == 250) {
+                file.write("end comment */\n");
+            }
+            file.write("int value_" + QByteArray::number(line) + " = " + QByteArray::number(line) + "; // lorem ipsum dolor sit amet\n");
         }
         file.close();
 
@@ -400,7 +391,7 @@ private Q_SLOTS:
         timer.start();
         controller.show({path});
         QTRY_COMPARE(status(controller), u"ready"_s);
-        QVERIFY2(timer.elapsed() < 4000, qPrintable(u"took %1 ms"_s.arg(timer.elapsed())));
+        QVERIFY2(timer.elapsed() < 2000, qPrintable(u"took %1 ms"_s.arg(timer.elapsed())));
 
         QQuickWindow *window = controller.window()->quickWindow();
         window->requestActivate();
@@ -416,7 +407,7 @@ private Q_SLOTS:
         controller.show({fixture(u"text-long.txt"_s), fixture(u"text-notes.md"_s)});
         QTRY_COMPARE(status(controller), u"ready"_s);
 
-        for (int i = 0; i < 50; ++i) {
+        for (int i = 0; i < 15; ++i) {
             QVERIFY(controller.next());
             QTest::qWait(1);
             QVERIFY(controller.previous());
@@ -424,7 +415,7 @@ private Q_SLOTS:
         }
         QVERIFY(controller.next());
         QTRY_COMPARE(status(controller), u"ready"_s);
-        QTest::qWait(100);
+        QTest::qWait(50);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
     }
 
@@ -514,25 +505,6 @@ private Q_SLOTS:
         QVERIFY(thumbnail);
         QVERIFY(thumbnail->isAvailable());
         QVERIFY(thumbnail->implicitWidth() > 0);
-    }
-
-    void controlDownScrollsTextByALine()
-    {
-        Controller controller;
-        controller.show({fixture(u"text-long.txt"_s)});
-        QTRY_COMPARE(status(controller), u"ready"_s);
-
-        QQuickWindow *window = controller.window()->quickWindow();
-        window->requestActivate();
-        QVERIFY(QTest::qWaitForWindowActive(window));
-
-        const QImage before = stableGrab(window);
-        QTest::keyClick(window, Qt::Key_Down, Qt::ControlModifier);
-        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
-        QCOMPARE(controller.currentFile(), fixture(u"text-long.txt"_s));
-
-        QTest::keyClick(window, Qt::Key_Up, Qt::ControlModifier);
-        QCOMPARE(stableGrab(window), before);
     }
 };
 

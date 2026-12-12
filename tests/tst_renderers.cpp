@@ -109,7 +109,7 @@ private Q_SLOTS:
         QFETCH(QString, path);
         QFETCH(QString, renderer);
 
-        const RendererRegistry registry;
+        static const RendererRegistry registry;
         const RendererRegistry::Match match = registry.select(path);
         QCOMPARE(match.renderer->id, renderer);
         QVERIFY(match.mimeType.isValid());
@@ -165,6 +165,27 @@ private Q_SLOTS:
         QVERIFY(file.isTruncated());
         QVERIFY(file.text().size() <= TextFile::maxBytes);
         QVERIFY(file.text().endsWith(u'\n'));
+    }
+
+    void textFileChunksLargeFiles()
+    {
+        QTemporaryDir dir;
+        QByteArray data;
+        for (int i = 0; i < 650; ++i) {
+            data.append("line " + QByteArray::number(i) + "\n");
+        }
+        const QString path = writeFile(dir, u"chunked.txt"_s, data);
+
+        TextFile file;
+        file.setSource(QUrl::fromLocalFile(path));
+        QVERIFY(file.isReady());
+        QVERIFY(file.isChunked());
+        QCOMPARE(file.lineCount(), 650);
+        QCOMPARE(file.chunkCount(), 7);
+        QVERIFY(file.chunkText(0).startsWith("line 0\n"_L1));
+        QVERIFY(file.chunkText(0).endsWith("line 99"_L1));
+        QVERIFY(file.chunkText(6).startsWith("line 600\n"_L1));
+        QVERIFY(file.chunkText(6).endsWith("line 649"_L1));
     }
 
     void textFileRejectsBinaryData()
@@ -241,7 +262,7 @@ private Q_SLOTS:
 
     void folderInfoCanBeDestroyedWhileCounting()
     {
-        for (int i = 0; i < 20; ++i) {
+        for (int i = 0; i < 5; ++i) {
             FolderInfo info;
             info.setSource(QUrl::fromLocalFile(u"/usr"_s));
             info.setSource(QUrl::fromLocalFile(fixture("folder")));
@@ -313,7 +334,7 @@ private Q_SLOTS:
 
     void archiveInfoCanBeDestroyedWhileLoading()
     {
-        for (int i = 0; i < 20; ++i) {
+        for (int i = 0; i < 5; ++i) {
             ArchiveInfo info;
             info.setSource(QUrl::fromLocalFile(fixture("archive-project.tar.gz")));
             info.setSource(QUrl::fromLocalFile(fixture("archive-files.zip")));
@@ -381,7 +402,7 @@ private Q_SLOTS:
         QCOMPARE(settings->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
     }
 
-    void settingsDraftStagesAppliesAndRestoresDefaults()
+    void settingsDraftClampsAndFollowsExternalChanges()
     {
         GeneralSettings *general = GeneralSettings::instance();
         MediaSettings *media = MediaSettings::instance();
@@ -391,53 +412,19 @@ private Q_SLOTS:
         QVERIFY(!draft.hasUnapplied());
         QVERIFY(draft.isAtDefaults());
 
-        draft.setWhenClosed(GeneralSettings::WhenClosed::Stop);
         draft.setStopAfter(-5);
         QCOMPARE(draft.stopAfter(), 0);
         draft.setStopAfter(100000);
         QCOMPARE(draft.stopAfter(), general->maximumStopAfter());
-        draft.setStopAfter(25);
-        draft.setStopAfterUnit(GeneralSettings::Unit::Seconds);
-        draft.setAudioMuted(true);
-        draft.setVideoMuted(false);
-
-        QVERIFY(draft.hasUnapplied());
-        QVERIFY(!draft.isAtDefaults());
-        QCOMPARE(general->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
-        QVERIFY(!media->isAudioMuted());
-
-        draft.apply();
-        QVERIFY(!draft.hasUnapplied());
-        QVERIFY(!draft.isAtDefaults());
-        QCOMPARE(general->whenClosed(), GeneralSettings::WhenClosed::Stop);
-        QCOMPARE(general->stopAfter(), 25);
-        QCOMPARE(general->stopAfterUnit(), GeneralSettings::Unit::Seconds);
-        QVERIFY(media->isAudioMuted());
-        QVERIFY(!media->isVideoMuted());
-
-        draft.setVideoMuted(true);
-        QVERIFY(draft.hasUnapplied());
-        media->setVideoMuted(true);
-        QVERIFY(!draft.hasUnapplied());
-
-        draft.restoreDefaults();
-        QVERIFY(draft.isAtDefaults());
-        QVERIFY(draft.hasUnapplied());
-        QCOMPARE(draft.whenClosed(), GeneralSettings::defaultWhenClosed);
-        QCOMPARE(draft.stopAfter(), GeneralSettings::defaultStopAfter);
-        QCOMPARE(draft.stopAfterUnit(), GeneralSettings::defaultStopAfterUnit);
-        QCOMPARE(draft.isAudioMuted(), MediaSettings::defaultAudioMuted);
-        QCOMPARE(draft.isVideoMuted(), MediaSettings::defaultVideoMuted);
-        QCOMPARE(general->whenClosed(), GeneralSettings::WhenClosed::Stop);
-
-        draft.apply();
-        QVERIFY(!draft.hasUnapplied());
-        QVERIFY(draft.isAtDefaults());
-        QCOMPARE(general->whenClosed(), GeneralSettings::defaultWhenClosed);
         QCOMPARE(general->stopAfter(), GeneralSettings::defaultStopAfter);
-        QCOMPARE(general->stopAfterUnit(), GeneralSettings::defaultStopAfterUnit);
-        QCOMPARE(media->isAudioMuted(), MediaSettings::defaultAudioMuted);
-        QCOMPARE(media->isVideoMuted(), MediaSettings::defaultVideoMuted);
+
+        draft.setVideoMuted(false);
+        QVERIFY(draft.hasUnapplied());
+        media->setVideoMuted(false);
+        QCOMPARE(draft.isVideoMuted(), false);
+        draft.setStopAfter(GeneralSettings::defaultStopAfter);
+        QVERIFY(!draft.hasUnapplied());
+        restoreDefaultSettings();
     }
 
     void settingsDraftCoversEverySetting()

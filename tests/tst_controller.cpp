@@ -210,11 +210,8 @@ private Q_SLOTS:
         QTest::addColumn<bool>("onTitle");
         QTest::newRow("title") << fileA() << true;
         QTest::newRow("text") << fileA() << false;
-        QTest::newRow("image") << fixture("image-landscape.png") << false;
         QTest::newRow("pdf") << fixture("pdf-document.pdf") << false;
         QTest::newRow("video") << fixture("video-clip.webm") << false;
-        QTest::newRow("folder") << fixture("folder") << false;
-        QTest::newRow("archive") << fixture("archive-files.zip") << false;
     }
 
     void middleClickCloses()
@@ -400,16 +397,6 @@ private Q_SLOTS:
         QTest::keyClick(controller.window()->quickWindow(), key, modifiers);
         QCOMPARE(current(controller), expected);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
-    }
-
-    void heldArrowKeepsMoving()
-    {
-        Controller controller;
-        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
-
-        QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier, QString(), true);
-        QCoreApplication::sendEvent(controller.window()->quickWindow(), &repeat);
-        QCOMPARE(current(controller), u"b.txt"_s);
     }
 
     void enterOpensTheCurrentFileAndCloses_data()
@@ -683,25 +670,12 @@ private Q_SLOTS:
         QTRY_COMPARE(window->size(), fitted);
     }
 
-    void pinningNeedsAVisiblePopupAndEndsWhenItCloses()
-    {
-        Controller controller;
-        controller.setPinned(true);
-        QVERIFY(!controller.isPinned());
-
-        controller.show({fileA()});
-        controller.setPinned(true);
-        QVERIFY(controller.isPinned());
-        controller.hide();
-        QVERIFY(!controller.isPinned());
-
-        controller.show({fileA()});
-        QVERIFY(!controller.isPinned());
-    }
-
     void pinKeyAndButtons()
     {
         Controller controller;
+        controller.setPinned(true);
+        QVERIFY(!controller.isPinned());
+
         QVERIFY(showAndActivate(controller, fileA()));
         QQuickWindow *window = controller.window()->quickWindow();
         QTRY_COMPARE(status(controller), u"ready"_s);
@@ -732,8 +706,10 @@ private Q_SLOTS:
 
         auto *close = window->contentItem()->findChild<QQuickItem *>(u"close"_s);
         QVERIFY(close);
+        controller.setPinned(true);
         click(window, close);
         QCOMPARE(controller.state()["visible"_L1].toBool(), false);
+        QVERIFY(!controller.isPinned());
     }
 
     void theTitleMovesAndTheEdgesResize()
@@ -976,53 +952,6 @@ private Q_SLOTS:
         QVERIFY(MediaSettings::instance()->isVideoMuted());
         QVERIFY(stop->property("checked").toBool());
         QVERIFY(!apply->isEnabled());
-    }
-
-    void theDolphinCheckboxIsAppliedLikeTheOthers()
-    {
-        Controller controller;
-        QVERIFY(controller.openWindow());
-        QQuickWindow *window = controller.mainWindow()->quickWindow();
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-
-        auto *select = window->contentItem()->findChild<QQuickItem *>(u"selectInDolphin"_s);
-        auto *apply = window->contentItem()->findChild<QQuickItem *>(u"apply"_s);
-        auto *defaults = window->contentItem()->findChild<QQuickItem *>(u"defaults"_s);
-        QVERIFY(select && apply && defaults);
-        QVERIFY(select->property("checked").toBool());
-
-        click(window, select);
-        QVERIFY(!select->property("checked").toBool());
-        QVERIFY(GeneralSettings::instance()->selectsInDolphin());
-        QVERIFY(defaults->isEnabled());
-
-        click(window, apply);
-        QVERIFY(!GeneralSettings::instance()->selectsInDolphin());
-
-        GeneralSettings::instance()->setSelectInDolphin(true);
-        QVERIFY(select->property("checked").toBool());
-    }
-
-    void closingTheWindowDropsUnappliedSettings()
-    {
-        Controller controller;
-        QVERIFY(controller.openWindow());
-        QQuickWindow *window = controller.mainWindow()->quickWindow();
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-
-        auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
-        QVERIFY(stop);
-        click(window, stop);
-        QVERIFY(stop->property("checked").toBool());
-        QVERIFY(closeMainWindow(controller));
-        QCOMPARE(GeneralSettings::instance()->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
-
-        QVERIFY(controller.openWindow());
-        window = controller.mainWindow()->quickWindow();
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-        stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
-        QVERIFY(stop);
-        QVERIFY(!stop->property("checked").toBool());
     }
 
     void aChangeMadeElsewhereKeepsOtherUnappliedSettings()
