@@ -6,14 +6,14 @@
 #include <QStringDecoder>
 
 #include <algorithm>
+#include <optional>
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
-QString decode(const QByteArray &data)
+QString decode(const QByteArray &data, std::optional<QStringConverter::Encoding> detected)
 {
-    const auto detected = QStringConverter::encodingForData(data);
     if (detected) {
         return QStringDecoder(*detected).decode(data);
     }
@@ -156,8 +156,8 @@ void TextFile::load()
         }
     }
 
-    const bool hasByteOrderMark = QStringConverter::encodingForData(data).has_value();
-    if (!hasByteOrderMark && data.contains('\0')) {
+    const auto detected = QStringConverter::encodingForData(data);
+    if (!detected && data.contains('\0')) {
         m_error = tr("This file holds binary data, not text.");
         m_truncated = false;
         measure();
@@ -165,7 +165,7 @@ void TextFile::load()
         return;
     }
 
-    m_text = decode(data);
+    m_text = decode(data, detected);
     m_ready = true;
     measure();
     Q_EMIT contentChanged();

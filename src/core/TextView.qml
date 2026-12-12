@@ -92,5 +92,6 @@ PreviewView {
         document: text.textDocument
         textFile: file
         dark: view.dark
+        viewportBottom: flickable.contentY + flickable.height
     }
 }
