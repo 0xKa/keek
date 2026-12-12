@@ -8,6 +8,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 - The pin and close buttons sit closer to the popup's right edge.
 - Large text and source files open much faster by highlighting only up to the visible lines on demand and skipping unnecessary layout work.
+- Images and PDFs decode and render at their target size right away instead of redoing the work after the popup resizes.
 
 ## 1.3.0 - 2026-12-04
 
