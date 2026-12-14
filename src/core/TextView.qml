@@ -22,11 +22,11 @@ PreviewView {
         return view.hasSelection ? file.textBetween(view.startPiece, view.startPosition, view.endPiece, view.endPosition) : "";
     }
 
-    function selectionIn(piece: int, length: int): point {
+    function selectionIn(piece: int): point {
         if (!view.hasSelection || piece < view.startPiece || piece > view.endPiece) {
             return Qt.point(0, 0);
         }
-        return Qt.point(piece === view.startPiece ? Math.min(view.startPosition, length) : 0, piece === view.endPiece ? Math.min(view.endPosition, length) : length);
+        return Qt.point(piece === view.startPiece ? view.startPosition : 0, piece === view.endPiece ? view.endPosition : -1);
     }
 
     function selectAll() {
@@ -90,10 +90,15 @@ PreviewView {
     }
 
     function showSelection(edit: TextEdit, range: point) {
-        if (range.x < range.y) {
-            edit.select(range.x, range.y);
-        } else {
-            edit.deselect();
+        const length = edit.length;
+        const from = Math.min(range.x, length);
+        const to = range.y < 0 ? length : Math.min(range.y, length);
+        if (from >= to) {
+            if (edit.selectionStart !== edit.selectionEnd) {
+                edit.deselect();
+            }
+        } else if (edit.selectionStart !== from || edit.selectionEnd !== to) {
+            edit.select(from, to);
         }
     }
 
@@ -151,7 +156,7 @@ PreviewView {
         TextEdit {
             id: textEdit
 
-            readonly property point selectionRange: view.selectionIn(0, textEdit.length)
+            readonly property point selectionRange: view.selectionIn(0)
 
             x: Metrics.textPaddingX
             y: Metrics.textPaddingY
@@ -168,7 +173,6 @@ PreviewView {
             activeFocusOnPress: false
             persistentSelection: true
             onSelectionRangeChanged: view.showSelection(textEdit, textEdit.selectionRange)
-            onTextChanged: view.showSelection(textEdit, textEdit.selectionRange)
         }
     }
 
@@ -187,11 +191,14 @@ PreviewView {
         delegate: TextChunk {
             id: chunk
 
+            readonly property point selectionRange: view.selectionIn(chunk.index)
+
             width: chunkList.width
             textFile: file
             dark: view.dark
             tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
-            selectionRange: view.selectionIn(chunk.index, chunk.edit.length)
+            onSelectionRangeChanged: view.showSelection(chunk.edit, chunk.selectionRange)
+            onTextReplaced: view.showSelection(chunk.edit, chunk.selectionRange)
         }
     }
 
@@ -251,5 +258,6 @@ PreviewView {
         document: textEdit.textDocument
         textFile: file.chunked ? null : file
         dark: view.dark
+        onApplied: view.showSelection(textEdit, textEdit.selectionRange)
     }
 }

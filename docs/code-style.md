@@ -62,6 +62,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | Follow a setting with `Binding on` | A control that shows a setting follows it with `Binding on checked { value: ... }` and writes user edits back (`onToggled`, `onValueChanged`, `onActivated`) to `SettingsDraft`. A plain `checked: ...` binding breaks the first time the control is clicked, and then misses later updates from Defaults or changes made elsewhere, such as M in the popup. |
 | One notify signal per setting | `Binding on` writes its value again whenever the property's notify signal fires. When two settings shared one signal, changing one wiped an unapplied edit to the other. A shared `changed` signal is fine for C++ listeners, beside the per-property ones. |
 | Colour controls from the view's palette | Set `color` on a `Label` and `icon.color` on a button from `view.palette`. The Controls style may use other colours than the popup's background. |
+| Select text from your own state | A `TextEdit` that shows a selection kept elsewhere calls `select()` when that state changes, or when `TextHighlighter` emits `applied`. Never from `onTextChanged`: on Qt 6.10 `select()` emits `textChanged` before it moves the selection, and the handler called itself until the stack ran out. A binding that reads the `TextEdit`'s `length` loops the same way. |
 | No sound in tests | Anything that shows audio or video runs with `KEEK_AUTOPLAY=0`. |
 
 ## Bash

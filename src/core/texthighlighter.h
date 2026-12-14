@@ -46,6 +46,7 @@ Q_SIGNALS:
     void textFileChanged();
     void darkChanged();
     void chunkIndexChanged();
+    void applied();
 
 private:
     void apply();

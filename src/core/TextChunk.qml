@@ -7,19 +7,11 @@ Item {
     required property TextFile textFile
     required property bool dark
     required property real tabStopDistance
-    property point selectionRange: Qt.point(0, 0)
     readonly property TextEdit edit: chunkText
 
-    function showSelection() {
-        if (chunk.selectionRange.x < chunk.selectionRange.y) {
-            chunkText.select(chunk.selectionRange.x, chunk.selectionRange.y);
-        } else {
-            chunkText.deselect();
-        }
-    }
+    signal textReplaced
 
     height: chunkText.implicitHeight
-    onSelectionRangeChanged: chunk.showSelection()
 
     TextEdit {
         id: chunkText
@@ -37,13 +29,13 @@ Item {
         selectByMouse: false
         activeFocusOnPress: false
         persistentSelection: true
-        onTextChanged: chunk.showSelection()
 
         TextHighlighter {
             document: chunkText.textDocument
             textFile: chunk.textFile
             dark: chunk.dark
             chunkIndex: chunk.index
+            onApplied: chunk.textReplaced()
         }
     }
 }

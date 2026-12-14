@@ -160,7 +160,7 @@ private:
 private Q_SLOTS:
     void init()
     {
-        QTest::failOnWarning(QRegularExpression(u"TypeError|Binding loop"_s));
+        QTest::failOnWarning(QRegularExpression(u"TypeError|RangeError|Binding loop"_s));
         if (m_fixtureController && std::strcmp(QTest::currentTestFunction(), "fixtures") != 0) {
             m_fixtureController.reset();
         }

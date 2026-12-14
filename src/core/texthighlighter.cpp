@@ -320,4 +320,5 @@ void TextHighlighter::apply()
     }
 
     document->setPageSize(pageSize);
+    Q_EMIT applied();
 }
