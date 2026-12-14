@@ -29,7 +29,7 @@ PreviewView {
     }
 
     FileDetails {
-        id: details
+        id: fileDetails
 
         source: view.source
     }
@@ -43,8 +43,8 @@ PreviewView {
         FileSummary {
             anchors.horizontalCenter: parent.horizontalCenter
             thumbnails: false
-            iconName: details.iconName
-            details: [view.countText(), info.counting ? qsTr("Counting… %1").arg(info.totalSize) : info.totalSize, qsTr("Modified %1").arg(details.modified)]
+            iconName: fileDetails.iconName
+            details: [view.countText(), info.counting ? qsTr("Counting… %1").arg(info.totalSize) : info.totalSize, qsTr("Modified %1").arg(fileDetails.modified)]
         }
 
         EntryList {

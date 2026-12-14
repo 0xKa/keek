@@ -27,7 +27,7 @@ PreviewView {
     }
 
     FileDetails {
-        id: details
+        id: fileDetails
 
         source: view.source
     }
@@ -42,8 +42,8 @@ PreviewView {
         FileSummary {
             anchors.horizontalCenter: parent.horizontalCenter
             thumbnails: false
-            iconName: details.iconName
-            details: [view.countText(), qsTr("%1, %2 unpacked").arg(details.size).arg(info.unpackedSize), qsTr("Modified %1").arg(details.modified)]
+            iconName: fileDetails.iconName
+            details: [view.countText(), qsTr("%1, %2 unpacked").arg(fileDetails.size).arg(info.unpackedSize), qsTr("Modified %1").arg(fileDetails.modified)]
         }
 
         EntryList {

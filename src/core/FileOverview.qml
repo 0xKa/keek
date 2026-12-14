@@ -7,13 +7,13 @@ Item {
     property bool thumbnails: true
     property alias message: summary.message
     property alias messageIcon: summary.messageIcon
-    readonly property bool finished: !details.exists || !overview.thumbnails || summary.finished
+    readonly property bool finished: !fileDetails.exists || !overview.thumbnails || summary.finished
 
     implicitWidth: summary.implicitWidth + Metrics.margin * 2
     implicitHeight: summary.implicitHeight + Metrics.margin * 2
 
     FileDetails {
-        id: details
+        id: fileDetails
 
         source: overview.source
     }
@@ -22,9 +22,9 @@ Item {
         id: summary
 
         anchors.centerIn: parent
-        source: details.exists ? details.source : ""
+        source: fileDetails.exists ? fileDetails.source : ""
         thumbnails: overview.thumbnails
-        iconName: details.iconName
-        details: [details.typeName, details.size, details.modified === "" ? "" : qsTr("Modified %1").arg(details.modified)].filter(line => line !== "")
+        iconName: fileDetails.iconName
+        details: [fileDetails.typeName, fileDetails.size, fileDetails.modified === "" ? "" : qsTr("Modified %1").arg(fileDetails.modified)].filter(line => line !== "")
     }
 }

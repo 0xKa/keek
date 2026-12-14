@@ -8,7 +8,7 @@ MediaView {
     preferredHeight: summary.implicitHeight + Metrics.margin * 2 + Metrics.controlBarHeight
 
     FileDetails {
-        id: details
+        id: fileDetails
 
         source: view.source
     }
@@ -17,8 +17,8 @@ MediaView {
         id: summary
 
         anchors.centerIn: parent
-        source: details.exists ? details.source : ""
-        iconName: details.iconName
-        details: [view.title || details.typeName, view.artist, view.album].filter(line => line !== "")
+        source: fileDetails.exists ? fileDetails.source : ""
+        iconName: fileDetails.iconName
+        details: [view.title || fileDetails.typeName, view.artist, view.album].filter(line => line !== "")
     }
 }

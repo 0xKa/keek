@@ -11,7 +11,7 @@ PreviewView {
     ready: file.ready
     error: file.error
     preferredWidth: Math.min(file.columns, Metrics.textColumns) * metrics.averageCharacterWidth + Metrics.textPaddingX + Metrics.margin
-    preferredHeight: (file.chunked ? file.lineCount * metrics.lineSpacing + Metrics.textPaddingY * 2 : flickable.contentHeight) + (notice.visible ? notice.height : 0)
+    preferredHeight: (file.chunked ? file.lineCount * metrics.lineSpacing + Metrics.textPaddingY * 2 : flickable.contentHeight) + (noticeBar.visible ? noticeBar.height : 0)
 
     Keys.onPressed: event => {
         event.accepted = scroller.handle(event);
@@ -47,7 +47,7 @@ PreviewView {
         id: flickable
 
         anchors.fill: parent
-        anchors.bottomMargin: notice.visible ? notice.height : 0
+        anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
         contentWidth: width
         contentHeight: text.height + Metrics.textPaddingY * 2
         boundsBehavior: Flickable.StopAtBounds
@@ -75,7 +75,7 @@ PreviewView {
         id: chunkList
 
         anchors.fill: parent
-        anchors.bottomMargin: notice.visible ? notice.height : 0
+        anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
         topMargin: Metrics.textPaddingY
         bottomMargin: Metrics.textPaddingY
         boundsBehavior: Flickable.StopAtBounds
@@ -120,7 +120,7 @@ PreviewView {
     }
 
     Rectangle {
-        id: notice
+        id: noticeBar
 
         anchors.left: parent.left
         anchors.right: parent.right

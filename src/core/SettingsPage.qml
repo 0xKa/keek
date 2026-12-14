@@ -57,7 +57,7 @@ Item {
                         }
 
                         SpinBox {
-                            id: count
+                            id: stopAfterBox
 
                             objectName: "stopAfter"
                             from: 0
@@ -65,7 +65,7 @@ Item {
                             editable: true
                             live: true
                             enabled: stop.checked
-                            onValueChanged: draft.stopAfter = count.value
+                            onValueChanged: draft.stopAfter = stopAfterBox.value
 
                             Binding on value {
                                 value: draft.stopAfter
@@ -76,7 +76,7 @@ Item {
                             id: unit
 
                             objectName: "stopAfterUnit"
-                            model: [qsTr("seconds", "", count.value), qsTr("minutes", "", count.value)]
+                            model: [qsTr("seconds", "", stopAfterBox.value), qsTr("minutes", "", stopAfterBox.value)]
                             enabled: stop.checked
                             onActivated: draft.stopAfterUnit = unit.currentIndex === 0 ? GeneralSettings.Unit.Seconds : GeneralSettings.Unit.Minutes
 

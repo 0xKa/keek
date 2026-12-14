@@ -11,13 +11,13 @@ PreviewView {
     property bool stageReady: true
     property bool initialized: false
     readonly property bool muted: view.video ? MediaSettings.videoMuted : MediaSettings.audioMuted
-    readonly property bool loaded: player.mediaStatus !== MediaPlayer.NoMedia && player.mediaStatus !== MediaPlayer.LoadingMedia && player.mediaStatus !== MediaPlayer.InvalidMedia
-    readonly property bool failed: player.error !== MediaPlayer.NoError || player.mediaStatus === MediaPlayer.InvalidMedia || (view.loaded && (view.video ? !player.hasVideo : !player.hasAudio))
+    readonly property bool loaded: mediaPlayer.mediaStatus !== MediaPlayer.NoMedia && mediaPlayer.mediaStatus !== MediaPlayer.LoadingMedia && mediaPlayer.mediaStatus !== MediaPlayer.InvalidMedia
+    readonly property bool failed: mediaPlayer.error !== MediaPlayer.NoError || mediaPlayer.mediaStatus === MediaPlayer.InvalidMedia || (view.loaded && (view.video ? !mediaPlayer.hasVideo : !mediaPlayer.hasAudio))
     default property alias content: stage.data
-    readonly property MediaPlayer player: player
-    readonly property string title: player.metaData.stringValue(MediaMetaData.Title)
-    readonly property string artist: player.metaData.stringValue(MediaMetaData.ContributingArtist) || player.metaData.stringValue(MediaMetaData.AlbumArtist)
-    readonly property string album: player.metaData.stringValue(MediaMetaData.AlbumTitle)
+    readonly property MediaPlayer player: mediaPlayer
+    readonly property string title: mediaPlayer.metaData.stringValue(MediaMetaData.Title)
+    readonly property string artist: mediaPlayer.metaData.stringValue(MediaMetaData.ContributingArtist) || mediaPlayer.metaData.stringValue(MediaMetaData.AlbumArtist)
+    readonly property string album: mediaPlayer.metaData.stringValue(MediaMetaData.AlbumTitle)
 
     function formatTime(ms: real): string {
         const total = Math.max(0, Math.floor(ms / 1000));
@@ -28,10 +28,10 @@ PreviewView {
     }
 
     function togglePlaying() {
-        if (player.playbackState === MediaPlayer.PlayingState) {
-            player.pause();
+        if (mediaPlayer.playbackState === MediaPlayer.PlayingState) {
+            mediaPlayer.pause();
         } else {
-            player.play();
+            mediaPlayer.play();
         }
     }
 
@@ -44,18 +44,18 @@ PreviewView {
     }
 
     function start() {
-        if (player.source.toString() === "") {
+        if (mediaPlayer.source.toString() === "") {
             return;
         }
         if (MediaSettings.autoplay && view.current) {
-            player.play();
+            mediaPlayer.play();
         } else {
-            player.pause();
+            mediaPlayer.pause();
         }
     }
 
     function seekBy(ms: real) {
-        player.position = Math.max(0, Math.min(player.duration, player.position + ms));
+        mediaPlayer.position = Math.max(0, Math.min(mediaPlayer.duration, mediaPlayer.position + ms));
     }
 
     function giveUp() {
@@ -69,7 +69,7 @@ PreviewView {
         if (view.current) {
             view.start();
         } else {
-            player.pause();
+            mediaPlayer.pause();
         }
     }
     onFailedChanged: {
@@ -100,7 +100,7 @@ PreviewView {
     }
 
     MediaPlayer {
-        id: player
+        id: mediaPlayer
 
         objectName: "player"
         source: view.source
@@ -150,7 +150,7 @@ PreviewView {
                 anchors.verticalCenter: parent.verticalCenter
                 focusPolicy: Qt.NoFocus
                 icon.color: view.palette.windowText
-                icon.name: player.playbackState === MediaPlayer.PlayingState ? "media-playback-pause" : "media-playback-start"
+                icon.name: mediaPlayer.playbackState === MediaPlayer.PlayingState ? "media-playback-pause" : "media-playback-start"
                 onClicked: view.togglePlaying()
             }
 
@@ -161,7 +161,7 @@ PreviewView {
                 width: Metrics.timeLabelWidth
                 horizontalAlignment: Text.AlignRight
                 color: view.palette.windowText
-                text: view.formatTime(player.position)
+                text: view.formatTime(mediaPlayer.position)
             }
 
             Slider {
@@ -169,10 +169,10 @@ PreviewView {
                 width: controlRow.width - playButton.width - elapsed.width - remaining.width - muteButton.width - controlRow.spacing * 4
                 focusPolicy: Qt.NoFocus
                 from: 0
-                to: Math.max(1, player.duration)
-                value: player.position
-                enabled: player.seekable
-                onMoved: player.position = value
+                to: Math.max(1, mediaPlayer.duration)
+                value: mediaPlayer.position
+                enabled: mediaPlayer.seekable
+                onMoved: mediaPlayer.position = value
             }
 
             Label {
@@ -181,7 +181,7 @@ PreviewView {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Metrics.timeLabelWidth
                 color: view.palette.windowText
-                text: view.formatTime(player.duration)
+                text: view.formatTime(mediaPlayer.duration)
             }
 
             ToolButton {
