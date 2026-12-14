@@ -44,6 +44,12 @@ Item {
         slot.notice = "";
     }
 
+    Rectangle {
+        anchors.fill: parent
+        visible: slot.loaded
+        color: slot.palette.window
+    }
+
     Loader {
         id: loader
 

@@ -10,6 +10,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Fixed
 
+- Moving to another file with the arrows no longer shows the old and new files on top of each other while the new one fades in.
 - Keek keeps working after a Qt update. Before, a new Qt minor version stopped `keekd` from starting until Keek was rebuilt.
 
 ## 1.4.0 - 2026-12-12
