@@ -368,8 +368,16 @@ Exit codes:
 |---|---|
 | 0 | Success. |
 | 1 | Usage error. |
-| 2 | `keekd` is not running or did not answer. |
+| 2 | `keekd` is not running, cannot start, or did not answer. |
 | 3 | `keekd` answered with an error. The message is on standard error. |
+
+When D-Bus cannot reach `keekd`, `keek` runs `keekd --version` from its own folder to find out why:
+
+- **`keekd` fails to load its libraries**, as after a Qt or KDE Frameworks update it was not built for: `keek` says to rebuild Keek and install it again, and prints the loader's message.
+- **`keekd` runs but D-Bus could not start it**: `keek` prints D-Bus's error and points to `journalctl --user -t keekd`.
+- **Otherwise** it prints "keekd is not running".
+
+Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain `keek` also send a desktop notification in the first two cases. The other commands only print, so scripts polling `keek state` do not flood the desktop.
 
 ### State
 

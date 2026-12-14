@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Added
+
+- When `keekd` cannot start, `keek` says why and how to fix it, and pressing Space in Dolphin shows a notification instead of doing nothing.
+
 ### Fixed
 
 - Keek keeps working after a Qt update. Before, a new Qt minor version stopped `keekd` from starting until Keek was rebuilt.

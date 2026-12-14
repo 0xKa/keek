@@ -46,7 +46,7 @@ keek_add_test(dolphinselection keekcore keekcoreplugin Qt6::DBus)
 add_test(NAME dolphinselection COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_dolphinselection>)
 set_tests_properties(dolphinselection PROPERTIES ENVIRONMENT "${KEEK_TEST_ENVIRONMENT};KEEK_TEST_PRIVATE_BUS=1" LABELS session)
 
-keek_add_test(cli Qt6::Gui)
+keek_add_test(cli Qt6::Gui Qt6::DBus)
 add_test(NAME cli COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_cli>)
 set_tests_properties(cli PROPERTIES
     ENVIRONMENT "${KEEK_TEST_ENVIRONMENT};KEEK_TEST_PRIVATE_BUS=1;KEEK_BIN=$<TARGET_FILE:keek>;KEEKD_BIN=$<TARGET_FILE:keekd>"

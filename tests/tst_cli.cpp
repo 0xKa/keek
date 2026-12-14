@@ -1,5 +1,6 @@
 #include "testenvironment.h"
 
+#include <QDBusConnection>
 #include <QFile>
 #include <QImage>
 #include <QJsonArray>
@@ -10,6 +11,22 @@
 #include <QTest>
 
 using namespace Qt::StringLiterals;
+
+class FakeNotifications : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.Notifications")
+
+public:
+    QStringList bodies;
+
+public Q_SLOTS:
+    uint Notify(const QString &, uint, const QString &, const QString &, const QString &body, const QStringList &, const QVariantMap &, int)
+    {
+        bodies.append(body);
+        return bodies.size();
+    }
+};
 
 class CliTest : public QObject
 {
@@ -24,6 +41,11 @@ private:
 
     Result keek(const QStringList &arguments, const QString &activationToken = {}, const QString &workingDirectory = {})
     {
+        return run(m_keek, arguments, activationToken, workingDirectory);
+    }
+
+    Result run(const QString &program, const QStringList &arguments, const QString &activationToken = {}, const QString &workingDirectory = {})
+    {
         QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
         environment.remove(u"XDG_ACTIVATION_TOKEN"_s);
         if (!activationToken.isEmpty()) {
@@ -35,10 +57,14 @@ private:
         if (!workingDirectory.isEmpty()) {
             process.setWorkingDirectory(workingDirectory);
         }
-        process.start(m_keek, arguments);
+        process.start(program, arguments);
 
         Result result;
-        if (!process.waitForFinished(10000)) {
+        if (!QTest::qWaitFor(
+                [&process] {
+                    return process.state() == QProcess::NotRunning;
+                },
+                10000)) {
             process.kill();
             process.waitForFinished();
             return result;
@@ -139,6 +165,42 @@ private Q_SLOTS:
         const Result result = keek(arguments);
         QCOMPARE(result.exitCode, 2);
         QVERIFY(result.err.contains("not running"_L1));
+    }
+
+    void explainsADaemonThatCannotStart()
+    {
+        QTemporaryDir broken;
+        QVERIFY(broken.isValid());
+        const QString dir = broken.path();
+        const QString keekCopy = dir + u"/keek"_s;
+        QVERIFY(QFile::copy(m_keek, keekCopy));
+        QFile keekd(dir + u"/keekd"_s);
+        QVERIFY(keekd.open(QIODevice::WriteOnly));
+        keekd.write(
+            "#!/bin/sh\n"
+            "echo \"keekd: /lib64/libQt6Qml.so.6: version \\`Qt_6.11_PRIVATE_API' not found (required by keekd)\" >&2\n"
+            "exit 1\n");
+        keekd.close();
+        QVERIFY(keekd.setPermissions(keekd.permissions() | QFileDevice::ExeOwner));
+
+        FakeNotifications notifications;
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        QVERIFY(bus.registerObject(u"/org/freedesktop/Notifications"_s, &notifications, QDBusConnection::ExportAllSlots));
+        QVERIFY(bus.registerService(u"org.freedesktop.Notifications"_s));
+
+        const Result state = run(keekCopy, {u"state"_s});
+        QCOMPARE(state.exitCode, 2);
+        QVERIFY(state.err.contains("Rebuild Keek and install it again"_L1));
+        QVERIFY(state.err.contains("Qt_6.11_PRIVATE_API"_L1));
+        QVERIFY(notifications.bodies.isEmpty());
+
+        const Result show = run(keekCopy, {u"show"_s, m_fileA});
+        QCOMPARE(show.exitCode, 2);
+        QCOMPARE(notifications.bodies.size(), 1);
+        QVERIFY(notifications.bodies.constFirst().contains("Rebuild Keek and install it again"_L1));
+
+        bus.unregisterService(u"org.freedesktop.Notifications"_s);
+        bus.unregisterObject(u"/org/freedesktop/Notifications"_s);
     }
 
     void daemonStarts()

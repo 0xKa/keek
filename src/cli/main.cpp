@@ -9,6 +9,8 @@
 #include <QDBusServiceWatcher>
 #include <QDir>
 #include <QEventLoop>
+#include <QFileInfo>
+#include <QProcess>
 #include <QTextStream>
 #include <QTimer>
 
@@ -23,7 +25,13 @@ enum ExitCode {
     DaemonError = 3,
 };
 
+enum class Report {
+    Terminal,
+    Desktop,
+};
+
 constexpr int callTimeoutMs = 3000;
+constexpr int probeTimeoutMs = 3000;
 
 void printUsage(QTextStream &out)
 {
@@ -73,7 +81,90 @@ QDBusMessage methodCall(const QString &method, const QVariantList &arguments)
     return message;
 }
 
-int call(const QString &method, const QVariantList &arguments = {}, QString *reply = nullptr)
+struct StartFailure {
+    QString summary;
+    QString detail;
+};
+
+bool isLibraryError(const QString &line)
+{
+    return line.contains("not found (required by"_L1) || line.contains("cannot open shared object file"_L1) || line.contains("symbol lookup error"_L1);
+}
+
+StartFailure probeDaemon()
+{
+    const QString path = QCoreApplication::applicationDirPath() + u"/keekd"_s;
+    if (!QFileInfo(path).isExecutable()) {
+        return {u"keekd is not installed next to keek"_s, path};
+    }
+
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(u"QT_QPA_PLATFORM"_s, u"offscreen"_s);
+    QProcess probe;
+    probe.setProcessEnvironment(environment);
+    probe.start(path, {u"--version"_s});
+    if (!probe.waitForFinished(probeTimeoutMs)) {
+        probe.kill();
+        probe.waitForFinished();
+        return {};
+    }
+    if (probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
+        return {};
+    }
+
+    const QString detail = QString::fromLocal8Bit(probe.readAllStandardError()).trimmed().section(u'\n', 0, 0);
+    if (isLibraryError(detail)) {
+        return {u"keekd cannot start because the Qt or KDE libraries changed since Keek was built. Rebuild Keek and install it again."_s, detail};
+    }
+    return {u"keekd cannot start"_s, detail};
+}
+
+void notify(const StartFailure &failure)
+{
+    QDBusMessage message = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s,
+                                                          u"/org/freedesktop/Notifications"_s,
+                                                          u"org.freedesktop.Notifications"_s,
+                                                          u"Notify"_s);
+    const QString body = failure.detail.isEmpty() ? failure.summary : failure.summary + u"\n\n"_s + failure.detail;
+    message.setArguments({u"Keek"_s,
+                          0u,
+                          QStringLiteral(KEEK_APP_ID),
+                          u"Keek cannot show previews"_s,
+                          body.toHtmlEscaped(),
+                          QStringList{},
+                          QVariantMap{{u"desktop-entry"_s, QStringLiteral(KEEK_APP_ID)}},
+                          -1});
+    QDBusConnection::sessionBus().call(message, QDBus::Block, callTimeoutMs);
+}
+
+bool isStartError(const QDBusError &error)
+{
+    return error.name().startsWith("org.freedesktop.DBus.Error.Spawn."_L1) || error.message().contains("Could not activate"_L1);
+}
+
+int daemonNotRunning(const QDBusError &error, Report report)
+{
+    QTextStream err(stderr);
+    StartFailure failure = probeDaemon();
+    if (failure.summary.isEmpty() && isStartError(error)) {
+        failure = {u"keekd failed to start. Its log is in the user journal: journalctl --user -t keekd"_s, error.message()};
+    }
+    if (failure.summary.isEmpty()) {
+        err << "keek: keekd is not running\n";
+        return DaemonUnreachable;
+    }
+
+    err << "keek: " << failure.summary << '\n';
+    if (!failure.detail.isEmpty()) {
+        err << "keek: " << failure.detail << '\n';
+    }
+    if (report == Report::Desktop) {
+        notify(failure);
+    }
+    return DaemonUnreachable;
+}
+
+int call(const QString &method, const QVariantList &arguments = {}, Report report = Report::Terminal, QString *reply = nullptr)
 {
     const QDBusMessage response = QDBusConnection::sessionBus().call(methodCall(method, arguments), QDBus::Block, callTimeoutMs);
     if (response.type() != QDBusMessage::ErrorMessage) {
@@ -84,8 +175,11 @@ int call(const QString &method, const QVariantList &arguments = {}, QString *rep
     }
 
     QTextStream err(stderr);
-    switch (QDBusError(response).type()) {
-    case QDBusError::ServiceUnknown:
+    const QDBusError error(response);
+    if (error.type() == QDBusError::ServiceUnknown || isStartError(error)) {
+        return daemonNotRunning(error, report);
+    }
+    switch (error.type()) {
     case QDBusError::Disconnected:
         err << "keek: keekd is not running\n";
         return DaemonUnreachable;
@@ -140,7 +234,7 @@ int main(int argc, char **argv)
     QStringList arguments = app.arguments().mid(1);
     const QString token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
     if (arguments.isEmpty()) {
-        return call(u"OpenWindow"_s, {token});
+        return call(u"OpenWindow"_s, {token}, Report::Desktop);
     }
 
     QTextStream out(stdout);
@@ -159,7 +253,7 @@ int main(int argc, char **argv)
         if (arguments.isEmpty()) {
             return usageError(u"%1 needs at least one path"_s.arg(command));
         }
-        return call(command == "show"_L1 ? u"Show"_s : u"Toggle"_s, {absolutePaths(arguments), token});
+        return call(command == "show"_L1 ? u"Show"_s : u"Toggle"_s, {absolutePaths(arguments), token}, Report::Desktop);
     }
 
     if (command == "screenshot"_L1) {
@@ -203,7 +297,7 @@ int main(int argc, char **argv)
     }
     if (command == "state"_L1) {
         QString json;
-        const int result = call(u"State"_s, {}, &json);
+        const int result = call(u"State"_s, {}, Report::Terminal, &json);
         if (result == Ok) {
             out << json << '\n';
         }
