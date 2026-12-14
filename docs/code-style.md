@@ -63,6 +63,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | One notify signal per setting | `Binding on` writes its value again whenever the property's notify signal fires. When two settings shared one signal, changing one wiped an unapplied edit to the other. A shared `changed` signal is fine for C++ listeners, beside the per-property ones. |
 | Colour controls from the view's palette | Set `color` on a `Label` and `icon.color` on a button from `view.palette`. The Controls style may use other colours than the popup's background. |
 | Select text from your own state | A `TextEdit` that shows a selection kept elsewhere calls `select()` when that state changes, or when `TextHighlighter` emits `applied`. Never from `onTextChanged`: on Qt 6.10 `select()` emits `textChanged` before it moves the selection, and the handler called itself until the stack ran out. A binding that reads the `TextEdit`'s `length` loops the same way. |
+| Curve-rendered shapes only in views | `Shape.CurveRenderer` loses its drawing when the popup is hidden and shown again, and a shape that was synced before stays blank. Use it only in views, which are created for each preview. A shape that lives as long as the popup, such as `CheckMark` in `CopyNotice`, keeps the default renderer. Offscreen tests don't show this; check it in a headless KWin session. |
 | No sound in tests | Anything that shows audio or video runs with `KEEK_AUTOPLAY=0`. |
 
 ## Bash

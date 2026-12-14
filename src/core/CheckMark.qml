@@ -8,7 +8,6 @@ Shape {
 
     width: Metrics.copyIconSize
     height: Metrics.copyIconSize
-    preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
         strokeColor: check.color
