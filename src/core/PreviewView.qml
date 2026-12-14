@@ -14,4 +14,8 @@ Item {
     property bool ready: false
     property bool presentable: preview.ready
     property string error: ""
+
+    function selectedText(): string {
+        return "";
+    }
 }

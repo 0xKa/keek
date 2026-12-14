@@ -305,12 +305,14 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Shift + ← or → | Go back or forward 5 seconds in audio or video. |
 | Enter | Close the popup and open the file in its default application. |
 | P | Pin the popup, or unpin it. |
+| Ctrl + C | Copy the selected text, or the file's full path when nothing is selected. |
+| Ctrl + Shift + C | Copy the file's name. |
 | Space or Esc | Close the popup. |
 | Middle click | Close the popup, as Esc does. A `TapHandler` on the root of `Popup.qml` takes it anywhere in the popup. |
 
 **Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
 
-`Popup.qml` handles the arrows without modifiers, Enter, P, Space and Esc. Every other key goes to the view first. When a key changes, update the Keys tab in `KeysPage.qml` too. The text and PDF views scroll with `KeyScroller.qml` and show their position with `ScrollMarker.qml`.
+`Popup.qml` handles the arrows without modifiers, Enter, P, Space, Esc and the copy keys. Every other key goes to the view first. For Ctrl + C it asks the view for `selectedText()`, which `PreviewView` declares and returns empty; a view that lets you select text overrides it. `Controller::copy` puts the text on the clipboard and logs how many characters it copied. When a key changes, update the Keys tab in `KeysPage.qml` too. The text and PDF views scroll with `KeyScroller.qml` and show their position with `ScrollMarker.qml`.
 
 ### Which files the arrows move through
 
@@ -472,7 +474,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 |---|---|---|
 | `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
-| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
+| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |

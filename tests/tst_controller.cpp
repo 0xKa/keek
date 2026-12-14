@@ -7,7 +7,9 @@
 #include "popupwindow.h"
 #include "testenvironment.h"
 
+#include <QClipboard>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -253,6 +255,23 @@ private Q_SLOTS:
         QVERIFY(showAndActivate(controller, fileA()));
 
         QTest::keyClick(controller.window()->quickWindow(), Qt::Key_A);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+    }
+
+    void copyKeysCopyThePathOrTheName()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fileA()));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        QClipboard *clipboard = QGuiApplication::clipboard();
+        clipboard->clear();
+
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), fileA());
+
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(clipboard->text(), u"text-plain.txt"_s);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
     }
 

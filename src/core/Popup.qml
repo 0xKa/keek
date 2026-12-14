@@ -122,8 +122,32 @@ Rectangle {
         acceptedButtons: Qt.MiddleButton
         onTapped: root.controller.hide()
     }
+    function selectedText(): string {
+        return !root.failed && root.view !== null ? root.view.selectedText() : "";
+    }
+
+    function copy(nameOnly: bool) {
+        const selected = nameOnly ? "" : root.selectedText();
+        root.controller.copy(selected !== "" ? selected : nameOnly ? root.controller.currentFileName : root.controller.currentFile);
+    }
+
     Keys.onPressed: event => {
-        if ((event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier) {
+        const modifiers = event.modifiers & ~Qt.KeypadModifier;
+        if (event.key === Qt.Key_C && modifiers === (Qt.ControlModifier | Qt.ShiftModifier)) {
+            if (!event.isAutoRepeat) {
+                root.copy(true);
+            }
+            event.accepted = true;
+            return;
+        }
+        if (event.matches(StandardKey.Copy)) {
+            if (!event.isAutoRepeat) {
+                root.copy(false);
+            }
+            event.accepted = true;
+            return;
+        }
+        if (modifiers !== Qt.NoModifier) {
             return;
         }
         switch (event.key) {

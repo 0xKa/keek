@@ -10,8 +10,10 @@
 
 #include <KIO/OpenUrlJob>
 
+#include <QClipboard>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QImage>
 #include <QJsonArray>
 
@@ -272,6 +274,15 @@ void Controller::openCurrentFile()
         m_opener(file, token);
         closePopup();
     });
+}
+
+void Controller::copy(const QString &text)
+{
+    if (!m_window->isVisible() || text.isEmpty()) {
+        return;
+    }
+    QGuiApplication::clipboard()->setText(text);
+    qCInfo(lcKeek) << "copy" << text.size() << "characters";
 }
 
 void Controller::useFallback(const QString &reason)

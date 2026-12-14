@@ -65,6 +65,16 @@ Item {
                 }
 
                 Label {
+                    Kirigami.FormData.label: qsTr("Ctrl+C")
+                    text: qsTr("Copy the selected text, or the file's path when nothing is selected")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Ctrl+Shift+C")
+                    text: qsTr("Copy the file's name")
+                }
+
+                Label {
                     Kirigami.FormData.label: qsTr("Space or Esc")
                     text: qsTr("Close the popup")
                 }
