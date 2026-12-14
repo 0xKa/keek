@@ -346,7 +346,7 @@ private Q_SLOTS:
     void quitStopsTheDaemon()
     {
         QCOMPARE(keek({u"quit"_s}).exitCode, 0);
-        QVERIFY(m_daemon.waitForFinished(5000));
+        QTRY_COMPARE_WITH_TIMEOUT(m_daemon.state(), QProcess::NotRunning, 5000);
         QCOMPARE(m_daemon.exitStatus(), QProcess::NormalExit);
         QCOMPARE(m_daemon.exitCode(), 0);
         QCOMPARE(keek({u"state"_s}).exitCode, 2);
