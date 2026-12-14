@@ -106,7 +106,7 @@ Item {
 
                 Label {
                     Kirigami.FormData.label: qsTr("Drag")
-                    text: qsTr("Select text in a text file, a file's details or an error message. Double click selects a word, Shift+click extends the selection")
+                    text: qsTr("Select text in a text file, a file's details or an error message. Double click selects a word, triple click a line, Shift+click extends the selection")
                 }
 
                 Label {

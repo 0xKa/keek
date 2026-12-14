@@ -2,6 +2,9 @@
 
 #include <KConfigGroup>
 
+#include <QGuiApplication>
+#include <QStyleHints>
+
 #include <algorithm>
 
 using namespace Qt::StringLiterals;
@@ -16,12 +19,24 @@ DesktopSettings::DesktopSettings(QObject *parent)
             read();
         }
     });
+    connect(QGuiApplication::styleHints(), &QStyleHints::mouseDoubleClickIntervalChanged, this, &DesktopSettings::doubleClickIntervalChanged);
+    connect(QGuiApplication::styleHints(), &QStyleHints::startDragDistanceChanged, this, &DesktopSettings::dragDistanceChanged);
     read();
 }
 
 double DesktopSettings::animationFactor() const
 {
     return m_animationFactor;
+}
+
+int DesktopSettings::doubleClickInterval() const
+{
+    return QGuiApplication::styleHints()->mouseDoubleClickInterval();
+}
+
+int DesktopSettings::dragDistance() const
+{
+    return QGuiApplication::styleHints()->startDragDistance();
 }
 
 void DesktopSettings::read()

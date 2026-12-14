@@ -17,6 +17,8 @@
 #include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QJsonObject>
+#include <QMouseEvent>
+#include <QPointer>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
@@ -115,6 +117,20 @@ void dragBetween(QQuickWindow *window, QPoint from, QPoint to)
         QTest::mouseMove(window, from + (to - from) * i / 5);
     }
     QTest::mouseRelease(window, Qt::LeftButton, {}, to);
+}
+
+void tripleClick(QQuickWindow *window, QPoint point)
+{
+    static quint64 timestamp = 1'000'000'000;
+    timestamp += 1'000'000;
+    for (int click = 0; click < 3; ++click) {
+        for (const QEvent::Type type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+            const Qt::MouseButtons buttons = type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton;
+            QMouseEvent event(type, point, window->mapToGlobal(point), Qt::LeftButton, buttons, Qt::NoModifier);
+            event.setTimestamp(timestamp += 20);
+            QCoreApplication::sendEvent(window, &event);
+        }
+    }
 }
 
 QString writeLines(const QTemporaryDir &dir, int count)
@@ -624,6 +640,10 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(clipboard->text(), size->property("text").toString());
 
+        tripleClick(window, pointAt(type, int(typeName.size() / 2)));
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), typeName);
+
         const QString message = u"This PDF is protected by a password."_s;
         controller.show({fixture(u"pdf-password.pdf"_s)});
         QTRY_COMPARE(status(controller), u"error"_s);
@@ -645,6 +665,53 @@ private Q_SLOTS:
         QTest::mouseDClick(window, Qt::LeftButton, {}, pointAt(edit, 7));
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(QGuiApplication::clipboard()->text(), u"fixture"_s);
+    }
+
+    void tripleClickSelectsALineWithItsLineEnd()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"windows.txt"_s);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("first line\r\nsecond line\r\nthird\r\n");
+        file.close();
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+
+        const QPoint point = pointAt(edit, 14);
+        QTest::mouseDClick(window, Qt::LeftButton, {}, point);
+        QTest::mouseClick(window, Qt::LeftButton, {}, point);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), u"second line\r\n"_s);
+    }
+
+    void tripleClickOnAChunksLastLineKeepsItsLineEnd()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = writeLines(dir, 650);
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QPointer<QQuickItem> edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+        const int lastLine = int(edit->property("length").toInt() - QByteArrayView("line 99").size());
+        for (int i = 0; i < 200 && edit && pointAt(edit, lastLine).y() > window->height() / 2; ++i) {
+            QTest::keyClick(window, Qt::Key_Down, Qt::ControlModifier);
+        }
+        QVERIFY(edit);
+
+        const QPoint point = pointAt(edit, lastLine + 2);
+        QTest::mouseDClick(window, Qt::LeftButton, {}, point);
+        QTest::mouseClick(window, Qt::LeftButton, {}, point);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), u"line 99\n"_s);
     }
 
     void selectAllCopiesEveryChunkOfALongFile()

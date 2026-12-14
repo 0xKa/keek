@@ -89,6 +89,21 @@ PreviewView {
         view.cursorPosition = end;
     }
 
+    function selectLineAt(x: real, y: real) {
+        if (!view.moveCursor(x, y, false)) {
+            return;
+        }
+        const piece = view.cursorPiece;
+        const line = file.lineAt(piece, view.cursorPosition);
+        view.anchorPosition = line.x;
+        if (line.y >= file.pieceLength(piece) && piece < file.pieceCount - 1) {
+            view.cursorPiece = piece + 1;
+            view.cursorPosition = 0;
+        } else {
+            view.cursorPosition = line.y;
+        }
+    }
+
     function showSelection(edit: TextEdit, range: point) {
         const length = edit.length;
         const from = Math.min(range.x, length);
@@ -206,20 +221,51 @@ PreviewView {
         id: selectionArea
 
         property point pointer: Qt.point(0, 0)
+        property point pressPoint: Qt.point(0, 0)
+        property bool holdingSelection: false
+
+        function near(x: real, y: real): bool {
+            return Math.abs(x - selectionArea.pressPoint.x) + Math.abs(y - selectionArea.pressPoint.y) < DesktopSettings.dragDistance;
+        }
 
         anchors.fill: parent
         anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
         acceptedButtons: Qt.LeftButton
         cursorShape: Qt.IBeamCursor
         onPressed: mouse => {
+            const tripleClick = tripleClickTimer.running && selectionArea.near(mouse.x, mouse.y);
+            tripleClickTimer.stop();
             selectionArea.pointer = Qt.point(mouse.x, mouse.y);
-            view.moveCursor(mouse.x, mouse.y, (mouse.modifiers & Qt.ShiftModifier) !== 0 && view.anchorPiece >= 0);
+            selectionArea.pressPoint = selectionArea.pointer;
+            selectionArea.holdingSelection = tripleClick;
+            if (tripleClick) {
+                view.selectLineAt(mouse.x, mouse.y);
+            } else {
+                view.moveCursor(mouse.x, mouse.y, (mouse.modifiers & Qt.ShiftModifier) !== 0 && view.anchorPiece >= 0);
+            }
         }
         onPositionChanged: mouse => {
             selectionArea.pointer = Qt.point(mouse.x, mouse.y);
+            if (selectionArea.holdingSelection && selectionArea.near(mouse.x, mouse.y)) {
+                return;
+            }
+            selectionArea.holdingSelection = false;
             view.moveCursor(mouse.x, mouse.y, true);
         }
-        onDoubleClicked: mouse => view.selectWordAt(mouse.x, mouse.y)
+        onDoubleClicked: mouse => {
+            if (selectionArea.holdingSelection) {
+                return;
+            }
+            view.selectWordAt(mouse.x, mouse.y);
+            selectionArea.holdingSelection = true;
+            tripleClickTimer.restart();
+        }
+    }
+
+    Timer {
+        id: tripleClickTimer
+
+        interval: DesktopSettings.doubleClickInterval
     }
 
     Timer {

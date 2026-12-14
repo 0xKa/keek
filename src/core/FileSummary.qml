@@ -75,6 +75,17 @@ Column {
                     summary.claimSelection(detail);
                 }
             }
+
+            TapHandler {
+                id: detailTaps
+
+                acceptedButtons: Qt.LeftButton
+                onTapped: (eventPoint, button) => {
+                    if (detailTaps.tapCount === 3) {
+                        detail.selectAll();
+                    }
+                }
+            }
         }
     }
 
@@ -114,6 +125,17 @@ Column {
             onSelectedTextChanged: {
                 if (messageText.selectedText !== "") {
                     summary.claimSelection(messageText);
+                }
+            }
+
+            TapHandler {
+                id: messageTaps
+
+                acceptedButtons: Qt.LeftButton
+                onTapped: (eventPoint, button) => {
+                    if (messageTaps.tapCount === 3) {
+                        messageText.selectAll();
+                    }
                 }
             }
         }

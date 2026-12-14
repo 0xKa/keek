@@ -221,6 +221,21 @@ private Q_SLOTS:
         QCOMPARE(file.textBetween(0, 3, 0, 6), u"cd\r\n"_s);
     }
 
+    void textFileFindsTheLineAtAPosition()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, u"lines.txt"_s, "ab\r\ncd\nef");
+
+        TextFile file;
+        file.setSource(QUrl::fromLocalFile(path));
+        QCOMPARE(file.lineAt(0, 1), QPoint(0, 3));
+        QCOMPARE(file.lineAt(0, 2), QPoint(0, 3));
+        QCOMPARE(file.lineAt(0, 4), QPoint(3, 6));
+        QCOMPARE(file.lineAt(0, 7), QPoint(6, 8));
+        QCOMPARE(file.textBetween(0, 0, 0, 3), u"ab\r\n"_s);
+        QCOMPARE(file.lineAt(1, 0), QPoint());
+    }
+
     void textFileRejectsBinaryData()
     {
         TextFile file;

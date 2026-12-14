@@ -43,6 +43,16 @@ int longestLine(QStringView text, int tabWidth)
     return std::max(longest, column);
 }
 
+bool isLineBreak(QChar character)
+{
+    return character == u'\n' || character == u'\r' || character == QChar::ParagraphSeparator;
+}
+
+int positionAt(QStringView text, qsizetype offset)
+{
+    return int(offset - text.first(offset).count(u"\r\n"));
+}
+
 qsizetype offsetAt(QStringView text, int position)
 {
     qsizetype offset = 0;
@@ -194,6 +204,27 @@ QString TextFile::textBetween(int startPiece, int startPosition, int endPiece, i
     const qsizetype start = pieceStart(startPiece) + offsetAt(pieceView(startPiece), startPosition);
     const qsizetype end = pieceStart(endPiece) + offsetAt(pieceView(endPiece), endPosition);
     return end > start ? m_text.sliced(start, end - start) : QString();
+}
+
+QPoint TextFile::lineAt(int piece, int position) const
+{
+    if (piece < 0 || piece >= pieceCount()) {
+        return {};
+    }
+    const QStringView text = pieceView(piece);
+    const qsizetype offset = offsetAt(text, position);
+    qsizetype start = offset;
+    while (start > 0 && !isLineBreak(text.at(start - 1))) {
+        --start;
+    }
+    qsizetype end = offset;
+    while (end < text.size() && !isLineBreak(text.at(end))) {
+        ++end;
+    }
+    if (end < text.size()) {
+        end += text.sliced(end).startsWith(u"\r\n") ? 2 : 1;
+    }
+    return {positionAt(text, start), positionAt(text, end)};
 }
 
 void TextFile::measure()

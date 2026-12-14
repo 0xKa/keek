@@ -3,6 +3,7 @@
 #include <QFont>
 #include <QList>
 #include <QObject>
+#include <QPoint>
 #include <QUrl>
 #include <QtQmlIntegration/qqmlintegration.h>
 
@@ -55,6 +56,7 @@ public:
     int pieceCount() const;
     Q_INVOKABLE int pieceLength(int piece) const;
     Q_INVOKABLE QString textBetween(int startPiece, int startPosition, int endPiece, int endPosition) const;
+    Q_INVOKABLE QPoint lineAt(int piece, int position) const;
 
 Q_SIGNALS:
     void sourceChanged();
