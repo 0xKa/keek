@@ -46,8 +46,8 @@ jobs:
       - name: Run the unit tests
         run: ctest --preset dev -L unit
 
-      - name: Run the controller and command-line tests
-        run: ctest --preset dev -R '^(controller|cli)$'
+      - name: Run the controller, selection and command-line tests
+        run: ctest --preset dev -R '^(controller|selection|cli)$'
 
       - name: Lint the QML
         run: cmake --build --preset dev --target all_qmllint
@@ -104,8 +104,8 @@ jobs:
       - name: Run the unit tests
         run: ctest --preset dev -L unit
 
-      - name: Run the controller and command-line tests
-        run: ctest --preset dev -R '^(controller|cli)$'
+      - name: Run the controller, selection and command-line tests
+        run: ctest --preset dev -R '^(controller|selection|cli)$'
 
       - name: Lint the QML
         run: cmake --build --preset dev --target all_qmllint

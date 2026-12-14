@@ -489,7 +489,8 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 | `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line and Windows line ends), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
-| `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, selecting and copying text, details and errors, the media keys and a thumbnail. Runs on a private bus. |
+| `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
+| `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, the details and error lines, and that the wheel still scrolls. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
 | `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Preview with Keek action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It moves to another file and closes, triggers the action again to see that Dolphin now passes that file, and checks that a folder no window shows opens no window. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |
@@ -508,7 +509,7 @@ The `fedora` job runs in a `fedora:45` container. It installs the build packages
 
 1. Builds with `cmake --workflow --preset build`.
 2. Runs the `unit` tests.
-3. Runs the `controller` and `cli` tests.
+3. Runs the `controller`, `selection` and `cli` tests.
 4. Runs the QML linter.
 5. Runs the `clang-format` target and fails if it changed any file.
 6. Renders the screenshot page and attaches it to the run as the `screenshots` artifact. Download it from the run's summary page to see how a change looks before merging it.
