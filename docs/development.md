@@ -7,10 +7,10 @@ How to build, run and test Keek. The Dolphin side is in [dolphin-shortcut.md](do
 Keek is a previewer for Dolphin, not for one distribution. It needs:
 
 - **KDE Plasma 6 with Dolphin.**
-- **Qt 6.8 or newer** and **KDE Frameworks 6.23 or newer**, the minimums `CMakeLists.txt` asks for. KDE Frameworks 6.23 brings KConfig's constructor that reads from a `QIODevice`. Nothing builds against these minimums, so an older Qt or KDE Frameworks that meets them is untested.
+- **Qt 6.8 or newer** and **KDE Frameworks 6.23 or newer**, the minimums `CMakeLists.txt` asks for. KDE Frameworks 6.23 brings KConfig's constructor that reads from a `QIODevice`. The oldest versions CI builds with are Qt 6.10 and KDE Frameworks 6.24, on Ubuntu 26.04, so Qt 6.8 and 6.9 and KDE Frameworks 6.23 are untested.
 - **Wayland** is the main target. The code has an X11 path, where it skips the Wayland activation token, but X11 has not been tested.
 
-**Tested on** Fedora 45 with Plasma 6.8, Dolphin 26.12, KDE Frameworks 6.33 and Qt 6.12. CI builds and tests in a `fedora:45` container. Any distribution with the versions above should work; the Dolphin and KDE Frameworks versions matter more than the distribution, because they decide the shortcut file, the service-menu folder and KIO's behaviour.
+**Tested on** Fedora 45 with Plasma 6.8, Dolphin 26.12, KDE Frameworks 6.33 and Qt 6.12. CI builds and tests in `fedora:45` and `ubuntu:26.04` containers. Any distribution with the versions above should work; the Dolphin and KDE Frameworks versions matter more than the distribution, because they decide the shortcut file, the service-menu folder and KIO's behaviour.
 
 Fedora:
 
@@ -21,7 +21,7 @@ sudo dnf install cmake ninja-build extra-cmake-modules \
   kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-karchive-devel kf6-kirigami
 ```
 
-Ubuntu 26.04, untested: every package exists, but Keek has not been built with them. Ubuntu 26.04 ships Qt 6.10 and KDE Frameworks 6.24.
+Ubuntu 26.04, with Qt 6.10 and KDE Frameworks 6.24. CI builds and tests with these packages, but nobody has tried Keek in Dolphin on a Kubuntu desktop yet.
 
 ```bash
 sudo apt install cmake ninja-build extra-cmake-modules \
@@ -32,7 +32,7 @@ sudo apt install cmake ninja-build extra-cmake-modules \
   qml6-module-org-kde-kirigami qml6-module-org-kde-breeze \
   qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
   qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript \
-  qml6-module-qtquick-pdf qml6-module-qtmultimedia \
+  qml6-module-qtquick-pdf qml6-module-qtmultimedia qt6-svg-plugins \
   clang-format qdbus-qt6
 ```
 
@@ -486,7 +486,9 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 ### CI
 
-GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull request, in a `fedora:45` container. A push or pull request that only changes `docs/`, `README.md` or `LICENSE` does not start a run; start one by hand from the Actions tab if needed. A newer push cancels the run still going for the same branch. It installs the build packages, then:
+GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull request. A push or pull request that only changes `docs/`, `README.md` or `LICENSE` does not start a run; start one by hand from the Actions tab if needed. A newer push cancels the run still going for the same branch. It has two jobs, and both must pass.
+
+The `build` job runs in a `fedora:45` container. It installs the build packages, then:
 
 1. Builds with `cmake --workflow --preset build`.
 2. Runs the `unit` tests.
@@ -494,6 +496,8 @@ GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every
 4. Runs the QML linter.
 5. Runs the `clang-format` target and fails if it changed any file.
 6. Renders the screenshot page and attaches it to the run as the `screenshots` artifact. Download it from the run's summary page to see how a change looks before merging it.
+
+The `ubuntu` job runs in an `ubuntu:26.04` container, with the Ubuntu packages listed under "Requirements". It runs steps 1 to 4. Its Qt 6.10 is older than Fedora's, so it catches code that needs a newer Qt than `CMakeLists.txt` asks for. It skips the formatting check, because Ubuntu's `clang-format` is a different version from Fedora's and can format the same code differently, and the screenshot page, because the Fedora job already makes one.
 
 `.github/workflows/release.yml` runs when a `v*` tag is pushed. It runs `ci.yml` as its first job, then publishes the GitHub release, as described under "Releasing".
 

@@ -71,3 +71,41 @@ jobs:
         with:
           name: screenshots
           path: build/screenshots/
+
+  ubuntu:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git g++ cmake ninja-build extra-cmake-modules \
+            qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-dev-tools \
+            qt6-pdf-dev qt6-multimedia-dev qt6-image-formats-plugins \
+            libkf6windowsystem-dev libkf6kio-dev libkf6syntaxhighlighting-dev \
+            libkf6coreaddons-dev libkf6dbusaddons-dev libkf6archive-dev libkf6config-dev \
+            qml6-module-org-kde-kirigami qml6-module-org-kde-breeze \
+            qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
+            qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript \
+            qml6-module-qtquick-pdf qml6-module-qtmultimedia qt6-svg-plugins \
+            qdbus-qt6 dbus-daemon dbus-bin procps diffutils
+
+      - uses: actions/checkout@v7
+
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Build
+        run: cmake --workflow --preset build
+
+      - name: Run the unit tests
+        run: ctest --preset dev -L unit
+
+      - name: Run the controller and command-line tests
+        run: ctest --preset dev -R '^(controller|cli)$'
+
+      - name: Lint the QML
+        run: cmake --build --preset dev --target all_qmllint
