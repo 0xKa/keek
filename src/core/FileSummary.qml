@@ -12,6 +12,18 @@ Column {
     property string message
     property string messageIcon: "dialog-warning"
     readonly property bool finished: thumbnail.finished
+    property TextEdit selectedLine: null
+
+    function selectedText(): string {
+        return summary.selectedLine !== null ? summary.selectedLine.selectedText : "";
+    }
+
+    function claimSelection(line: TextEdit) {
+        if (summary.selectedLine !== null && summary.selectedLine !== line) {
+            summary.selectedLine.deselect();
+        }
+        summary.selectedLine = line;
+    }
 
     spacing: Metrics.detailSpacing
 
@@ -41,15 +53,28 @@ Column {
     Repeater {
         model: summary.details
 
-        Text {
+        TextEdit {
+            id: detail
+
             required property string modelData
             required property int index
 
             anchors.horizontalCenter: parent.horizontalCenter
             color: summary.palette.windowText
-            opacity: index === 0 ? 1 : Metrics.mutedOpacity
-            font.pointSize: index === 0 ? Metrics.messageFontSize : Metrics.detailFontSize
-            text: modelData
+            selectionColor: summary.palette.highlight
+            selectedTextColor: summary.palette.highlightedText
+            opacity: detail.index === 0 ? 1 : Metrics.mutedOpacity
+            font.pointSize: detail.index === 0 ? Metrics.messageFontSize : Metrics.detailFontSize
+            textFormat: TextEdit.PlainText
+            readOnly: true
+            selectByMouse: true
+            activeFocusOnPress: false
+            text: detail.modelData
+            onSelectedTextChanged: {
+                if (detail.selectedText !== "") {
+                    summary.claimSelection(detail);
+                }
+            }
         }
     }
 
@@ -71,13 +96,26 @@ Column {
             name: summary.message !== "" ? summary.messageIcon : ""
         }
 
-        Text {
+        TextEdit {
+            id: messageText
+
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, Metrics.messageWidth)
-            wrapMode: Text.WordWrap
+            width: Math.min(messageText.implicitWidth, Metrics.messageWidth)
+            wrapMode: TextEdit.WordWrap
             color: summary.palette.windowText
+            selectionColor: summary.palette.highlight
+            selectedTextColor: summary.palette.highlightedText
             font.pointSize: Metrics.messageFontSize
+            textFormat: TextEdit.PlainText
+            readOnly: true
+            selectByMouse: true
+            activeFocusOnPress: false
             text: summary.message
+            onSelectedTextChanged: {
+                if (messageText.selectedText !== "") {
+                    summary.claimSelection(messageText);
+                }
+            }
         }
     }
 }

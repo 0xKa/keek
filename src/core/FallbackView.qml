@@ -3,6 +3,10 @@ import QtQuick
 PreviewView {
     id: view
 
+    function selectedText(): string {
+        return overview.selectedText();
+    }
+
     ready: overview.finished
     error: view.fileError
     preferredWidth: overview.finished ? overview.implicitWidth : 0

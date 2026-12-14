@@ -7,6 +7,10 @@ PreviewView {
 
     readonly property int hiddenEntries: info.fileCount + info.folderCount - info.entries.length
 
+    function selectedText(): string {
+        return summary.selectedText();
+    }
+
     function countText(): string {
         const files = info.fileCount === 1 ? qsTr("1 file") : qsTr("%1 files").arg(info.fileCount);
         const folders = info.folderCount === 1 ? qsTr("1 folder") : qsTr("%1 folders").arg(info.folderCount);
@@ -41,6 +45,8 @@ PreviewView {
         spacing: Metrics.sectionSpacing
 
         FileSummary {
+            id: summary
+
             anchors.horizontalCenter: parent.horizontalCenter
             thumbnails: false
             iconName: fileDetails.iconName

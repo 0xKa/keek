@@ -89,6 +89,18 @@ QQuickItem *firstVisibleTextEdit(QQuickWindow *window)
     return first;
 }
 
+QQuickItem *textEditShowing(QQuickWindow *window, const QString &text)
+{
+    QList<QQuickItem *> edits;
+    collectTextEdits(window->contentItem(), &edits);
+    for (QQuickItem *edit : std::as_const(edits)) {
+        if (edit->property("text").toString() == text) {
+            return edit;
+        }
+    }
+    return nullptr;
+}
+
 QPoint pointAt(QQuickItem *edit, int position)
 {
     QRectF rectangle;
@@ -586,6 +598,40 @@ private Q_SLOTS:
         QTest::mouseClick(window, Qt::LeftButton, Qt::ShiftModifier, pointAt(edit, 28));
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(clipboard->text(), u"third"_s);
+    }
+
+    void theDetailsAndErrorsCanBeSelected()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"empty"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QClipboard *clipboard = QGuiApplication::clipboard();
+
+        QQuickItem *type = firstVisibleTextEdit(window);
+        QVERIFY(type);
+        const QString typeName = type->property("text").toString();
+        QVERIFY(!typeName.isEmpty());
+        dragBetween(window, pointAt(type, 0), pointAt(type, int(typeName.size())));
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), typeName);
+
+        QList<QQuickItem *> edits;
+        collectTextEdits(window->contentItem(), &edits);
+        QVERIFY(edits.size() >= 2);
+        QQuickItem *size = edits.at(1);
+        dragBetween(window, pointAt(size, 0), pointAt(size, int(size->property("text").toString().size())));
+        QCOMPARE(type->property("selectedText").toString(), QString());
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), size->property("text").toString());
+
+        const QString message = u"This PDF is protected by a password."_s;
+        controller.show({fixture(u"pdf-password.pdf"_s)});
+        QTRY_COMPARE(status(controller), u"error"_s);
+        QQuickItem *error = nullptr;
+        QTRY_VERIFY((error = textEditShowing(window, message)) != nullptr);
+        dragBetween(window, pointAt(error, 0), pointAt(error, int(message.size())));
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), message);
     }
 
     void doubleClickSelectsAWord()

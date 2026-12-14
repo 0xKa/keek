@@ -5,6 +5,10 @@ import QtQuick
 PreviewView {
     id: view
 
+    function selectedText(): string {
+        return summary.selectedText();
+    }
+
     function countText(): string {
         const files = info.fileCount === 1 ? qsTr("1 file") : qsTr("%1 files").arg(info.fileCount);
         const folders = info.folderCount === 1 ? qsTr("1 folder") : qsTr("%1 folders").arg(info.folderCount);
@@ -40,6 +44,8 @@ PreviewView {
         visible: !info.loading && !info.failed
 
         FileSummary {
+            id: summary
+
             anchors.horizontalCenter: parent.horizontalCenter
             thumbnails: false
             iconName: fileDetails.iconName

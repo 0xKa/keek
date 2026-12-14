@@ -9,6 +9,10 @@ Item {
     property alias messageIcon: summary.messageIcon
     readonly property bool finished: !fileDetails.exists || !overview.thumbnails || summary.finished
 
+    function selectedText(): string {
+        return summary.selectedText();
+    }
+
     implicitWidth: summary.implicitWidth + Metrics.margin * 2
     implicitHeight: summary.implicitHeight + Metrics.margin * 2
 

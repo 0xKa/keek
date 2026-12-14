@@ -261,6 +261,7 @@ A text file's preview can be selected with the mouse, and Ctrl + C copies the se
 - **Positions count the way `QTextDocument` does.** `QTextDocument` counts a Windows line end, `\r\n`, as one position. `TextFile::textBetween()` maps the positions back to the text as loaded and returns it unchanged, including its line ends. `TextFile::pieceLength()` uses the same count.
 - **Dragging past the top or bottom scrolls.** A timer scrolls by how far the pointer is past the edge, at most `Metrics.selectionScrollMaximumStep` pixels a tick, and moves the cursor to the line now under the edge.
 - **Mouse and keys.** Dragging selects, a double click selects a word, Shift + click extends the selection, and Ctrl + A selects the whole file. A plain click clears the selection.
+- **Details and errors can be selected too.** `FileSummary` draws a file's details and its message, including the error `Popup.qml` shows, with read-only `TextEdit`s that select by mouse but never take focus. It keeps one selection at a time: selecting in one line clears the others. The views built on it (fallback, audio, folder and archive) and `FileOverview` pass its `selectedText()` on, and `Popup.qml` asks the error overview instead of the view while an error shows.
 
 ## The Keek window
 
@@ -319,7 +320,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Ctrl + C | Copy the selected text, or the file's full path when nothing is selected. |
 | Ctrl + Shift + C | Copy the file's name. |
 | Space or Esc | Close the popup. |
-| Drag, double click | Select text in a text file, or a word. Shift + click extends the selection. |
+| Drag, double click | Select text, or a word, in a text file, a file's details or an error message. Shift + click extends the selection. |
 | Middle click | Close the popup, as Esc does. A `TapHandler` on the root of `Popup.qml` takes it anywhere in the popup. |
 
 **Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
@@ -487,7 +488,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 | `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks and Windows line ends), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
-| `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, selecting and copying text, the media keys and a thumbnail. Runs on a private bus. |
+| `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, selecting and copying text, details and errors, the media keys and a thumbnail. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
 | `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Preview with Keek action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It moves to another file and closes, triggers the action again to see that Dolphin now passes that file, and checks that a folder no window shows opens no window. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |

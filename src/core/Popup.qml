@@ -123,7 +123,10 @@ Rectangle {
         onTapped: root.controller.hide()
     }
     function selectedText(): string {
-        return !root.failed && root.view !== null ? root.view.selectedText() : "";
+        if (root.failed) {
+            return root.errorItem !== null ? root.errorItem.selectedText() : "";
+        }
+        return root.view !== null ? root.view.selectedText() : "";
     }
 
     function copy(nameOnly: bool) {
