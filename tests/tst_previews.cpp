@@ -17,6 +17,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -39,6 +40,21 @@ bool settled(const Controller &controller)
 {
     const QString current = status(controller);
     return current == "ready"_L1 || current == "error"_L1;
+}
+
+QString kdeglobalsPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s;
+}
+
+bool writeAnimationFactor(const char *factor)
+{
+    const QString path = kdeglobalsPath();
+    if (!path.startsWith(QStringLiteral(KEEK_TEST_HOME "/")) || !QDir().mkpath(QFileInfo(path).path())) {
+        return false;
+    }
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(QByteArray("[KDE]\nAnimationDurationFactor=") + factor + '\n') > 0;
 }
 }
 
@@ -232,6 +248,50 @@ private Q_SLOTS:
         QTRY_COMPARE(controller.window()->size(), QSize(480, 320));
     }
 
+    void movingAnimatesTheResize()
+    {
+        QVERIFY(writeAnimationFactor("4"));
+        QSet<int> widths;
+        Controller controller;
+        controller.show({fixture(u"image-wide.webp"_s), fixture(u"image-small.png"_s)});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QTRY_COMPARE(controller.window()->size(), QSize(1600, 340));
+        QQuickItem *root = controller.window()->quickWindow()->contentItem()->childItems().value(0);
+        QVERIFY(root);
+        QCOMPARE(root->property("resizeDuration").toInt(), 480);
+
+        connect(controller.window()->quickWindow(), &QWindow::widthChanged, this, [&widths](int width) {
+            widths.insert(width);
+        });
+        QVERIFY(controller.next());
+        QTRY_COMPARE_WITH_TIMEOUT(status(controller), u"ready"_s, 10000);
+        QCOMPARE(controller.window()->size(), QSize(480, 320));
+        QCOMPARE(root->property("resizing").toBool(), false);
+        QVERIFY2(widths.size() > 2, qPrintable(u"Only %1 widths on the way"_s.arg(widths.size())));
+        QVERIFY(QFile::remove(kdeglobalsPath()));
+    }
+
+    void theOldPreviewKeepsItsSizeWhileItFades()
+    {
+        QVERIFY(writeAnimationFactor("4"));
+        Controller controller;
+        controller.show({fixture(u"image-wide.webp"_s), fixture(u"image-small.png"_s)});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QTRY_COMPARE(controller.window()->size(), QSize(1600, 340));
+        QQuickItem *root = controller.window()->quickWindow()->contentItem()->childItems().value(0);
+        QVERIFY(root);
+
+        QVERIFY(controller.next());
+        QTRY_VERIFY(root->property("leaving").toBool());
+        QObject *leaving = qvariant_cast<QObject *>(root->property("back"));
+        QVERIFY(leaving);
+        QTRY_VERIFY(controller.window()->size().width() < 1500);
+        QVERIFY(root->property("leaving").toBool());
+        QCOMPARE(leaving->property("width").toReal(), 1600.0);
+        QTRY_COMPARE_WITH_TIMEOUT(status(controller), u"ready"_s, 10000);
+        QVERIFY(QFile::remove(kdeglobalsPath()));
+    }
+
     void reopeningStartsFromTheFilesOwnSize()
     {
         Controller controller;
@@ -357,24 +417,27 @@ private Q_SLOTS:
 
     void theFadeFollowsThePlasmaAnimationSpeed()
     {
-        const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s;
-        QVERIFY2(path.startsWith(QStringLiteral(KEEK_TEST_HOME "/")), qPrintable(u"Refusing to replace %1"_s.arg(path)));
-        QVERIFY(QDir().mkpath(QFileInfo(path).path()));
-        const auto writeFactor = [&path](const char *factor) {
-            QFile file(path);
-            return file.open(QIODevice::WriteOnly) && file.write(QByteArray("[KDE]\nAnimationDurationFactor=") + factor + '\n') > 0;
-        };
+        QVERIFY2(kdeglobalsPath().startsWith(QStringLiteral(KEEK_TEST_HOME "/")), qPrintable(u"Refusing to replace %1"_s.arg(kdeglobalsPath())));
 
-        QVERIFY(writeFactor("0.25"));
+        QVERIFY(writeAnimationFactor("0.25"));
         QCOMPARE(DesktopSettings().animationFactor(), 0.25);
 
-        QVERIFY(writeFactor("0"));
+        QVERIFY(writeAnimationFactor("0"));
         {
+            QList<int> widths;
             Controller controller;
-            controller.show({fixture(u"text-plain.txt"_s)});
+            controller.show({fixture(u"image-wide.webp"_s), fixture(u"image-small.png"_s)});
             QTRY_COMPARE(status(controller), u"ready"_s);
+            QTRY_COMPARE(controller.window()->size(), QSize(1600, 340));
+            connect(controller.window()->quickWindow(), &QWindow::widthChanged, this, [&widths](int width) {
+                widths.append(width);
+            });
+            QVERIFY(controller.next());
+            QTRY_COMPARE(status(controller), u"ready"_s);
+            QCOMPARE(controller.window()->size(), QSize(480, 320));
+            QCOMPARE(widths, QList<int>{480});
         }
-        QVERIFY(QFile::remove(path));
+        QVERIFY(QFile::remove(kdeglobalsPath()));
         QCOMPARE(DesktopSettings().animationFactor(), 1.0);
     }
 

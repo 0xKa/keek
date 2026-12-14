@@ -15,7 +15,11 @@ Rectangle {
     property bool leaving: false
     property bool waiting: false
     property real revealProgress: 0
-    readonly property bool contentReady: root.front.ready && root.revealProgress >= 1 && !root.switching
+    property bool resizing: false
+    property size resizeTarget: Qt.size(0, 0)
+    readonly property int resizeDuration: Metrics.revealDuration * DesktopSettings.animationFactor
+    readonly property size layoutSize: root.resizing ? root.resizeTarget : Qt.size(root.width, root.height)
+    readonly property bool contentReady: root.front.ready && root.revealProgress >= 1 && !root.switching && !root.resizing
     readonly property string contentError: root.switching ? "" : root.front.error
     property size availableSize: Qt.size(Metrics.popupDefaultWidth, Metrics.popupDefaultHeight)
     readonly property size contentAvailable: Qt.size(root.availableSize.width, root.availableSize.height - Metrics.titleHeight)
@@ -81,6 +85,7 @@ Rectangle {
         }
         root.revealProgress = 0;
         root.leaving = true;
+        root.back.freeze();
         Qt.callLater(root.reveal);
     }
 
@@ -285,27 +290,34 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
+        clip: true
 
         PreviewSlot {
             id: slotA
 
-            anchors.fill: parent
+            x: Math.round((content.width - slotA.width) / 2)
+            y: Math.round((content.height - slotA.height) / 2)
+            width: slotA.frozen ? slotA.frozenSize.width : root.layoutSize.width
+            height: slotA.frozen ? slotA.frozenSize.height : root.layoutSize.height - Metrics.titleHeight
             controller: root.controller
             available: root.contentAvailable
             current: root.frontIndex === 0
             z: root.frontIndex === 0 ? 1 : 0
-            opacity: root.frontIndex === 0 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 : 0
+            opacity: root.frontIndex === 0 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 - root.revealProgress : 0
         }
 
         PreviewSlot {
             id: slotB
 
-            anchors.fill: parent
+            x: Math.round((content.width - slotB.width) / 2)
+            y: Math.round((content.height - slotB.height) / 2)
+            width: slotB.frozen ? slotB.frozenSize.width : root.layoutSize.width
+            height: slotB.frozen ? slotB.frozenSize.height : root.layoutSize.height - Metrics.titleHeight
             controller: root.controller
             available: root.contentAvailable
             current: root.frontIndex === 1
             z: root.frontIndex === 1 ? 1 : 0
-            opacity: root.frontIndex === 1 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 : 0
+            opacity: root.frontIndex === 1 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 - root.revealProgress : 0
         }
     }
 

@@ -10,6 +10,8 @@ Item {
     property string fileError
     property string notice
     property string component
+    property bool frozen: false
+    property size frozenSize: Qt.size(0, 0)
 
     readonly property PreviewView view: loader.item as PreviewView
     readonly property bool loaded: slot.component !== ""
@@ -36,7 +38,13 @@ Item {
         });
     }
 
+    function freeze() {
+        slot.frozenSize = Qt.size(slot.width, slot.height);
+        slot.frozen = true;
+    }
+
     function clear() {
+        slot.frozen = false;
         loader.source = "";
         slot.component = "";
         slot.source = "";

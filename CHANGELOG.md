@@ -11,6 +11,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 ### Changed
 
 - Moving between files with the arrow keys fits the popup to each file again, so it also shrinks for a smaller file instead of keeping the largest size it reached.
+- Moving to a file of another size grows or shrinks the popup smoothly instead of snapping, following Plasma's animation speed. The file you leave fades out at its own size instead of being squeezed into the new one.
 
 ### Fixed
 

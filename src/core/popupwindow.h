@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QSize>
 #include <QTimer>
+#include <QVariantAnimation>
 
 #include <functional>
 #include <memory>
@@ -60,6 +61,9 @@ private:
     void reassertSize();
     void applyPreferredSize();
     void rememberOwnSize(QSize size);
+    void setWindowSize(QSize size);
+    void stopResizeAnimation();
+    void resizeAnimationFinished();
     QSize preferredSize() const;
     bool isContentSized() const;
     void polishContent();
@@ -71,6 +75,7 @@ private:
     std::unique_ptr<QQuickView> m_view;
     std::unique_ptr<KWindowShadow> m_shadow;
     QTimer m_sizeWait;
+    QVariantAnimation m_resizeAnimation;
     QString m_pendingToken;
     bool m_showPending = false;
     Focus m_focus = Focus::Take;

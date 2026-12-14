@@ -30,7 +30,7 @@ constexpr QSize fallbackAvailableSize(1280, 800);
 constexpr double screenShare = 0.85;
 constexpr int maximumCorrections = 3;
 constexpr std::chrono::milliseconds maximumSizeWait(150);
-constexpr qsizetype rememberedOwnSizes = 8;
+constexpr qsizetype rememberedOwnSizes = 64;
 constexpr int shadowRadius = 28;
 constexpr double shadowStrength = 0.45;
 
@@ -83,6 +83,11 @@ PopupWindow::PopupWindow(QObject *controller, QObject *parent)
     m_sizeWait.setSingleShot(true);
     m_sizeWait.setInterval(maximumSizeWait);
     connect(&m_sizeWait, &QTimer::timeout, this, &PopupWindow::present);
+    m_resizeAnimation.setEasingCurve(QEasingCurve::OutCubic);
+    connect(&m_resizeAnimation, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
+        setWindowSize(value.toSize());
+    });
+    connect(&m_resizeAnimation, &QVariantAnimation::finished, this, &PopupWindow::resizeAnimationFinished);
 }
 
 PopupWindow::~PopupWindow() = default;
@@ -219,6 +224,7 @@ void PopupWindow::startResize(int edges)
         qCInfo(lcKeek) << "the window system did not start a resize";
         return;
     }
+    stopResizeAnimation();
     m_sizedByUser = true;
 }
 
@@ -229,7 +235,7 @@ bool PopupWindow::isSizedByUser() const
 
 void PopupWindow::reassertSize()
 {
-    if (!m_view || !m_view->isVisible() || m_sizedByUser) {
+    if (!m_view || !m_view->isVisible() || m_sizedByUser || m_resizeAnimation.state() == QAbstractAnimation::Running) {
         return;
     }
     const QSize size = m_view->size();
@@ -252,13 +258,53 @@ void PopupWindow::applyPreferredSize()
         return;
     }
     const QSize preferred = preferredSize();
-    rememberOwnSize(m_view->size());
-    if (preferred.isEmpty() || preferred == m_view->size()) {
+    const QSize current = m_view->size();
+    const bool animating = m_resizeAnimation.state() == QAbstractAnimation::Running;
+    rememberOwnSize(current);
+    if (preferred.isEmpty() || preferred == (animating ? m_resizeAnimation.endValue().toSize() : current)) {
         return;
     }
     rememberOwnSize(preferred);
-    m_view->resize(preferred);
-    root->setSize(preferred);
+    const int duration = root->property("resizeDuration").toInt();
+    if (!m_view->isVisible() || duration <= 0) {
+        stopResizeAnimation();
+        setWindowSize(preferred);
+        return;
+    }
+    m_resizeAnimation.stop();
+    m_resizeAnimation.setDuration(duration);
+    m_resizeAnimation.setStartValue(current);
+    m_resizeAnimation.setEndValue(preferred);
+    root->setProperty("resizeTarget", QSizeF(preferred));
+    root->setProperty("resizing", true);
+    m_resizeAnimation.start();
+}
+
+void PopupWindow::setWindowSize(QSize size)
+{
+    QQuickItem *root = rootItem();
+    if (!root || size == m_view->size()) {
+        return;
+    }
+    rememberOwnSize(size);
+    m_view->resize(size);
+    root->setSize(size);
+}
+
+void PopupWindow::stopResizeAnimation()
+{
+    m_resizeAnimation.stop();
+    if (QQuickItem *root = rootItem()) {
+        root->setProperty("resizing", false);
+    }
+}
+
+void PopupWindow::resizeAnimationFinished()
+{
+    if (QQuickItem *root = rootItem()) {
+        root->setProperty("resizing", false);
+    }
+    QMetaObject::invokeMethod(this, &PopupWindow::reassertSize, Qt::QueuedConnection);
 }
 
 void PopupWindow::rememberOwnSize(QSize size)
@@ -352,6 +398,7 @@ void PopupWindow::hide()
     m_sizedByUser = false;
     m_ownSizes.clear();
     m_sizeWait.stop();
+    stopResizeAnimation();
     m_pendingToken.clear();
     m_focus = Focus::Take;
     if (m_shadow) {
