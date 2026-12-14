@@ -78,12 +78,13 @@ Rectangle {
             root.floorSize = Qt.size(root.width, root.height);
         }
         root.frontIndex = 1 - root.frontIndex;
-        root.revealProgress = 0;
         if (root.failed) {
+            root.revealProgress = 1;
             root.back.clear();
-        } else {
-            root.leaving = true;
+            return;
         }
+        root.revealProgress = 0;
+        root.leaving = true;
         Qt.callLater(root.reveal);
     }
 
