@@ -25,6 +25,7 @@ qt_add_qml_module(keekcore
         PreviewSlot.qml
         PreviewView.qml
         ScrollMarker.qml
+        SelectionArea.qml
         SettingDescription.qml
         SettingsPage.qml
         TextChunk.qml

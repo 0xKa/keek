@@ -128,11 +128,11 @@ PreviewView {
             event.accepted = true;
             return;
         }
-        event.accepted = scroller.handle(event);
+        event.accepted = keyScroller.handle(event);
     }
 
     KeyScroller {
-        id: scroller
+        id: keyScroller
 
         flickable: view.activeFlickable
         lineStep: metrics.lineSpacing * Metrics.linesPerScrollStep
@@ -217,66 +217,14 @@ PreviewView {
         }
     }
 
-    MouseArea {
-        id: selectionArea
-
-        property point pointer: Qt.point(0, 0)
-        property point pressPoint: Qt.point(0, 0)
-        property bool holdingSelection: false
-
-        function near(x: real, y: real): bool {
-            return Math.abs(x - selectionArea.pressPoint.x) + Math.abs(y - selectionArea.pressPoint.y) < DesktopSettings.dragDistance;
-        }
-
+    SelectionArea {
         anchors.fill: parent
         anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
-        acceptedButtons: Qt.LeftButton
-        cursorShape: Qt.IBeamCursor
-        onPressed: mouse => {
-            const tripleClick = tripleClickTimer.running && selectionArea.near(mouse.x, mouse.y);
-            tripleClickTimer.stop();
-            selectionArea.pointer = Qt.point(mouse.x, mouse.y);
-            selectionArea.pressPoint = selectionArea.pointer;
-            selectionArea.holdingSelection = tripleClick;
-            if (tripleClick) {
-                view.selectLineAt(mouse.x, mouse.y);
-            } else {
-                view.moveCursor(mouse.x, mouse.y, (mouse.modifiers & Qt.ShiftModifier) !== 0 && view.anchorPiece >= 0);
-            }
-        }
-        onPositionChanged: mouse => {
-            selectionArea.pointer = Qt.point(mouse.x, mouse.y);
-            if (selectionArea.holdingSelection && selectionArea.near(mouse.x, mouse.y)) {
-                return;
-            }
-            selectionArea.holdingSelection = false;
-            view.moveCursor(mouse.x, mouse.y, true);
-        }
-        onDoubleClicked: mouse => {
-            if (selectionArea.holdingSelection) {
-                return;
-            }
-            view.selectWordAt(mouse.x, mouse.y);
-            selectionArea.holdingSelection = true;
-            tripleClickTimer.restart();
-        }
-    }
-
-    Timer {
-        id: tripleClickTimer
-
-        interval: DesktopSettings.doubleClickInterval
-    }
-
-    Timer {
-        interval: Metrics.selectionScrollInterval
-        repeat: true
-        running: selectionArea.pressed && (selectionArea.pointer.y < 0 || selectionArea.pointer.y >= selectionArea.height)
-        onTriggered: {
-            const y = selectionArea.pointer.y;
-            scroller.scrollBy(y < 0 ? Math.max(y, -Metrics.selectionScrollMaximumStep) : Math.min(y - selectionArea.height, Metrics.selectionScrollMaximumStep));
-            view.moveCursor(selectionArea.pointer.x, y, true);
-        }
+        scroller: keyScroller
+        onSelectionStarted: (x, y, extend) => view.moveCursor(x, y, extend && view.anchorPiece >= 0)
+        onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
+        onWordRequested: (x, y) => view.selectWordAt(x, y)
+        onLineRequested: (x, y) => view.selectLineAt(x, y)
     }
 
     ScrollMarker {
