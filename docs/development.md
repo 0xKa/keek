@@ -4,7 +4,15 @@ How to build, run and test Keek. The Dolphin side is in [dolphin-shortcut.md](do
 
 ## Requirements
 
-Fedora 44 with Plasma 6.8 and Qt 6.11. The build needs these packages:
+Keek is a previewer for Dolphin, not for one distribution. It needs:
+
+- **KDE Plasma 6 with Dolphin.**
+- **Qt 6.8 or newer** and **KDE Frameworks 6.23 or newer**, the minimums `CMakeLists.txt` asks for. KDE Frameworks 6.23 brings KConfig's constructor that reads from a `QIODevice`. Nothing builds against these minimums, so an older Qt or KDE Frameworks that meets them is untested.
+- **Wayland** is the main target. The code has an X11 path, where it skips the Wayland activation token, but X11 has not been tested.
+
+**Tested on** Fedora 45 with Plasma 6.8, Dolphin 26.12, KDE Frameworks 6.33 and Qt 6.12. CI builds and tests in a `fedora:45` container. Any distribution with the versions above should work; the Dolphin and KDE Frameworks versions matter more than the distribution, because they decide the shortcut file, the service-menu folder and KIO's behaviour.
+
+Fedora:
 
 ```bash
 sudo dnf install cmake ninja-build extra-cmake-modules \
@@ -13,7 +21,22 @@ sudo dnf install cmake ninja-build extra-cmake-modules \
   kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-karchive-devel kf6-kirigami
 ```
 
-KDE Frameworks must be 6.23 or newer, for KConfig's constructor that reads from a `QIODevice`.
+Ubuntu 26.04, untested: every package exists, but Keek has not been built with them. Ubuntu 26.04 ships Qt 6.10 and KDE Frameworks 6.24.
+
+```bash
+sudo apt install cmake ninja-build extra-cmake-modules \
+  qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-dev-tools \
+  qt6-pdf-dev qt6-multimedia-dev qt6-image-formats-plugins \
+  libkf6windowsystem-dev libkf6kio-dev libkf6syntaxhighlighting-dev \
+  libkf6coreaddons-dev libkf6dbusaddons-dev libkf6archive-dev libkf6config-dev \
+  qml6-module-org-kde-kirigami qml6-module-org-kde-breeze \
+  qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
+  qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript \
+  qml6-module-qtquick-pdf qml6-module-qtmultimedia \
+  clang-format qdbus-qt6
+```
+
+Other distributions are untested. Add a package list here once Keek has been built there.
 
 At run time Keek also uses `kf6-kirigami` for the Settings tab and `qqc2-breeze-style` for the Breeze look of Qt Quick Controls (`keekd` falls back to `org.kde.breeze` when no `QT_QUICK_CONTROLS_STYLE` is set and the module is installed). Both ship with a Plasma desktop.
 
@@ -463,7 +486,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 ### CI
 
-GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull request, in a `fedora:44` container. A push or pull request that only changes `docs/`, `README.md` or `LICENSE` does not start a run; start one by hand from the Actions tab if needed. A newer push cancels the run still going for the same branch. It installs the build packages, then:
+GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull request, in a `fedora:45` container. A push or pull request that only changes `docs/`, `README.md` or `LICENSE` does not start a run; start one by hand from the Actions tab if needed. A newer push cancels the run still going for the same branch. It installs the build packages, then:
 
 1. Builds with `cmake --workflow --preset build`.
 2. Runs the `unit` tests.
@@ -525,7 +548,7 @@ The header is rewritten only when the version changes, so only `keek` and `keekd
 
 Pushing the tag starts `release.yml`:
 
-1. It runs the same checks as CI, in `fedora:44`.
+1. It runs the same checks as CI, in `fedora:45`.
 2. `scripts/release.sh check v1.1.0` fails unless the tag, `CMakeLists.txt` and the changelog agree.
 3. It makes `keek-1.1.0.tar.gz` with `git archive` and its `.sha256`. The same tag gives the same tarball with the same version of git, unlike the "Source code" archives GitHub makes on the fly.
 4. It publishes the GitHub release `Keek 1.1.0` with both files, and the changelog section from `scripts/release.sh notes 1.1.0` as the notes.
