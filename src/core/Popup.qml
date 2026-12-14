@@ -131,7 +131,17 @@ Rectangle {
 
     function copy(nameOnly: bool) {
         const selected = nameOnly ? "" : root.selectedText();
-        root.controller.copy(selected !== "" ? selected : nameOnly ? root.controller.currentFileName : root.controller.currentFile);
+        if (selected !== "") {
+            if (root.controller.copy(selected)) {
+                copyNotice.show(qsTr("Text copied"), "", Text.ElideNone);
+            }
+        } else if (nameOnly) {
+            if (root.controller.copy(root.controller.currentFileName)) {
+                copyNotice.show(qsTr("Name copied"), root.controller.currentFileName, Text.ElideMiddle);
+            }
+        } else if (root.controller.copy(root.controller.currentFile)) {
+            copyNotice.show(qsTr("Path copied"), root.controller.currentFileDisplayPath, Text.ElideLeft);
+        }
     }
 
     Keys.onPressed: event => {
@@ -348,6 +358,16 @@ Rectangle {
         }
     }
 
+    CopyNotice {
+        id: copyNotice
+
+        anchors.horizontalCenter: content.horizontalCenter
+        anchors.bottom: content.bottom
+        anchors.bottomMargin: Metrics.copyNoticeMargin
+        maximumWidth: Math.min(Metrics.copyNoticeMaximumWidth, content.width - 2 * Metrics.copyNoticeMargin)
+        z: 3
+    }
+
     BusyIndicator {
         id: busy
 
@@ -376,6 +396,7 @@ Rectangle {
 
         function onShowingChanged() {
             if (!root.controller.showing) {
+                copyNotice.dismiss();
                 root.clearAll();
             }
         }

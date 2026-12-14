@@ -24,6 +24,7 @@ class Controller : public QObject
     QML_UNCREATABLE("Controller is created by the daemon")
     Q_PROPERTY(QString currentFile READ currentFile NOTIFY positionChanged FINAL)
     Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY positionChanged FINAL)
+    Q_PROPERTY(QString currentFileDisplayPath READ currentFileDisplayPath NOTIFY positionChanged FINAL)
     Q_PROPERTY(int index READ index NOTIFY positionChanged FINAL)
     Q_PROPERTY(int count READ count NOTIFY positionChanged FINAL)
     Q_PROPERTY(QUrl previewUrl READ previewUrl NOTIFY previewChanged FINAL)
@@ -46,6 +47,7 @@ public:
 
     QString currentFile() const;
     QString currentFileName() const;
+    QString currentFileDisplayPath() const;
     int index() const;
     int count() const;
     QUrl previewUrl() const;
@@ -64,7 +66,7 @@ public:
     Q_INVOKABLE bool move(int step, bool held = false);
     Q_INVOKABLE void settle();
     Q_INVOKABLE void openCurrentFile();
-    Q_INVOKABLE void copy(const QString &text);
+    Q_INVOKABLE bool copy(const QString &text);
     Q_INVOKABLE void useFallback(const QString &reason = {});
     void setFileOpener(FileOpener opener);
     void setDolphinSelector(DolphinSelector selector);

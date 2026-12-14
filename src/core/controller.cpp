@@ -118,6 +118,16 @@ QString Controller::currentFileName() const
     return QFileInfo(currentFile()).fileName();
 }
 
+QString Controller::currentFileDisplayPath() const
+{
+    const QString file = currentFile();
+    const QString home = QDir::homePath();
+    if (file.startsWith(home + u'/')) {
+        return u'~' + file.mid(home.size());
+    }
+    return file;
+}
+
 int Controller::index() const
 {
     return m_files.isEmpty() ? -1 : int(m_index);
@@ -276,13 +286,14 @@ void Controller::openCurrentFile()
     });
 }
 
-void Controller::copy(const QString &text)
+bool Controller::copy(const QString &text)
 {
     if (!m_window->isVisible() || text.isEmpty()) {
-        return;
+        return false;
     }
     QGuiApplication::clipboard()->setText(text);
     qCInfo(lcKeek) << "copy" << text.size() << "characters";
+    return true;
 }
 
 void Controller::useFallback(const QString &reason)

@@ -9,6 +9,7 @@ qt_add_qml_module(keekcore
     QML_FILES
         ArchiveView.qml
         AudioView.qml
+        CopyNotice.qml
         EntryList.qml
         FallbackView.qml
         FileOverview.qml

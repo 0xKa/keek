@@ -69,6 +69,18 @@ QtObject {
     readonly property real pdfMaximumZoom: 96 / 72
     readonly property real pdfSelectionOpacity: 0.35
 
+    readonly property int copyNoticeDuration: 1500
+    readonly property int copyNoticeMargin: 16
+    readonly property int copyNoticeMaximumWidth: 420
+    readonly property int copyNoticePaddingX: 14
+    readonly property int copyNoticePaddingY: 7
+    readonly property int copyNoticeRadius: 10
+    readonly property int copyNoticeLineSpacing: 2
+    readonly property int copyNoticeIconSize: 16
+    readonly property int copyNoticeIconSpacing: 8
+    readonly property real copyNoticeStrokeWidth: 1.8
+    readonly property real copyNoticeOutlineOpacity: 0.14
+
     readonly property int scrollBarWidth: 6
     readonly property int scrollBarMargin: 4
     readonly property int scrollBarMinimumLength: 24

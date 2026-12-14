@@ -199,6 +199,11 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(clipboard->text(), u"second line"_s);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+        auto *notice = window->contentItem()->findChild<QQuickItem *>(u"copyNotice"_s);
+        QVERIFY(notice != nullptr);
+        QCOMPARE(notice->property("message").toString(), u"Text copied"_s);
+        QTRY_VERIFY(notice->isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(!notice->isVisible(), 5000);
 
         QTest::mouseClick(window, Qt::LeftButton, {}, pointAt(edit, 3));
         QCOMPARE(stableGrab(window), before);

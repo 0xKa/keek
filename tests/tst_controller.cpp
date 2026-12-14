@@ -8,6 +8,7 @@
 #include "testenvironment.h"
 
 #include <QClipboard>
+#include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
@@ -267,12 +268,31 @@ private Q_SLOTS:
         QClipboard *clipboard = QGuiApplication::clipboard();
         clipboard->clear();
 
+        auto *notice = window->contentItem()->findChild<QQuickItem *>(u"copyNotice"_s);
+        QVERIFY(notice != nullptr);
+        QVERIFY(!notice->isVisible());
+
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(clipboard->text(), fileA());
+        QTRY_VERIFY(notice->isVisible());
+        QCOMPARE(notice->property("message").toString(), u"Path copied"_s);
+        QCOMPARE(notice->property("detail").toString(), controller.currentFileDisplayPath());
 
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(clipboard->text(), u"text-plain.txt"_s);
+        QCOMPARE(notice->property("message").toString(), u"Name copied"_s);
+        QCOMPARE(notice->property("detail").toString(), u"text-plain.txt"_s);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+        QTRY_VERIFY_WITH_TIMEOUT(!notice->isVisible(), 5000);
+    }
+
+    void theDisplayPathShortensTheHomeFolder()
+    {
+        Controller controller;
+        controller.show({QDir::homePath() + u"/Documents/report.pdf"_s, u"/tmp/report.pdf"_s});
+        QCOMPARE(controller.currentFileDisplayPath(), u"~/Documents/report.pdf"_s);
+        QVERIFY(controller.next());
+        QCOMPARE(controller.currentFileDisplayPath(), u"/tmp/report.pdf"_s);
     }
 
     void heldSpaceDoesNotClose()
