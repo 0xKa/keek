@@ -297,7 +297,7 @@ Rectangle {
             icon.name: root.textCopied ? "checkmark" : "edit-copy"
             icon.width: Metrics.titleIconSize
             icon.height: Metrics.titleIconSize
-            icon.color: Qt.alpha(root.palette.highlight, hovered || root.textCopied ? 1 : Metrics.copyIconRestingOpacity)
+            icon.color: root.palette.windowText
             ToolTip.visible: hovered && !root.textCopied
             ToolTip.delay: Metrics.toolTipDelay
             ToolTip.text: qsTr("Copy the selection, or the whole file")
