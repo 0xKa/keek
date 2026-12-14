@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Fixed
+
+- Keek keeps working after a Qt update. Before, a new Qt minor version stopped `keekd` from starting until Keek was rebuilt.
+
 ## 1.4.0 - 2026-12-12
 
 ### Changed

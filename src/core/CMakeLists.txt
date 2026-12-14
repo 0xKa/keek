@@ -82,5 +82,7 @@ qt_add_qml_module(keekcore
         thumbnail.h
 )
 
+set_target_properties(keekcore PROPERTIES QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
+
 target_include_directories(keekcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(keekcore PUBLIC Qt6::Quick Qt6::DBus KF6::WindowSystem KF6::KIOGui KF6::CoreAddons KF6::ConfigCore KF6::SyntaxHighlighting KF6::Archive Qt6::Concurrent keekconfig)
