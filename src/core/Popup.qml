@@ -14,7 +14,6 @@ Rectangle {
     readonly property bool switching: root.back.loaded && !root.leaving
     property bool leaving: false
     property bool waiting: false
-    property size floorSize: Qt.size(0, 0)
     property real revealProgress: 0
     readonly property bool contentReady: root.front.ready && root.revealProgress >= 1 && !root.switching
     readonly property string contentError: root.switching ? "" : root.front.error
@@ -74,9 +73,6 @@ Rectangle {
         }
         busyDelay.stop();
         root.waiting = false;
-        if (root.back.source.toString() !== root.front.source.toString()) {
-            root.floorSize = Qt.size(root.width, root.height);
-        }
         root.frontIndex = 1 - root.frontIndex;
         if (root.failed) {
             root.revealProgress = 1;
@@ -97,7 +93,6 @@ Rectangle {
         slotB.clear();
         root.frontIndex = 0;
         root.revealProgress = 0;
-        root.floorSize = Qt.size(0, 0);
     }
 
     onSizedChanged: root.reveal()
@@ -111,7 +106,7 @@ Rectangle {
     readonly property FileOverview errorItem: errorOverview.item as FileOverview
     readonly property real wantedWidth: root.failed ? (root.errorItem !== null ? root.errorItem.implicitWidth : Metrics.popupDefaultWidth) : root.hasPreference && root.view !== null ? root.view.preferredWidth : Metrics.popupDefaultWidth
     readonly property real wantedHeight: (root.failed ? (root.errorItem !== null ? root.errorItem.implicitHeight : Metrics.popupDefaultHeight) : root.hasPreference && root.view !== null ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
-    readonly property size preferredSize: Qt.size(Math.ceil(Math.min(root.availableSize.width, Math.max(Metrics.popupMinimumWidth, root.wantedWidth, root.floorSize.width))), Math.ceil(Math.min(root.availableSize.height, Math.max(Metrics.popupMinimumHeight, root.wantedHeight, root.floorSize.height))))
+    readonly property size preferredSize: Qt.size(Math.ceil(Math.min(root.availableSize.width, Math.max(Metrics.popupMinimumWidth, root.wantedWidth))), Math.ceil(Math.min(root.availableSize.height, Math.max(Metrics.popupMinimumHeight, root.wantedHeight))))
 
     color: palette.window
     focus: true

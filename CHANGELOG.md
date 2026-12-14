@@ -8,6 +8,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 - When `keekd` cannot start, `keek` says why and how to fix it, and pressing Space in Dolphin shows a notification instead of doing nothing.
 
+### Changed
+
+- Moving between files with the arrow keys fits the popup to each file again, so it also shrinks for a smaller file instead of keeping the largest size it reached.
+
 ### Fixed
 
 - Moving to another file with the arrows no longer shows the old and new files on top of each other while the new one fades in.

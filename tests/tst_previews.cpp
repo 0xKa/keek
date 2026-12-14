@@ -208,7 +208,7 @@ private Q_SLOTS:
         QTRY_COMPARE(controller.window()->size(), size);
     }
 
-    void movingOnlyGrowsThePopup()
+    void movingFitsThePopupToEachFile()
     {
         Controller controller;
         controller.show({fixture(u"image-small.png"_s), fixture(u"image-wide.webp"_s), fixture(u"image-portrait.jpg"_s)});
@@ -219,14 +219,17 @@ private Q_SLOTS:
 
         QVERIFY(controller.next());
         QTRY_COMPARE(status(controller), u"ready"_s);
-        const QSize grown = controller.window()->size();
-        QCOMPARE(grown.width(), 1600);
-        QVERIFY(grown.height() > 340);
+        QTRY_VERIFY(controller.window()->size().width() < 1600);
+        const QSize portrait = controller.window()->size();
+        QVERIFY(portrait.height() > 340);
 
         QVERIFY(controller.previous());
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QTRY_COMPARE(controller.window()->size(), QSize(1600, 340));
+
         QVERIFY(controller.previous());
         QTRY_COMPARE(status(controller), u"ready"_s);
-        QCOMPARE(controller.window()->size(), grown);
+        QTRY_COMPARE(controller.window()->size(), QSize(480, 320));
     }
 
     void reopeningStartsFromTheFilesOwnSize()
