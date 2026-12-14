@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  fedora:
     runs-on: ubuntu-latest
     container: fedora:45
     steps:

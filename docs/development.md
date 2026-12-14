@@ -503,7 +503,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull request. A push or pull request that only changes `docs/`, `README.md` or `LICENSE` does not start a run; start one by hand from the Actions tab if needed. A newer push cancels the run still going for the same branch. It has two jobs, and both must pass.
 
-The `build` job runs in a `fedora:45` container. It installs the build packages, then:
+The `fedora` job runs in a `fedora:45` container. It installs the build packages, then:
 
 1. Builds with `cmake --workflow --preset build`.
 2. Runs the `unit` tests.
