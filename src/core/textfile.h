@@ -18,6 +18,8 @@ class TextFile : public QObject
     Q_PROPERTY(QString text READ text NOTIFY contentChanged FINAL)
     Q_PROPERTY(bool ready READ isReady NOTIFY contentChanged FINAL)
     Q_PROPERTY(bool truncated READ isTruncated NOTIFY contentChanged FINAL)
+    Q_PROPERTY(bool tooLargeToCopy READ isTooLargeToCopy NOTIFY contentChanged FINAL)
+    Q_PROPERTY(int copyLimitMebibytes READ copyLimitMebibytes CONSTANT FINAL)
     Q_PROPERTY(QString error READ error NOTIFY contentChanged FINAL)
     Q_PROPERTY(int tabWidth READ tabWidth WRITE setTabWidth NOTIFY tabWidthChanged FINAL)
     Q_PROPERTY(int columns READ columns NOTIFY columnsChanged FINAL)
@@ -29,6 +31,7 @@ class TextFile : public QObject
 
 public:
     static constexpr qint64 maxBytes = 512 * 1024;
+    static constexpr qint64 maxCopyBytes = 10 * 1024 * 1024;
     static constexpr int chunkThresholdLines = 500;
     static constexpr int linesPerChunk = 100;
 
@@ -41,6 +44,8 @@ public:
     QString text() const;
     bool isReady() const;
     bool isTruncated() const;
+    bool isTooLargeToCopy() const;
+    int copyLimitMebibytes() const;
     QString error() const;
     QFont fixedFont() const;
 
@@ -57,6 +62,7 @@ public:
     Q_INVOKABLE int pieceLength(int piece) const;
     Q_INVOKABLE QString textBetween(int startPiece, int startPosition, int endPiece, int endPosition) const;
     Q_INVOKABLE QPoint lineAt(int piece, int position) const;
+    Q_INVOKABLE QString wholeText() const;
 
 Q_SIGNALS:
     void sourceChanged();
@@ -76,6 +82,7 @@ private:
     QString m_error;
     bool m_ready = false;
     bool m_truncated = false;
+    bool m_tooLargeToCopy = false;
     int m_tabWidth = 4;
     int m_columns = 0;
     int m_lineCount = 0;

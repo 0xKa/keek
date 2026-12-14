@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 
 Rectangle {
     id: notice
@@ -69,32 +68,9 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Metrics.copyNoticeIconSpacing
 
-            Shape {
-                id: check
-
+            CheckMark {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Metrics.copyNoticeIconSize
-                height: Metrics.copyNoticeIconSize
-                preferredRendererType: Shape.CurveRenderer
-
-                ShapePath {
-                    strokeColor: notice.palette.highlight
-                    strokeWidth: Metrics.copyNoticeStrokeWidth
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-                    startX: check.width * 0.19
-                    startY: check.height * 0.53
-
-                    PathLine {
-                        x: check.width * 0.38
-                        y: check.height * 0.72
-                    }
-                    PathLine {
-                        x: check.width * 0.81
-                        y: check.height * 0.28
-                    }
-                }
+                color: notice.palette.highlight
             }
 
             Text {

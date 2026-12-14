@@ -15,6 +15,8 @@ Item {
     property bool presentable: preview.ready
     property string error: ""
 
+    signal copyRequested(text: string, detail: string)
+
     function selectedText(): string {
         return "";
     }

@@ -231,6 +231,24 @@ PreviewView {
         flickable: view.activeFlickable
     }
 
+    CopyButton {
+        id: copyButton
+
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: Metrics.copyButtonMargin
+        visible: file.ready
+        onClicked: {
+            const selected = view.selectedText();
+            const text = selected !== "" ? selected : file.wholeText();
+            if (text === "") {
+                return;
+            }
+            view.copyRequested(text, selected === "" && file.tooLargeToCopy ? qsTr("Only the first %1 MiB").arg(file.copyLimitMebibytes) : "");
+            copyButton.confirm();
+        }
+    }
+
     Rectangle {
         id: noticeBar
 

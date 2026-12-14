@@ -403,6 +403,16 @@ Rectangle {
     }
 
     Connections {
+        target: root.view
+
+        function onCopyRequested(text: string, detail: string) {
+            if (root.controller.copy(text)) {
+                copyNotice.show(qsTr("Text copied"), detail, Text.ElideRight);
+            }
+        }
+    }
+
+    Connections {
         target: root.back
 
         function onPresentableChanged() {

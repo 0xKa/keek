@@ -4,6 +4,7 @@
 #include "pdftext.h"
 #include "popupwindow.h"
 #include "testenvironment.h"
+#include "textfile.h"
 
 #include <QClipboard>
 #include <QFile>
@@ -214,6 +215,49 @@ private Q_SLOTS:
         QTest::mouseClick(window, Qt::LeftButton, Qt::ShiftModifier, pointAt(edit, 28));
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(clipboard->text(), u"third"_s);
+    }
+
+    void theCopyButtonCopiesTheWholeFileOrTheSelection()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"big.txt"_s);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        const QByteArray line(99, 'x');
+        for (qint64 written = 0; written <= TextFile::maxBytes; written += line.size() + 1) {
+            file.write(line + '\n');
+        }
+        file.close();
+        QFile reread(path);
+        QVERIFY(reread.open(QIODevice::ReadOnly));
+        const QString whole = QString::fromUtf8(reread.readAll());
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        auto *button = window->contentItem()->findChild<QQuickItem *>(u"copyButton"_s);
+        QVERIFY(button != nullptr);
+        QTRY_VERIFY(button->isVisible());
+        auto *notice = window->contentItem()->findChild<QQuickItem *>(u"copyNotice"_s);
+        QVERIFY(notice != nullptr);
+        QClipboard *clipboard = QGuiApplication::clipboard();
+        clipboard->clear();
+
+        const QPoint centre = button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint();
+        QTest::mouseClick(window, Qt::LeftButton, {}, centre);
+        QCOMPARE(clipboard->text().size(), whole.size());
+        QCOMPARE(clipboard->text(), whole);
+        QCOMPARE(notice->property("message").toString(), u"Text copied"_s);
+        QCOMPARE(notice->property("detail").toString(), QString());
+        QCOMPARE(button->property("done").toBool(), true);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+        dragBetween(window, pointAt(edit, 0), pointAt(edit, 5));
+        QTest::mouseClick(window, Qt::LeftButton, {}, centre);
+        QCOMPARE(clipboard->text(), u"xxxxx"_s);
     }
 
     void theDetailsAndErrorsCanBeSelected()

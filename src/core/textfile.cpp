@@ -103,6 +103,16 @@ bool TextFile::isTruncated() const
     return m_truncated;
 }
 
+bool TextFile::isTooLargeToCopy() const
+{
+    return m_tooLargeToCopy;
+}
+
+int TextFile::copyLimitMebibytes() const
+{
+    return int(maxCopyBytes / (1024 * 1024));
+}
+
 QString TextFile::error() const
 {
     return m_error;
@@ -290,6 +300,7 @@ void TextFile::load()
     m_error.clear();
     m_ready = false;
     m_truncated = false;
+    m_tooLargeToCopy = false;
     m_lineCount = 0;
     m_chunks.clear();
 
@@ -307,6 +318,7 @@ void TextFile::load()
         return;
     }
 
+    m_tooLargeToCopy = file.size() > maxCopyBytes;
     QByteArray data = file.read(maxBytes + 1);
     if (data.size() > maxBytes) {
         m_truncated = true;
@@ -321,6 +333,7 @@ void TextFile::load()
     if (!detected && data.contains('\0')) {
         m_error = tr("This file holds binary data, not text.");
         m_truncated = false;
+        m_tooLargeToCopy = false;
         measure();
         Q_EMIT contentChanged();
         return;
@@ -331,4 +344,27 @@ void TextFile::load()
     indexChunks();
     measure();
     Q_EMIT contentChanged();
+}
+
+QString TextFile::wholeText() const
+{
+    if (!m_ready) {
+        return {};
+    }
+    if (!m_truncated) {
+        return m_text;
+    }
+    QFile file(m_source.toLocalFile());
+    if (!file.open(QIODevice::ReadOnly)) {
+        return m_text;
+    }
+    QByteArray data = file.read(maxCopyBytes + 1);
+    if (data.size() > maxCopyBytes) {
+        data.truncate(maxCopyBytes);
+        const qsizetype lastLineEnd = data.lastIndexOf('\n');
+        if (lastLineEnd > 0) {
+            data.truncate(lastLineEnd + 1);
+        }
+    }
+    return decode(data, QStringConverter::encodingForData(data));
 }
