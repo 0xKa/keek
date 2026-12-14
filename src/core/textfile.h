@@ -23,6 +23,7 @@ class TextFile : public QObject
     Q_PROPERTY(int lineCount READ lineCount NOTIFY contentChanged FINAL)
     Q_PROPERTY(bool chunked READ isChunked NOTIFY contentChanged FINAL)
     Q_PROPERTY(int chunkCount READ chunkCount NOTIFY contentChanged FINAL)
+    Q_PROPERTY(int pieceCount READ pieceCount NOTIFY contentChanged FINAL)
     Q_PROPERTY(QFont fixedFont READ fixedFont CONSTANT FINAL)
 
 public:
@@ -51,6 +52,9 @@ public:
     quint64 revision() const;
     Q_INVOKABLE QString chunkText(int index) const;
     QStringView chunkView(int index) const;
+    int pieceCount() const;
+    Q_INVOKABLE int pieceLength(int piece) const;
+    Q_INVOKABLE QString textBetween(int startPiece, int startPosition, int endPiece, int endPosition) const;
 
 Q_SIGNALS:
     void sourceChanged();
@@ -62,6 +66,8 @@ private:
     void load();
     void measure();
     void indexChunks();
+    QStringView pieceView(int piece) const;
+    qsizetype pieceStart(int piece) const;
 
     QUrl m_source;
     QString m_text;

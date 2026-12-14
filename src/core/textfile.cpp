@@ -42,6 +42,15 @@ int longestLine(QStringView text, int tabWidth)
     }
     return std::max(longest, column);
 }
+
+qsizetype offsetAt(QStringView text, int position)
+{
+    qsizetype offset = 0;
+    for (int step = 0; step < position && offset < text.size(); ++step) {
+        offset += text.sliced(offset).startsWith(u"\r\n") ? 2 : 1;
+    }
+    return offset;
+}
 }
 
 TextFile::TextFile(QObject *parent)
@@ -147,6 +156,44 @@ QStringView TextFile::chunkView(int index) const
 QString TextFile::chunkText(int index) const
 {
     return chunkView(index).toString();
+}
+
+int TextFile::pieceCount() const
+{
+    if (isChunked()) {
+        return chunkCount();
+    }
+    return m_ready ? 1 : 0;
+}
+
+QStringView TextFile::pieceView(int piece) const
+{
+    if (isChunked()) {
+        return chunkView(piece);
+    }
+    return piece == 0 ? QStringView(m_text) : QStringView();
+}
+
+qsizetype TextFile::pieceStart(int piece) const
+{
+    return isChunked() ? m_chunks.at(piece).first : 0;
+}
+
+int TextFile::pieceLength(int piece) const
+{
+    const QStringView text = pieceView(piece);
+    return int(text.size() - text.count(u"\r\n"));
+}
+
+QString TextFile::textBetween(int startPiece, int startPosition, int endPiece, int endPosition) const
+{
+    const int pieces = pieceCount();
+    if (startPiece < 0 || startPiece >= pieces || endPiece < 0 || endPiece >= pieces) {
+        return {};
+    }
+    const qsizetype start = pieceStart(startPiece) + offsetAt(pieceView(startPiece), startPosition);
+    const qsizetype end = pieceStart(endPiece) + offsetAt(pieceView(endPiece), endPosition);
+    return end > start ? m_text.sliced(start, end - start) : QString();
 }
 
 void TextFile::measure()

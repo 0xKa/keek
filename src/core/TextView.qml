@@ -7,6 +7,95 @@ PreviewView {
 
     readonly property bool dark: palette.base.hslLightness < 0.5
     readonly property Flickable activeFlickable: file.chunked ? chunkList : flickable
+    property int anchorPiece: -1
+    property int anchorPosition: 0
+    property int cursorPiece: -1
+    property int cursorPosition: 0
+    readonly property bool anchorFirst: view.anchorPiece < view.cursorPiece || (view.anchorPiece === view.cursorPiece && view.anchorPosition <= view.cursorPosition)
+    readonly property int startPiece: view.anchorFirst ? view.anchorPiece : view.cursorPiece
+    readonly property int startPosition: view.anchorFirst ? view.anchorPosition : view.cursorPosition
+    readonly property int endPiece: view.anchorFirst ? view.cursorPiece : view.anchorPiece
+    readonly property int endPosition: view.anchorFirst ? view.cursorPosition : view.anchorPosition
+    readonly property bool hasSelection: view.anchorPiece >= 0 && (view.startPiece !== view.endPiece || view.startPosition !== view.endPosition)
+
+    function selectedText(): string {
+        return view.hasSelection ? file.textBetween(view.startPiece, view.startPosition, view.endPiece, view.endPosition) : "";
+    }
+
+    function selectionIn(piece: int, length: int): point {
+        if (!view.hasSelection || piece < view.startPiece || piece > view.endPiece) {
+            return Qt.point(0, 0);
+        }
+        return Qt.point(piece === view.startPiece ? Math.min(view.startPosition, length) : 0, piece === view.endPiece ? Math.min(view.endPosition, length) : length);
+    }
+
+    function selectAll() {
+        const last = file.pieceCount - 1;
+        if (last < 0) {
+            return;
+        }
+        view.anchorPiece = 0;
+        view.anchorPosition = 0;
+        view.cursorPiece = last;
+        view.cursorPosition = file.pieceLength(last);
+    }
+
+    function pieceAt(y: real): int {
+        if (!file.chunked) {
+            return 0;
+        }
+        const chunk = chunkList.itemAt(chunkList.width / 2, chunkList.contentY + y) as TextChunk;
+        if (chunk !== null) {
+            return chunk.index;
+        }
+        return y < chunkList.height / 2 ? 0 : chunkList.count - 1;
+    }
+
+    function editFor(piece: int): TextEdit {
+        if (!file.chunked) {
+            return textEdit;
+        }
+        const chunk = chunkList.itemAtIndex(piece) as TextChunk;
+        return chunk !== null ? chunk.edit : null;
+    }
+
+    function moveCursor(x: real, y: real, extend: bool): bool {
+        const inside = Math.max(0, Math.min(view.activeFlickable.height - 1, y));
+        const piece = view.pieceAt(inside);
+        const edit = view.editFor(piece);
+        if (edit === null) {
+            return false;
+        }
+        const point = edit.mapFromItem(view, x, inside);
+        view.cursorPiece = piece;
+        view.cursorPosition = edit.positionAt(point.x, point.y);
+        if (!extend) {
+            view.anchorPiece = view.cursorPiece;
+            view.anchorPosition = view.cursorPosition;
+        }
+        return true;
+    }
+
+    function selectWordAt(x: real, y: real) {
+        if (!view.moveCursor(x, y, false)) {
+            return;
+        }
+        const edit = view.editFor(view.cursorPiece);
+        edit.cursorPosition = view.cursorPosition;
+        edit.selectWord();
+        const start = edit.selectionStart;
+        const end = edit.selectionEnd;
+        view.anchorPosition = start;
+        view.cursorPosition = end;
+    }
+
+    function showSelection(edit: TextEdit, range: point) {
+        if (range.x < range.y) {
+            edit.select(range.x, range.y);
+        } else {
+            edit.deselect();
+        }
+    }
 
     ready: file.ready
     error: file.error
@@ -14,6 +103,11 @@ PreviewView {
     preferredHeight: (file.chunked ? file.lineCount * metrics.lineSpacing + Metrics.textPaddingY * 2 : flickable.contentHeight) + (noticeBar.visible ? noticeBar.height : 0)
 
     Keys.onPressed: event => {
+        if (event.matches(StandardKey.SelectAll)) {
+            view.selectAll();
+            event.accepted = true;
+            return;
+        }
         event.accepted = scroller.handle(event);
     }
 
@@ -49,25 +143,32 @@ PreviewView {
         anchors.fill: parent
         anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
         contentWidth: width
-        contentHeight: text.height + Metrics.textPaddingY * 2
+        contentHeight: textEdit.height + Metrics.textPaddingY * 2
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         visible: !file.chunked
 
         TextEdit {
-            id: text
+            id: textEdit
+
+            readonly property point selectionRange: view.selectionIn(0, textEdit.length)
 
             x: Metrics.textPaddingX
             y: Metrics.textPaddingY
             width: Math.ceil(flickable.width - Metrics.textPaddingX - Metrics.margin)
             font: file.fixedFont
             color: view.palette.text
+            selectionColor: view.palette.highlight
+            selectedTextColor: view.palette.highlightedText
             textFormat: TextEdit.PlainText
             wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
             tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
             readOnly: true
             selectByMouse: false
             activeFocusOnPress: false
+            persistentSelection: true
+            onSelectionRangeChanged: view.showSelection(textEdit, textEdit.selectionRange)
+            onTextChanged: view.showSelection(textEdit, textEdit.selectionRange)
         }
     }
 
@@ -83,35 +184,45 @@ PreviewView {
         visible: file.chunked
         model: file.chunked ? file.chunkCount : 0
 
-        delegate: Item {
-            id: chunkItem
-
-            required property int index
+        delegate: TextChunk {
+            id: chunk
 
             width: chunkList.width
-            height: chunkText.implicitHeight
+            textFile: file
+            dark: view.dark
+            tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
+            selectionRange: view.selectionIn(chunk.index, chunk.edit.length)
+        }
+    }
 
-            TextEdit {
-                id: chunkText
+    MouseArea {
+        id: selectionArea
 
-                x: Metrics.textPaddingX
-                width: Math.ceil(chunkList.width - Metrics.textPaddingX - Metrics.margin)
-                font: file.fixedFont
-                color: view.palette.text
-                textFormat: TextEdit.PlainText
-                wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
-                readOnly: true
-                selectByMouse: false
-                activeFocusOnPress: false
+        property point pointer: Qt.point(0, 0)
 
-                TextHighlighter {
-                    document: chunkText.textDocument
-                    textFile: file
-                    dark: view.dark
-                    chunkIndex: chunkItem.index
-                }
-            }
+        anchors.fill: parent
+        anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.IBeamCursor
+        onPressed: mouse => {
+            selectionArea.pointer = Qt.point(mouse.x, mouse.y);
+            view.moveCursor(mouse.x, mouse.y, (mouse.modifiers & Qt.ShiftModifier) !== 0 && view.anchorPiece >= 0);
+        }
+        onPositionChanged: mouse => {
+            selectionArea.pointer = Qt.point(mouse.x, mouse.y);
+            view.moveCursor(mouse.x, mouse.y, true);
+        }
+        onDoubleClicked: mouse => view.selectWordAt(mouse.x, mouse.y)
+    }
+
+    Timer {
+        interval: Metrics.selectionScrollInterval
+        repeat: true
+        running: selectionArea.pressed && (selectionArea.pointer.y < 0 || selectionArea.pointer.y >= selectionArea.height)
+        onTriggered: {
+            const y = selectionArea.pointer.y;
+            scroller.scrollBy(y < 0 ? Math.max(y, -Metrics.selectionScrollMaximumStep) : Math.min(y - selectionArea.height, Metrics.selectionScrollMaximumStep));
+            view.moveCursor(selectionArea.pointer.x, y, true);
         }
     }
 
@@ -137,7 +248,7 @@ PreviewView {
     }
 
     TextHighlighter {
-        document: text.textDocument
+        document: textEdit.textDocument
         textFile: file.chunked ? null : file
         dark: view.dark
     }

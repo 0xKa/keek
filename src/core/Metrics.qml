@@ -56,6 +56,8 @@ QtObject {
     readonly property int linesPerScrollStep: 1
     readonly property int linesKeptOnPageScroll: 2
     readonly property int noticeHeight: Math.max(28, Math.ceil(metrics.baseFont.height + metrics.entryPadding))
+    readonly property int selectionScrollInterval: 16
+    readonly property int selectionScrollMaximumStep: 40
 
     readonly property int controlBarHeight: 48
     readonly property int timeLabelWidth: 56

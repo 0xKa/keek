@@ -188,6 +188,39 @@ private Q_SLOTS:
         QVERIFY(file.chunkText(6).endsWith("line 649"_L1));
     }
 
+    void textFileCopiesAcrossChunks()
+    {
+        QTemporaryDir dir;
+        QByteArray data;
+        for (int i = 0; i < 650; ++i) {
+            data.append("line " + QByteArray::number(i) + "\n");
+        }
+        const QString path = writeFile(dir, u"chunked.txt"_s, data);
+
+        TextFile file;
+        file.setSource(QUrl::fromLocalFile(path));
+        QCOMPARE(file.pieceCount(), 7);
+        const QString text = file.text();
+        const qsizetype secondChunk = text.indexOf(u"line 100\n"_s);
+        QCOMPARE(file.textBetween(0, 3, 1, 4), text.mid(3, secondChunk + 4 - 3));
+        QCOMPARE(file.textBetween(0, 0, 6, file.pieceLength(6)), text.chopped(1));
+        QCOMPARE(file.textBetween(1, 4, 0, 3), QString());
+        QCOMPARE(file.textBetween(0, 0, 7, 0), QString());
+    }
+
+    void textFileCountsWindowsLineEndsAsOnePosition()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, u"windows.txt"_s, "ab\r\ncd\r\n");
+
+        TextFile file;
+        file.setSource(QUrl::fromLocalFile(path));
+        QCOMPARE(file.pieceCount(), 1);
+        QCOMPARE(file.pieceLength(0), 6);
+        QCOMPARE(file.textBetween(0, 1, 0, 4), u"b\r\nc"_s);
+        QCOMPARE(file.textBetween(0, 3, 0, 6), u"cd\r\n"_s);
+    }
+
     void textFileRejectsBinaryData()
     {
         TextFile file;

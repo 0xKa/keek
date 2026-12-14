@@ -104,6 +104,16 @@ Item {
                     text: qsTr("Go to the top or the bottom")
                 }
 
+                Label {
+                    Kirigami.FormData.label: qsTr("Drag")
+                    text: qsTr("Select text in a text file. Double click selects a word, Shift+click extends the selection")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Ctrl+A")
+                    text: qsTr("Select all the text in a text file")
+                }
+
                 Item {
                     Kirigami.FormData.isSection: true
                     Kirigami.FormData.label: qsTr("Audio and video")

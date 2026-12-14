@@ -27,6 +27,7 @@ qt_add_qml_module(keekcore
         ScrollMarker.qml
         SettingDescription.qml
         SettingsPage.qml
+        TextChunk.qml
         TextView.qml
         VideoView.qml
     SOURCES

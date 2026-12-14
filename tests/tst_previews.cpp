@@ -10,9 +10,12 @@
 
 #include <KIO/PreviewJob>
 
+#include <QClipboard>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QFontMetricsF>
+#include <QGuiApplication>
 #include <QJsonObject>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -21,7 +24,9 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QWheelEvent>
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 
@@ -55,6 +60,75 @@ bool writeAnimationFactor(const char *factor)
     }
     QFile file(path);
     return file.open(QIODevice::WriteOnly) && file.write(QByteArray("[KDE]\nAnimationDurationFactor=") + factor + '\n') > 0;
+}
+
+void collectTextEdits(QQuickItem *item, QList<QQuickItem *> *edits)
+{
+    if (!item->isVisible()) {
+        return;
+    }
+    if (item->inherits("QQuickTextEdit")) {
+        edits->append(item);
+    }
+    const QList<QQuickItem *> children = item->childItems();
+    for (QQuickItem *child : children) {
+        collectTextEdits(child, edits);
+    }
+}
+
+QQuickItem *firstVisibleTextEdit(QQuickWindow *window)
+{
+    QList<QQuickItem *> edits;
+    collectTextEdits(window->contentItem(), &edits);
+    QQuickItem *first = nullptr;
+    for (QQuickItem *edit : std::as_const(edits)) {
+        if (!first || edit->mapToScene(QPointF()).y() < first->mapToScene(QPointF()).y()) {
+            first = edit;
+        }
+    }
+    return first;
+}
+
+QPoint pointAt(QQuickItem *edit, int position)
+{
+    QRectF rectangle;
+    QMetaObject::invokeMethod(edit, "positionToRectangle", Q_RETURN_ARG(QRectF, rectangle), Q_ARG(int, position));
+    return edit->mapToScene(QPointF(rectangle.x() + 1, rectangle.center().y())).toPoint();
+}
+
+void dragBetween(QQuickWindow *window, QPoint from, QPoint to)
+{
+    QTest::mousePress(window, Qt::LeftButton, {}, from);
+    for (int i = 1; i <= 5; ++i) {
+        QTest::mouseMove(window, from + (to - from) * i / 5);
+    }
+    QTest::mouseRelease(window, Qt::LeftButton, {}, to);
+}
+
+QString writeLines(const QTemporaryDir &dir, int count)
+{
+    const QString path = dir.filePath(u"lines.txt"_s);
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return {};
+    }
+    for (int i = 0; i < count; ++i) {
+        file.write("line " + QByteArray::number(i) + "\n");
+    }
+    return path;
+}
+
+bool showActive(Controller &controller, const QString &path)
+{
+    controller.show({path});
+    if (!QTest::qWaitFor([&controller] {
+            return status(controller) == u"ready"_s;
+        })) {
+        return false;
+    }
+    QQuickWindow *window = controller.window()->quickWindow();
+    window->requestActivate();
+    return QTest::qWaitForWindowActive(window);
 }
 }
 
@@ -476,6 +550,117 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_Up, Qt::ControlModifier);
         QCOMPARE(stableGrab(window), before);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+    }
+
+    void draggingSelectsTextAndCtrlCCopiesIt()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"windows.txt"_s);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("first line\r\nsecond line\r\nthird\r\n");
+        file.close();
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+        QClipboard *clipboard = QGuiApplication::clipboard();
+        clipboard->clear();
+
+        const QImage before = stableGrab(window);
+        dragBetween(window, pointAt(edit, 11), pointAt(edit, 22));
+        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), u"second line"_s);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+
+        QTest::mouseClick(window, Qt::LeftButton, {}, pointAt(edit, 3));
+        QCOMPARE(stableGrab(window), before);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), path);
+
+        QTest::mouseClick(window, Qt::LeftButton, {}, pointAt(edit, 23));
+        QTest::mouseClick(window, Qt::LeftButton, Qt::ShiftModifier, pointAt(edit, 28));
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), u"third"_s);
+    }
+
+    void doubleClickSelectsAWord()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"text-plain.txt"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+
+        QTest::mouseDClick(window, Qt::LeftButton, {}, pointAt(edit, 7));
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), u"fixture"_s);
+    }
+
+    void selectAllCopiesEveryChunkOfALongFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = writeLines(dir, 650);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QString expected = QString::fromUtf8(file.readAll()).chopped(1);
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), expected);
+    }
+
+    void draggingPastTheEdgeScrollsAcrossChunks()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = writeLines(dir, 650);
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+
+        const QPoint start = pointAt(edit, 0);
+        const QPoint below(start.x(), window->height() + 40);
+        QTest::mousePress(window, Qt::LeftButton, {}, start);
+        QTest::mouseMove(window, QPoint(start.x(), window->height() / 2));
+        QTest::mouseMove(window, below);
+        const QList<QQuickItem *> items = window->contentItem()->findChildren<QQuickItem *>();
+        const auto list = std::find_if(items.begin(), items.end(), [](const QQuickItem *item) {
+            return item->inherits("QQuickListView") && item->isVisible();
+        });
+        QVERIFY(list != items.end());
+        QTRY_VERIFY_WITH_TIMEOUT((*list)->property("contentY").toReal() > 150 * QFontMetricsF(edit->property("font").value<QFont>()).lineSpacing(), 10000);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, below);
+
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        const QString copied = QGuiApplication::clipboard()->text();
+        QVERIFY(copied.startsWith(u"line 0\nline 1\n"_s));
+        QVERIFY2(copied.count(u'\n') > 150, qPrintable(u"copied %1 lines"_s.arg(copied.count(u'\n'))));
+    }
+
+    void theWheelStillScrollsText()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"text-long.txt"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        const QImage before = stableGrab(window);
+        const QPointF centre(window->width() / 2.0, window->height() / 2.0);
+        QWheelEvent wheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &wheel);
+        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
     }
 
     void textAtTheSizeLimitOpensWithoutStalling()

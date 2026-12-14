@@ -142,7 +142,7 @@ A renderer is a `Renderer` value: an ID, the name of a QML view, and a function 
 |---|---|---|---|
 | `image` | `ImageView.qml` | Every type Qt's image reader can decode on this system, except PDF. | Shown at natural size, and shrunk only when larger than the popup. Vector images are scaled to fit. |
 | `pdf` | `PdfView.qml` | PDF documents. | Every page in one scrolling list, as wide as the popup allows but never above 100% zoom (72 points to 96 pixels). Pages are drawn on white paper in both themes. |
-| `text` | `TextView.qml` | Every type that inherits `text/plain`. | Highlighted by file name through `TextHighlighter`, which sets the text and the highlighting together. Each line is laid out right to left or left to right by its first letter that has a direction, so Arabic and Hebrew lines sit on the right. Only the first 512 KiB is loaded, and only the lines in view are drawn. A file with NUL bytes is reported as not text. |
+| `text` | `TextView.qml` | Every type that inherits `text/plain`. | Text can be selected and copied; see "Selecting text" below. Highlighted by file name through `TextHighlighter`, which sets the text and the highlighting together. Each line is laid out right to left or left to right by its first letter that has a direction, so Arabic and Hebrew lines sit on the right. Only the first 512 KiB is loaded, and only the lines in view are drawn. A file with NUL bytes is reported as not text. |
 | `audio` | `AudioView.qml` | Every `audio/*` type that is not text. | Qt Multimedia. Shows the cover from Dolphin's thumbnailer or the icon, with the title, artist and album when Qt can read them. Starts playing with sound. |
 | `video` | `VideoView.qml` | Every `video/*` type. | Qt Multimedia. Starts playing without sound. Clicking the picture plays or pauses. |
 | `folder` | `FolderView.qml` | Folders. | Shows how many files and folders it holds, its total size, its modification date and its first eight entries. Hidden entries are left out of the counts and the list, but not the size. |
@@ -252,6 +252,16 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 - **A compressed tar is read to the end.** Tar has no table of contents, so KArchive decompresses the whole stream to list it. It streams, without temporary files, so memory stays small, but a very large `.tar.xz` takes a while to show.
 - **Errors.** An archive KArchive cannot open, including a 7-Zip archive with a password, shows the fallback details with a message that it may be damaged or protected by a password. A password-protected zip still lists, because its names are not encrypted.
 
+### Selecting text
+
+A text file's preview can be selected with the mouse, and Ctrl + C copies the selection. The `TextEdit`s stay read only and never take focus, so the popup keeps every key.
+
+- **`TextView` owns the selection, not the `TextEdit`s.** A `MouseArea` above the text turns the pointer into a piece and a position with `positionAt`, and keeps an anchor and a cursor as two (piece, position) pairs. Each `TextEdit` works out its share with `selectionIn()` and draws it with `select()`, with `persistentSelection` set so it shows without focus. The `MouseArea` takes only the left button and leaves the wheel alone, so the wheel still scrolls the text underneath.
+- **A piece is one `TextEdit`.** A short file is one piece, and a file split into 100-line chunks has one piece per chunk, drawn by `TextChunk.qml`. A chunk that scrolls out of view is destroyed, but the selection lives in `TextView`, so it survives, and `TextChunk` draws its share again when it comes back.
+- **Positions count the way `QTextDocument` does.** `QTextDocument` counts a Windows line end, `\r\n`, as one position. `TextFile::textBetween()` maps the positions back to the text as loaded and returns it unchanged, including its line ends. `TextFile::pieceLength()` uses the same count.
+- **Dragging past the top or bottom scrolls.** A timer scrolls by how far the pointer is past the edge, at most `Metrics.selectionScrollMaximumStep` pixels a tick, and moves the cursor to the line now under the edge.
+- **Mouse and keys.** Dragging selects, a double click selects a word, Shift + click extends the selection, and Ctrl + A selects the whole file. A plain click clears the selection.
+
 ## The Keek window
 
 Running `keek` with no command, or choosing Keek in the application menu, opens the Keek window. `keekd` shows it, so `keek` stays a small D-Bus client. Running `keek` again while it is open brings it to the front.
@@ -300,6 +310,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Ctrl + ↑ or ↓ | Scroll one line. |
 | Page Up, Page Down | Scroll one page. |
 | Home, End | Go to the top or the bottom. |
+| Ctrl + A | Select all the text in a text file. |
 | K | Play or pause audio or video. |
 | M | Mute or unmute audio or video. |
 | Shift + ← or → | Go back or forward 5 seconds in audio or video. |
@@ -308,6 +319,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Ctrl + C | Copy the selected text, or the file's full path when nothing is selected. |
 | Ctrl + Shift + C | Copy the file's name. |
 | Space or Esc | Close the popup. |
+| Drag, double click | Select text in a text file, or a word. Shift + click extends the selection. |
 | Middle click | Close the popup, as Esc does. A `TapHandler` on the root of `Popup.qml` takes it anywhere in the popup. |
 
 **Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
@@ -472,10 +484,10 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 | Test | Label | What it covers |
 |---|---|---|
-| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data), image sizes, and folder and archive listings. |
+| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks and Windows line ends), image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
-| `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
+| `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, selecting and copying text, the media keys and a thumbnail. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
 | `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Preview with Keek action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It moves to another file and closes, triggers the action again to see that Dolphin now passes that file, and checks that a folder no window shows opens no window. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |
