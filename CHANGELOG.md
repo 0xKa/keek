@@ -17,6 +17,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 - Moving to another file with the arrows no longer shows the old and new files on top of each other while the new one fades in.
 - Keek keeps working after a Qt update. Before, a new Qt minor version stopped `keekd` from starting until Keek was rebuilt.
+- Keek builds again with Qt 6.8 to 6.10, such as on Ubuntu 26.04. Version 1.4.0 needed Qt 6.11 or newer.
 
 ## 1.4.0 - 2026-12-12
 

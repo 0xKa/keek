@@ -47,15 +47,16 @@ qint64 seconds(const QDateTime &time)
     return time.isValid() ? time.toSecsSinceEpoch() : -1;
 }
 
-qint64 countEntries(const QString &folder, bool includeHidden)
+QDirListing::IteratorFlags listingFlags(bool includeHidden)
 {
     using Flag = QDirListing::IteratorFlag;
-    QDirListing::IteratorFlags flags = Flag::IncludeBrokenSymlinks;
-    if (includeHidden) {
-        flags |= Flag::IncludeHidden;
-    }
+    return includeHidden ? Flag::IncludeHidden : Flag::Default;
+}
+
+qint64 countEntries(const QString &folder, bool includeHidden)
+{
     qint64 count = 0;
-    for (const QDirListing::DirEntry &entry : QDirListing(folder, flags)) {
+    for (const QDirListing::DirEntry &entry : QDirListing(folder, listingFlags(includeHidden))) {
         Q_UNUSED(entry);
         ++count;
     }
@@ -129,12 +130,6 @@ bool lessThan(const Entry &a, const Entry &b, const ListingOrder &order)
 
 std::vector<Entry> readEntries(const QString &folder, const ListingOrder &order, bool includeHidden, int *fileCount = nullptr, int *folderCount = nullptr)
 {
-    using Flag = QDirListing::IteratorFlag;
-    QDirListing::IteratorFlags flags = Flag::IncludeBrokenSymlinks;
-    if (includeHidden) {
-        flags |= Flag::IncludeHidden;
-    }
-
     const bool precomputeKeys = order.role == ListingOrder::Role::Name && order.names == ListingOrder::Names::Natural;
     const QCollator *collator = precomputeKeys ? &cachedNaturalCollator() : nullptr;
     std::optional<QMimeDatabase> mimeDatabase;
@@ -143,7 +138,7 @@ std::vector<Entry> readEntries(const QString &folder, const ListingOrder &order,
     }
 
     std::vector<Entry> entries;
-    for (const QDirListing::DirEntry &dirEntry : QDirListing(folder, flags)) {
+    for (const QDirListing::DirEntry &dirEntry : QDirListing(folder, listingFlags(includeHidden))) {
         const bool isFolder = dirEntry.isDir();
         if (fileCount && folderCount) {
             if (isFolder) {

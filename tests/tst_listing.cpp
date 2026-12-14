@@ -184,6 +184,16 @@ private Q_SLOTS:
         QCOMPARE(entries.constLast().fileName(), u"zeta"_s);
     }
 
+    void brokenLinksAreListed()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(writeFile(dir.filePath(u"real.txt"_s)));
+        QVERIFY(QFile::link(dir.filePath(u"missing-target"_s), dir.filePath(u"dangling"_s)));
+        QCOMPARE(names(sortedEntries(dir.path(), ListingOrder(), false)), (QStringList{u"dangling"_s, u"real.txt"_s}));
+        QCOMPARE(topFolderEntries(dir.path(), ListingOrder(), false, 10).fileCount, 2);
+    }
+
     void namesCompareTheBaseNameBeforeTheExtension()
     {
         QVERIFY(compareNames(u"a.txt"_s, u"a_b.txt"_s, ListingOrder::Names::Natural) < 0);
