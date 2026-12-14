@@ -236,7 +236,7 @@ private Q_SLOTS:
         Controller controller;
         QVERIFY(showActive(controller, path));
         QQuickWindow *window = controller.window()->quickWindow();
-        auto *button = window->contentItem()->findChild<QQuickItem *>(u"copyButton"_s);
+        auto *button = window->contentItem()->findChild<QQuickItem *>(u"copy"_s);
         QVERIFY(button != nullptr);
         QTRY_VERIFY(button->isVisible());
         auto *notice = window->contentItem()->findChild<QQuickItem *>(u"copyNotice"_s);
@@ -250,7 +250,7 @@ private Q_SLOTS:
         QCOMPARE(clipboard->text(), whole);
         QCOMPARE(notice->property("message").toString(), u"Text copied"_s);
         QCOMPARE(notice->property("detail").toString(), QString());
-        QCOMPARE(button->property("done").toBool(), true);
+        QCOMPARE(window->contentItem()->childItems().value(0)->property("textCopied").toBool(), true);
         QCOMPARE(controller.state()["visible"_L1].toBool(), true);
 
         QQuickItem *edit = firstVisibleTextEdit(window);
@@ -258,6 +258,10 @@ private Q_SLOTS:
         dragBetween(window, pointAt(edit, 0), pointAt(edit, 5));
         QTest::mouseClick(window, Qt::LeftButton, {}, centre);
         QCOMPARE(clipboard->text(), u"xxxxx"_s);
+
+        controller.show({fixture(u"image-small.png"_s)});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QVERIFY(!button->isVisible());
     }
 
     void theDetailsAndErrorsCanBeSelected()

@@ -196,7 +196,9 @@ Rectangle {
     }
 
     readonly property bool showsPosition: root.controller.count > 1
-    readonly property real titleInset: Metrics.resizeEdgeSize + titleButtons.width + Metrics.titleSpacing + (root.showsPosition ? widestPosition.advanceWidth + Metrics.titleSpacing : 0)
+    readonly property real titleInset: Math.max(Metrics.resizeEdgeSize + titleButtons.width, root.showsPosition ? Metrics.resizeEdgeSize + Metrics.titleSpacing + widestPosition.advanceWidth : 0) + Metrics.titleSpacing
+    readonly property bool copiesText: root.view !== null && root.view.copiesText && !root.failed
+    property bool textCopied: false
 
     TextMetrics {
         id: widestPosition
@@ -266,8 +268,8 @@ Rectangle {
             return qsTr("%1 / %2").arg(index).arg(count);
         }
 
-        anchors.right: titleButtons.left
-        anchors.rightMargin: Metrics.titleSpacing
+        anchors.left: parent.left
+        anchors.leftMargin: Metrics.resizeEdgeSize + Metrics.titleSpacing
         anchors.verticalCenter: title.verticalCenter
         visible: root.showsPosition
         color: root.palette.windowText
@@ -283,6 +285,24 @@ Rectangle {
         anchors.rightMargin: Metrics.resizeEdgeSize
         anchors.verticalCenter: title.verticalCenter
         z: 5
+
+        ToolButton {
+            objectName: "copy"
+            width: Metrics.titleButtonSize
+            height: Metrics.titleButtonSize
+            visible: root.copiesText
+            focusPolicy: Qt.NoFocus
+            display: AbstractButton.IconOnly
+            text: qsTr("Copy the text")
+            icon.name: root.textCopied ? "checkmark" : "edit-copy"
+            icon.width: Metrics.titleIconSize
+            icon.height: Metrics.titleIconSize
+            icon.color: Qt.alpha(root.palette.highlight, hovered || root.textCopied ? 1 : Metrics.copyIconRestingOpacity)
+            ToolTip.visible: hovered && !root.textCopied
+            ToolTip.delay: Metrics.toolTipDelay
+            ToolTip.text: qsTr("Copy the selection, or the whole file")
+            onClicked: root.view.copyText()
+        }
 
         ToolButton {
             objectName: "pin"
@@ -358,6 +378,13 @@ Rectangle {
         }
     }
 
+    Timer {
+        id: copiedTimer
+
+        interval: Metrics.copyNoticeDuration
+        onTriggered: root.textCopied = false
+    }
+
     CopyNotice {
         id: copyNotice
 
@@ -397,6 +424,8 @@ Rectangle {
         function onShowingChanged() {
             if (!root.controller.showing) {
                 copyNotice.dismiss();
+                copiedTimer.stop();
+                root.textCopied = false;
                 root.clearAll();
             }
         }
@@ -408,6 +437,8 @@ Rectangle {
         function onCopyRequested(text: string, detail: string) {
             if (root.controller.copy(text)) {
                 copyNotice.show(qsTr("Text copied"), detail, Text.ElideRight);
+                root.textCopied = true;
+                copiedTimer.restart();
             }
         }
     }

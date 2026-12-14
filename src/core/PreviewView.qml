@@ -15,9 +15,14 @@ Item {
     property bool presentable: preview.ready
     property string error: ""
 
+    property bool copiesText: false
+
     signal copyRequested(text: string, detail: string)
 
     function selectedText(): string {
         return "";
+    }
+
+    function copyText() {
     }
 }

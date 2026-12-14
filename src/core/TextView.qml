@@ -104,6 +104,14 @@ PreviewView {
         }
     }
 
+    function copyText() {
+        const selected = view.selectedText();
+        const text = selected !== "" ? selected : file.wholeText();
+        if (text !== "") {
+            view.copyRequested(text, selected === "" && file.tooLargeToCopy ? qsTr("Only the first %1 MiB").arg(file.copyLimitMebibytes) : "");
+        }
+    }
+
     function showSelection(edit: TextEdit, range: point) {
         const length = edit.length;
         const from = Math.min(range.x, length);
@@ -119,6 +127,7 @@ PreviewView {
 
     ready: file.ready
     error: file.error
+    copiesText: file.ready
     preferredWidth: Math.min(file.columns, Metrics.textColumns) * metrics.averageCharacterWidth + Metrics.textPaddingX + Metrics.margin
     preferredHeight: (file.chunked ? file.lineCount * metrics.lineSpacing + Metrics.textPaddingY * 2 : flickable.contentHeight) + (noticeBar.visible ? noticeBar.height : 0)
 
@@ -229,24 +238,6 @@ PreviewView {
 
     ScrollMarker {
         flickable: view.activeFlickable
-    }
-
-    CopyButton {
-        id: copyButton
-
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.margins: Metrics.copyButtonMargin
-        visible: file.ready
-        onClicked: {
-            const selected = view.selectedText();
-            const text = selected !== "" ? selected : file.wholeText();
-            if (text === "") {
-                return;
-            }
-            view.copyRequested(text, selected === "" && file.tooLargeToCopy ? qsTr("Only the first %1 MiB").arg(file.copyLimitMebibytes) : "");
-            copyButton.confirm();
-        }
     }
 
     Rectangle {

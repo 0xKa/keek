@@ -8,7 +8,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 - Ctrl+C in the popup copies the file's full path, and Ctrl+Shift+C copies its name.
 - A short message at the bottom of the popup confirms what Ctrl+C or Ctrl+Shift+C copied: the text, the path or the name.
-- Text previews have a copy button in the top-right corner. It copies the selection, or the whole file when nothing is selected, up to 10 MiB.
+- Text previews have a copy button in the title bar, next to pin. It copies the selection, or the whole file when nothing is selected, up to 10 MiB.
 - Text files can be selected in the popup: drag to select, double click to select a word, triple click to select a line, Shift+click to extend and Ctrl+A to select everything. Ctrl+C copies the selection, and dragging past the top or bottom scrolls.
 - A file's details, such as its type and size, and error messages can be selected and copied.
 - Text in a PDF can be selected and copied the same way: drag, double click for a word, triple click for a line, Shift+click and Ctrl+A, across pages too. Scanned PDFs have no text to select.
@@ -16,6 +16,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Changed
 
+- The file's position in the list, such as 17 / 29, moved to the left end of the title bar.
 - Moving between files with the arrow keys fits the popup to each file again, so it also shrinks for a smaller file instead of keeping the largest size it reached.
 - Moving to a file of another size grows or shrinks the popup smoothly instead of snapping, following Plasma's animation speed. The file you leave fades out at its own size instead of being squeezed into the new one.
 

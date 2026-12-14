@@ -77,14 +77,8 @@ QtObject {
     readonly property int copyNoticeRadius: 10
     readonly property int copyNoticeLineSpacing: 2
     readonly property int copyNoticeIconSpacing: 8
-    readonly property int copyButtonSize: 30
-    readonly property int copyButtonMargin: 12
-    readonly property int copyButtonRadius: 8
-    readonly property real copyButtonRestingOpacity: 0.6
-    readonly property real copyButtonHoverOpacity: 0.16
-    readonly property real copyButtonPressedOpacity: 0.28
+    readonly property real copyIconRestingOpacity: 0.6
     readonly property int copyIconSize: 16
-    readonly property real copyIconStrokeWidth: 1.3
     readonly property real checkStrokeWidth: 1.8
     readonly property real copyNoticeOutlineOpacity: 0.14
 

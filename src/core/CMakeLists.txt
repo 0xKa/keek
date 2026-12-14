@@ -10,7 +10,6 @@ qt_add_qml_module(keekcore
         ArchiveView.qml
         AudioView.qml
         CheckMark.qml
-        CopyButton.qml
         CopyNotice.qml
         EntryList.qml
         FallbackView.qml
