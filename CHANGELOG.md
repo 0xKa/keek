@@ -9,6 +9,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 - Ctrl+C in the popup copies the file's full path, and Ctrl+Shift+C copies its name.
 - Text files can be selected in the popup: drag to select, double click to select a word, triple click to select a line, Shift+click to extend and Ctrl+A to select everything. Ctrl+C copies the selection, and dragging past the top or bottom scrolls.
 - A file's details, such as its type and size, and error messages can be selected and copied.
+- Text in a PDF can be selected and copied the same way: drag, double click for a word, triple click for a line, Shift+click and Ctrl+A, across pages too. Scanned PDFs have no text to select.
 - When `keekd` cannot start, `keek` says why and how to fix it, and pressing Space in Dolphin shows a notification instead of doing nothing.
 
 ### Changed

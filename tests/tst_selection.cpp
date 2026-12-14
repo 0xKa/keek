@@ -1,6 +1,7 @@
 #include "controller.h"
 #include "fixtures.h"
 #include "imagecompare.h"
+#include "pdftext.h"
 #include "popupwindow.h"
 #include "testenvironment.h"
 
@@ -96,6 +97,38 @@ void tripleClick(QQuickWindow *window, QPoint point)
             QCoreApplication::sendEvent(window, &event);
         }
     }
+}
+
+void collectPdfPages(QQuickItem *item, QList<QQuickItem *> *pages)
+{
+    if (!item->isVisible()) {
+        return;
+    }
+    if (item->property("paper").value<QQuickItem *>() && item->property("zoom").isValid()) {
+        pages->append(item);
+    }
+    const QList<QQuickItem *> children = item->childItems();
+    for (QQuickItem *child : children) {
+        collectPdfPages(child, pages);
+    }
+}
+
+QQuickItem *pdfPage(QQuickWindow *window, int index)
+{
+    QList<QQuickItem *> pages;
+    collectPdfPages(window->contentItem(), &pages);
+    for (QQuickItem *page : std::as_const(pages)) {
+        if (page->property("index").toInt() == index) {
+            return page;
+        }
+    }
+    return nullptr;
+}
+
+QPoint onPage(QQuickItem *page, QPointF point)
+{
+    const auto *paper = page->property("paper").value<QQuickItem *>();
+    return paper->mapToScene(point * page->property("zoom").toReal()).toPoint();
 }
 
 QString writeLines(const QTemporaryDir &dir, int count)
@@ -323,6 +356,99 @@ private Q_SLOTS:
         const QString copied = QGuiApplication::clipboard()->text();
         QVERIFY(copied.startsWith(u"line 0\nline 1\n"_s));
         QVERIFY2(copied.count(u'\n') > 150, qPrintable(u"copied %1 lines"_s.arg(copied.count(u'\n'))));
+    }
+
+    void draggingSelectsPdfTextFromTheMargin()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"pdf-document.pdf"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        PdfText pdf;
+        pdf.setSource(QUrl::fromLocalFile(fixture("pdf-document.pdf")));
+        const QRectF keek = pdf.bounds(0, 8, 12).value(0);
+        QVERIFY(!keek.isEmpty());
+        QQuickItem *page = pdfPage(window, 0);
+        QVERIFY(page);
+
+        const QImage before = stableGrab(window);
+        dragBetween(window, onPage(page, QPointF(2, keek.center().y())), onPage(page, QPointF(418, keek.center().y())));
+        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), u"Keek renders every page of this PDF in one scrolling view."_s);
+    }
+
+    void doubleAndTripleClicksSelectAWordAndALineInAPdf()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"pdf-document.pdf"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        PdfText pdf;
+        pdf.setSource(QUrl::fromLocalFile(fixture("pdf-document.pdf")));
+        const QRectF renders = pdf.bounds(0, 13, 20).value(0);
+        QVERIFY(!renders.isEmpty());
+        QQuickItem *page = pdfPage(window, 0);
+        QVERIFY(page);
+        const QPoint point = onPage(page, renders.center());
+
+        QTest::mouseDClick(window, Qt::LeftButton, {}, point);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), u"renders"_s);
+
+        QTest::mouseClick(window, Qt::LeftButton, {}, point + QPoint(0, 200));
+        QTest::mouseDClick(window, Qt::LeftButton, {}, point);
+        QTest::mouseClick(window, Qt::LeftButton, {}, point);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), u"Keek renders every page of this PDF in one scrolling view.\r\n"_s);
+    }
+
+    void selectAllCopiesEveryPageOfAPdf()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"pdf-document.pdf"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        PdfText pdf;
+        pdf.setSource(QUrl::fromLocalFile(fixture("pdf-document.pdf")));
+        const QString expected = QStringList{pdf.text(0, 0, -1), pdf.text(1, 0, -1), pdf.text(2, 0, -1)}.join(u'\n');
+        QCOMPARE(QGuiApplication::clipboard()->text(), expected);
+        QVERIFY(expected.contains(u"\nPage 3\r\n"_s));
+    }
+
+    void draggingPastTheEdgeSelectsAcrossPdfPages()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"pdf-document.pdf"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *page = pdfPage(window, 0);
+        QVERIFY(page);
+        const QPoint start = onPage(page, QPointF(2, 60));
+        const QPoint below(start.x(), window->height() + 40);
+
+        QTest::mousePress(window, Qt::LeftButton, {}, start);
+        QTest::mouseMove(window, QPoint(start.x(), window->height() / 2));
+        QTest::mouseMove(window, below);
+        QTRY_VERIFY_WITH_TIMEOUT(pdfPage(window, 1) && pdfPage(window, 1)->mapToScene(QPointF()).y() < window->height() / 2, 10000);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, below);
+
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        const QString copied = QGuiApplication::clipboard()->text();
+        QVERIFY(copied.startsWith(u"Page 1\r\n"_s));
+        QVERIFY(copied.contains(u"\nPage 2\r\n"_s));
+    }
+
+    void theWheelStillScrollsAPdf()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"pdf-document.pdf"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        const QImage before = stableGrab(window);
+        const QPointF centre(window->width() / 2.0, window->height() / 2.0);
+        QWheelEvent wheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &wheel);
+        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
     }
 
     void theWheelStillScrollsText()

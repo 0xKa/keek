@@ -141,7 +141,7 @@ A renderer is a `Renderer` value: an ID, the name of a QML view, and a function 
 | ID | View | Accepts | Notes |
 |---|---|---|---|
 | `image` | `ImageView.qml` | Every type Qt's image reader can decode on this system, except PDF. | Shown at natural size, and shrunk only when larger than the popup. Vector images are scaled to fit. |
-| `pdf` | `PdfView.qml` | PDF documents. | Every page in one scrolling list, as wide as the popup allows but never above 100% zoom (72 points to 96 pixels). Pages are drawn on white paper in both themes. |
+| `pdf` | `PdfView.qml` | PDF documents. | Every page in one scrolling list, as wide as the popup allows but never above 100% zoom (72 points to 96 pixels). Pages are drawn on white paper in both themes. Text can be selected and copied; see "Selecting in a PDF" below. |
 | `text` | `TextView.qml` | Every type that inherits `text/plain`. | Text can be selected and copied; see "Selecting text" below. Highlighted by file name through `TextHighlighter`, which sets the text and the highlighting together. Each line is laid out right to left or left to right by its first letter that has a direction, so Arabic and Hebrew lines sit on the right. Only the first 512 KiB is loaded, and only the lines in view are drawn. A file with NUL bytes is reported as not text. |
 | `audio` | `AudioView.qml` | Every `audio/*` type that is not text. | Qt Multimedia. Shows the cover from Dolphin's thumbnailer or the icon, with the title, artist and album when Qt can read them. Starts playing with sound. |
 | `video` | `VideoView.qml` | Every `video/*` type. | Qt Multimedia. Starts playing without sound. Clicking the picture plays or pauses. |
@@ -254,7 +254,7 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 
 ### Selecting text
 
-A text file's preview can be selected with the mouse, and Ctrl + C copies the selection. The `TextEdit`s stay read only and never take focus, so the popup keeps every key.
+A text file's or a PDF's preview can be selected with the mouse, and Ctrl + C copies the selection. The `TextEdit`s stay read only and never take focus, so the popup keeps every key.
 
 - **`TextView` owns the selection, not the `TextEdit`s.** `SelectionArea.qml`, a `MouseArea` above the text, reports presses, drags, double and triple clicks and the edge scrolling as signals. `TextView` turns the pointer into a piece and a position with `positionAt`, and keeps an anchor and a cursor as two (piece, position) pairs. Each `TextEdit` works out its share with `selectionIn()` and draws it with `select()`, with `persistentSelection` set so it shows without focus. The `MouseArea` takes only the left button and leaves the wheel alone, so the wheel still scrolls the text underneath.
 - **A piece is one `TextEdit`.** A short file is one piece, and a file split into 100-line chunks has one piece per chunk, drawn by `TextChunk.qml`. A chunk that scrolls out of view is destroyed, but the selection lives in `TextView`, so it survives, and each piece draws its share again when it comes back. A piece also redraws its share when `TextHighlighter` emits `applied`, because setting the text clears the selection.
@@ -263,6 +263,16 @@ A text file's preview can be selected with the mouse, and Ctrl + C copies the se
 - **Mouse and keys.** Dragging selects, a double click selects a word, a triple click selects the line with its line end, Shift + click extends the selection, and Ctrl + A selects the whole file. A plain click clears the selection. Moving the pointer less than the drag distance after a double or triple click keeps the word or line.
 - **A triple click is a press soon after a double click.** `MouseArea` has no triple-click signal, so `SelectionArea` starts a timer on a double click and treats the next press close to it as the third click. The timer and the distance come from `DesktopSettings.doubleClickInterval` and `DesktopSettings.dragDistance`, Qt's style hints, so they follow Plasma's mouse settings. `TextFile::lineAt()` finds the line, and when its line end is the newline between two chunks, the selection runs to the start of the next chunk to include it. The detail and message lines take the third tap with a `TapHandler` and select their whole line, since a `TextEdit` has no triple click of its own.
 - **Details and errors can be selected too.** `FileSummary` draws a file's details and its message, including the error `Popup.qml` shows, with read-only `TextEdit`s that select by mouse but never take focus. It keeps one selection at a time: selecting in one line clears the others. The views built on it (fallback, audio, folder and archive) and `FileOverview` pass its `selectedText()` on, and `Popup.qml` asks the error overview instead of the view while an error shows.
+
+### Selecting in a PDF
+
+`PdfView` keeps its selection the same way, as an anchor and a cursor that are each a page and a character index, and uses the same `SelectionArea`. Each page is drawn by `PdfPage.qml`, which draws the selected text's boxes over the page image in the highlight colour at `Metrics.pdfSelectionOpacity`.
+
+- **`PdfText` finds the text, not Qt's `PdfSelection`.** `PdfSelection` asks `QPdfDocument::getSelection()` for the text between two points, and that returns nothing unless both points lie on a character, so a drag from the margin, between lines or to a page's corner selected nothing. `PdfText` opens its own `QPdfDocument` the first time it is asked, and works with character indices from `getSelectionAtIndex()`, which always work.
+- **Finding the character under the pointer.** The first time a page is used, `PdfText` reads its text and splits it at PDFium's line ends into lines, with one box each: up to about 100 ms for a dense page. The pointer goes to the nearest line, by vertical distance and then horizontal, and a binary search over that line's character boxes finds the position, with each box cached. Asking QtPdf for one character's box costs about a millisecond, because it reads the page again each time, so measuring whole lines was too slow. Lines whose last letter is left of their first are searched right to left.
+- **Words and lines.** A double click selects the letters, digits and underscores around the pointer, and a triple click selects the line with the `\r\n` PDFium puts after it.
+- **Across pages.** The first page is selected from the anchor to its end, the pages between in full, and the last page from its start to the cursor. Ctrl + C joins the pages with a newline. A pointer in the gap between pages counts as on the page next to it.
+- **Limits.** A scanned PDF has no text to select, and a password-protected one selects nothing. The order of copied text is PDFium's, so text in columns or tables can come out in an unexpected order.
 
 ## The Keek window
 
@@ -312,7 +322,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Ctrl + ↑ or ↓ | Scroll one line. |
 | Page Up, Page Down | Scroll one page. |
 | Home, End | Go to the top or the bottom. |
-| Ctrl + A | Select all the text in a text file. |
+| Ctrl + A | Select all the text in a text file or a PDF. |
 | K | Play or pause audio or video. |
 | M | Mute or unmute audio or video. |
 | Shift + ← or → | Go back or forward 5 seconds in audio or video. |
@@ -321,7 +331,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Ctrl + C | Copy the selected text, or the file's full path when nothing is selected. |
 | Ctrl + Shift + C | Copy the file's name. |
 | Space or Esc | Close the popup. |
-| Drag, double click, triple click | Select text, a word or a line in a text file, a file's details or an error message. Shift + click extends the selection. |
+| Drag, double click, triple click | Select text, a word or a line in a text file, a PDF, a file's details or an error message. Shift + click extends the selection. |
 | Middle click | Close the popup, as Esc does. A `TapHandler` on the root of `Popup.qml` takes it anywhere in the popup. |
 
 **Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
@@ -486,11 +496,11 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 | Test | Label | What it covers |
 |---|---|---|
-| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line and Windows line ends), image sizes, and folder and archive listings. |
+| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line and Windows line ends), finding characters, words and lines in a PDF, image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
-| `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, the details and error lines, and that the wheel still scrolls. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
+| `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, the details and error lines, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
 | `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Preview with Keek action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It moves to another file and closes, triggers the action again to see that Dolphin now passes that file, and checks that a folder no window shows opens no window. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |

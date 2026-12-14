@@ -21,6 +21,7 @@ qt_add_qml_module(keekcore
         MediaView.qml
         Metrics.qml
         Popup.qml
+        PdfPage.qml
         PdfView.qml
         PreviewSlot.qml
         PreviewView.qml
@@ -68,6 +69,8 @@ qt_add_qml_module(keekcore
         memory.cpp
         memory.h
         pdfrenderer.cpp
+        pdftext.cpp
+        pdftext.h
         popupwindow.cpp
         popupwindow.h
         renderer.h
@@ -87,4 +90,4 @@ qt_add_qml_module(keekcore
 set_target_properties(keekcore PROPERTIES QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
 
 target_include_directories(keekcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(keekcore PUBLIC Qt6::Quick Qt6::DBus KF6::WindowSystem KF6::KIOGui KF6::CoreAddons KF6::ConfigCore KF6::SyntaxHighlighting KF6::Archive Qt6::Concurrent keekconfig)
+target_link_libraries(keekcore PUBLIC Qt6::Quick Qt6::DBus KF6::WindowSystem KF6::KIOGui KF6::CoreAddons KF6::ConfigCore KF6::SyntaxHighlighting KF6::Archive Qt6::Concurrent Qt6::Pdf keekconfig)

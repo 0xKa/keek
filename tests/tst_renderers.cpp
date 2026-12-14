@@ -5,6 +5,7 @@
 #include "generalsettings.h"
 #include "imageinfo.h"
 #include "mediasettings.h"
+#include "pdftext.h"
 #include "rendererregistry.h"
 #include "settingsdraft.h"
 #include "testenvironment.h"
@@ -234,6 +235,47 @@ private Q_SLOTS:
         QCOMPARE(file.lineAt(0, 7), QPoint(6, 8));
         QCOMPARE(file.textBetween(0, 0, 0, 3), u"ab\r\n"_s);
         QCOMPARE(file.lineAt(1, 0), QPoint());
+    }
+
+    void pdfTextFindsCharactersWordsAndLines()
+    {
+        PdfText pdf;
+        pdf.setSource(QUrl::fromLocalFile(fixture("pdf-document.pdf")));
+        const QString line = u"Keek renders every page of this PDF in one scrolling view."_s;
+        const int lineStart = 8;
+        const int lineEnd = lineStart + int(line.size());
+
+        QCOMPARE(pdf.pageCount(), 3);
+        QCOMPARE(pdf.text(0, 0, 6), u"Page 1"_s);
+        QCOMPARE(pdf.text(0, lineStart, lineEnd), line);
+        QCOMPARE(pdf.text(2, 0, 6), u"Page 3"_s);
+        QCOMPARE(pdf.text(0, 10, 5), QString());
+        QCOMPARE(pdf.text(0, 0, -1).size(), pdf.length(0));
+        QCOMPARE(pdf.wordAt(0, lineStart + 1), QPoint(lineStart, lineStart + 4));
+        QCOMPARE(pdf.wordAt(0, lineStart + 4), QPoint(lineStart, lineStart + 4));
+        QCOMPARE(pdf.lineAt(0, lineStart + 3), QPoint(lineStart, lineEnd + 2));
+        QCOMPARE(pdf.lineAt(0, 2), QPoint(0, lineStart));
+
+        const QList<QRectF> keek = pdf.bounds(0, lineStart, lineStart + 4);
+        QCOMPARE(keek.size(), 1);
+        const QRectF box = keek.first();
+        const qreal middle = box.center().y();
+        QCOMPARE(pdf.indexAt(0, QPointF(box.left() + 0.5, middle)), lineStart);
+        QCOMPARE(pdf.indexAt(0, QPointF(box.right() - 0.5, middle)), lineStart + 4);
+        QCOMPARE(pdf.indexAt(0, QPointF(1, middle)), lineStart);
+        QCOMPARE(pdf.indexAt(0, QPointF(1000, middle)), lineEnd);
+        QCOMPARE(pdf.indexAt(0, QPointF(box.left() + 0.5, -100)), 0);
+        QVERIFY(pdf.bounds(0, 5, 5).isEmpty());
+    }
+
+    void pdfTextIsEmptyForALockedPdf()
+    {
+        PdfText pdf;
+        pdf.setSource(QUrl::fromLocalFile(fixture("pdf-password.pdf")));
+        QCOMPARE(pdf.pageCount(), 0);
+        QCOMPARE(pdf.length(0), 0);
+        QCOMPARE(pdf.text(0, 0, -1), QString());
+        QCOMPARE(pdf.indexAt(0, QPointF(10, 10)), 0);
     }
 
     void textFileRejectsBinaryData()

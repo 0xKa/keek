@@ -1,0 +1,65 @@
+#pragma once
+
+#include <QHash>
+#include <QList>
+#include <QObject>
+#include <QPoint>
+#include <QPointF>
+#include <QRectF>
+#include <QUrl>
+#include <QtQmlIntegration/qqmlintegration.h>
+
+#include <memory>
+
+class QPdfDocument;
+
+class PdfText : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged FINAL)
+
+public:
+    explicit PdfText(QObject *parent = nullptr);
+    ~PdfText() override;
+
+    QUrl source() const;
+    void setSource(const QUrl &source);
+
+    Q_INVOKABLE int pageCount();
+    Q_INVOKABLE int length(int page);
+    Q_INVOKABLE int indexAt(int page, QPointF point);
+    Q_INVOKABLE QPoint wordAt(int page, int index);
+    Q_INVOKABLE QPoint lineAt(int page, int index);
+    Q_INVOKABLE QString text(int page, int from, int to);
+    Q_INVOKABLE QList<QRectF> bounds(int page, int from, int to);
+
+Q_SIGNALS:
+    void sourceChanged();
+
+private:
+    struct Line {
+        int start = 0;
+        int end = 0;
+        int next = 0;
+        QRectF box;
+        QHash<int, QRectF> characters;
+        int direction = 0;
+    };
+
+    struct Page {
+        QString text;
+        QList<Line> lines;
+    };
+
+    QPdfDocument *document();
+    Page *page(int index);
+    QRectF characterBox(int pageIndex, Line &line, int index);
+    int visibleCharacterNear(int pageIndex, Line &line, int index, int low, int high);
+    bool isRightToLeft(int pageIndex, Line &line);
+
+    QUrl m_source;
+    std::unique_ptr<QPdfDocument> m_document;
+    bool m_loaded = false;
+    QHash<int, Page> m_pages;
+};

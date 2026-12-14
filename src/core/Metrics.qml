@@ -67,6 +67,7 @@ QtObject {
     readonly property int pageSpacing: 16
     readonly property int pdfLineStep: 40
     readonly property real pdfMaximumZoom: 96 / 72
+    readonly property real pdfSelectionOpacity: 0.35
 
     readonly property int scrollBarWidth: 6
     readonly property int scrollBarMargin: 4

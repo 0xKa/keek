@@ -14,7 +14,7 @@ set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui DBus Qml Quick QuickControls2 Concurrent Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui DBus Qml Quick QuickControls2 Concurrent Pdf Test)
 find_package(KF6 6.23 REQUIRED COMPONENTS WindowSystem KIO CoreAddons Config SyntaxHighlighting Archive)
 
 qt_standard_project_setup(REQUIRES 6.8)

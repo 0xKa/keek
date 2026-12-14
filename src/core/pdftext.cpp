@@ -1,0 +1,269 @@
+#include "pdftext.h"
+
+#include <QPdfDocument>
+#include <QPdfSelection>
+#include <QPolygonF>
+
+#include <algorithm>
+#include <limits>
+
+namespace
+{
+bool isWordCharacter(QChar character)
+{
+    return character.isLetterOrNumber() || character == u'_' || character.isMark();
+}
+
+qreal distanceOutside(qreal value, qreal low, qreal high)
+{
+    if (value < low) {
+        return low - value;
+    }
+    if (value > high) {
+        return value - high;
+    }
+    return 0;
+}
+}
+
+PdfText::PdfText(QObject *parent)
+    : QObject(parent)
+{
+}
+
+PdfText::~PdfText() = default;
+
+QUrl PdfText::source() const
+{
+    return m_source;
+}
+
+void PdfText::setSource(const QUrl &source)
+{
+    if (m_source == source) {
+        return;
+    }
+    m_source = source;
+    m_document.reset();
+    m_loaded = false;
+    m_pages.clear();
+    Q_EMIT sourceChanged();
+}
+
+QPdfDocument *PdfText::document()
+{
+    if (!m_loaded) {
+        m_loaded = true;
+        if (m_source.isLocalFile()) {
+            auto document = std::make_unique<QPdfDocument>();
+            if (document->load(m_source.toLocalFile()) == QPdfDocument::Error::None) {
+                m_document = std::move(document);
+            }
+        }
+    }
+    return m_document.get();
+}
+
+PdfText::Page *PdfText::page(int index)
+{
+    QPdfDocument *pdf = document();
+    if (!pdf || index < 0 || index >= pdf->pageCount()) {
+        return nullptr;
+    }
+    auto found = m_pages.find(index);
+    if (found != m_pages.end()) {
+        return &found.value();
+    }
+
+    Page page;
+    page.text = pdf->getAllText(index).text();
+    const qsizetype size = page.text.size();
+    qsizetype start = 0;
+    while (start <= size) {
+        qsizetype end = start;
+        while (end < size && page.text.at(end) != u'\r' && page.text.at(end) != u'\n') {
+            ++end;
+        }
+        qsizetype next = end;
+        if (next < size) {
+            next += page.text.sliced(next).startsWith(u"\r\n") ? 2 : 1;
+        }
+        if (end > start) {
+            Line line;
+            line.start = int(start);
+            line.end = int(end);
+            line.next = int(next);
+            line.box = pdf->getSelectionAtIndex(index, line.start, line.end - line.start).boundingRectangle();
+            if (!line.box.isEmpty()) {
+                page.lines.append(line);
+            }
+        }
+        if (next == end) {
+            break;
+        }
+        start = next;
+    }
+    return &m_pages.insert(index, page).value();
+}
+
+QRectF PdfText::characterBox(int pageIndex, Line &line, int index)
+{
+    auto found = line.characters.constFind(index);
+    if (found != line.characters.constEnd()) {
+        return found.value();
+    }
+    const QRectF box = document()->getSelectionAtIndex(pageIndex, index, 1).boundingRectangle();
+    line.characters.insert(index, box);
+    return box;
+}
+
+int PdfText::visibleCharacterNear(int pageIndex, Line &line, int index, int low, int high)
+{
+    for (int step = 0; step < high - low; ++step) {
+        for (const int candidate : {index + step, index - step}) {
+            if (candidate >= low && candidate < high && !characterBox(pageIndex, line, candidate).isEmpty()) {
+                return candidate;
+            }
+        }
+    }
+    return -1;
+}
+
+bool PdfText::isRightToLeft(int pageIndex, Line &line)
+{
+    if (line.direction == 0) {
+        const int first = visibleCharacterNear(pageIndex, line, line.start, line.start, line.end);
+        const int last = visibleCharacterNear(pageIndex, line, line.end - 1, line.start, line.end);
+        const bool rightToLeft =
+            first >= 0 && last > first && characterBox(pageIndex, line, last).center().x() < characterBox(pageIndex, line, first).center().x();
+        line.direction = rightToLeft ? -1 : 1;
+    }
+    return line.direction < 0;
+}
+
+int PdfText::pageCount()
+{
+    QPdfDocument *pdf = document();
+    return pdf ? pdf->pageCount() : 0;
+}
+
+int PdfText::length(int page)
+{
+    const Page *found = this->page(page);
+    return found ? int(found->text.size()) : 0;
+}
+
+int PdfText::indexAt(int page, QPointF point)
+{
+    Page *found = this->page(page);
+    if (!found || found->lines.isEmpty()) {
+        return 0;
+    }
+
+    Line *nearest = nullptr;
+    qreal nearestVertical = std::numeric_limits<qreal>::max();
+    qreal nearestHorizontal = std::numeric_limits<qreal>::max();
+    for (Line &line : found->lines) {
+        const qreal vertical = distanceOutside(point.y(), line.box.top(), line.box.bottom());
+        const qreal horizontal = distanceOutside(point.x(), line.box.left(), line.box.right());
+        if (vertical < nearestVertical || (vertical == nearestVertical && horizontal < nearestHorizontal)) {
+            nearest = &line;
+            nearestVertical = vertical;
+            nearestHorizontal = horizontal;
+        }
+    }
+
+    const bool rightToLeft = isRightToLeft(page, *nearest);
+    int low = nearest->start;
+    int high = nearest->end;
+    while (low < high) {
+        const int middle = visibleCharacterNear(page, *nearest, low + (high - low) / 2, low, high);
+        if (middle < 0) {
+            break;
+        }
+        const QRectF box = characterBox(page, *nearest, middle);
+        const bool past = rightToLeft ? point.x() > box.center().x() : point.x() < box.center().x();
+        if (past) {
+            high = middle;
+        } else {
+            low = middle + 1;
+        }
+    }
+    return low;
+}
+
+QPoint PdfText::wordAt(int page, int index)
+{
+    const Page *found = this->page(page);
+    if (!found) {
+        return {};
+    }
+    const QString &text = found->text;
+    const int size = int(text.size());
+    int at = std::clamp(index, 0, size);
+    if ((at == size || !isWordCharacter(text.at(at))) && at > 0 && isWordCharacter(text.at(at - 1))) {
+        --at;
+    }
+    if (at >= size) {
+        return {size, size};
+    }
+    if (!isWordCharacter(text.at(at))) {
+        return {at, at + 1};
+    }
+    int start = at;
+    while (start > 0 && isWordCharacter(text.at(start - 1))) {
+        --start;
+    }
+    int end = at;
+    while (end < size && isWordCharacter(text.at(end))) {
+        ++end;
+    }
+    return {start, end};
+}
+
+QPoint PdfText::lineAt(int page, int index)
+{
+    const Page *found = this->page(page);
+    if (!found) {
+        return {};
+    }
+    for (const Line &line : found->lines) {
+        if (index >= line.start && index <= line.end) {
+            return {line.start, line.next};
+        }
+    }
+    return {index, index};
+}
+
+QString PdfText::text(int page, int from, int to)
+{
+    const Page *found = this->page(page);
+    if (!found) {
+        return {};
+    }
+    const int size = int(found->text.size());
+    const int end = to < 0 ? size : std::min(to, size);
+    const int start = std::clamp(from, 0, size);
+    return end > start ? found->text.sliced(start, end - start) : QString();
+}
+
+QList<QRectF> PdfText::bounds(int page, int from, int to)
+{
+    const Page *found = this->page(page);
+    if (!found) {
+        return {};
+    }
+    const int size = int(found->text.size());
+    const int end = to < 0 ? size : std::min(to, size);
+    const int start = std::clamp(from, 0, size);
+    if (end <= start) {
+        return {};
+    }
+    QList<QRectF> boxes;
+    const QList<QPolygonF> polygons = document()->getSelectionAtIndex(page, start, end - start).bounds();
+    boxes.reserve(polygons.size());
+    for (const QPolygonF &polygon : polygons) {
+        boxes.append(polygon.boundingRect());
+    }
+    return boxes;
+}
