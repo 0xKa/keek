@@ -74,6 +74,7 @@ private Q_SLOTS:
         QTest::newRow("webp") << fixture("image-wide.webp") << u"image"_s;
         QTest::newRow("dark jpeg") << fixture("image-dark.jpg") << u"image"_s;
         QTest::newRow("large webp") << fixture("image-large.webp") << u"image"_s;
+        QTest::newRow("transparent png") << fixture("image-transparent.png") << u"image"_s;
         QTest::newRow("svg") << fixture("image-vector.svg") << u"image"_s;
         QTest::newRow("broken png") << fixture("image-broken.png") << u"image"_s;
         QTest::newRow("plain text") << fixture("text-plain.txt") << u"text"_s;
