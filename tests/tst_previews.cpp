@@ -116,6 +116,7 @@ private Q_SLOTS:
         row("image-small.png", "image", "ready");
         row("image-wide.webp", "image", "ready");
         row("image-large.webp", "image", "ready");
+        row("image-dark.jpg", "image", "ready");
         row("image-vector.svg", "image", "ready");
         row("image-broken.png", "image", "error");
         row("text-plain.txt", "text", "ready");
