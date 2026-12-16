@@ -335,7 +335,7 @@ private Q_SLOTS:
         QVERIFY(!first["iconName"_L1].toString().isEmpty());
 
         QTRY_VERIFY(!info.isCounting());
-        QCOMPARE(info.totalSize(), u"1.1 KiB"_s);
+        QCOMPARE(info.totalSize(), u"25.3 KiB"_s);
     }
 
     void folderInfoHandlesAnEmptyFolder()

@@ -541,6 +541,8 @@ The offscreen platform cannot draw video frames, so the video reference shows th
 
 Besides the sample files, it shows three cases made at run time: `missing.png`, which does not exist, and `unreadable.txt` and `locked/`, which have no permissions. The last two are skipped when run as root. The test shows copies of the sample files, all dated 2 January 2026 at 03:04, and runs with `TZ=UTC`, so the dates in the popup do not change between checkouts. A thumbnail depends on the plugins installed, so no reference screenshot shows one; `comic.cbz` is checked by a separate test that only asks whether a thumbnail appeared.
 
+Draw SVG sample files without `clip-path`: Qt's SVG renderer ignores it, so the clipped parts show. `tests/fixtures/folder/Pictures/photo.png` counts towards the folder size that `tst_renderers.cpp` expects.
+
 The references depend on the fonts and the Breeze icons installed on the machine, so a font or Qt update can change them. After checking that the new output is right, regenerate them:
 
 ```bash
