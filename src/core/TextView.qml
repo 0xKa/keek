@@ -315,7 +315,6 @@ PreviewView {
         horizontalScroll: !view.wrapLines && view.activeFlickable.contentWidth > view.activeFlickable.width
         leftScrollEdge: view.textViewportLeft
         horizontalWheelStep: metrics.averageCharacterWidth * Metrics.horizontalScrollColumns
-        verticalWheelStep: metrics.lineSpacing * Metrics.linesPerScrollStep * 3
         onSelectionStarted: (x, y, extend) => view.moveCursor(x, y, extend && view.anchorPiece >= 0)
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)

@@ -597,7 +597,7 @@ private Q_SLOTS:
         const QPointF centre(window->width() / 2.0, window->height() / 2.0);
         QWheelEvent wheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QCoreApplication::sendEvent(window, &wheel);
-        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
+        QTRY_VERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
     }
 
     void theWheelStillScrollsText()
@@ -610,7 +610,7 @@ private Q_SLOTS:
         const QPointF centre(window->width() / 2.0, window->height() / 2.0);
         QWheelEvent wheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QCoreApplication::sendEvent(window, &wheel);
-        QVERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
+        QTRY_VERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
     }
 
     void lineNumbersMatchShortFilesWithAndWithoutFinalNewline()
@@ -995,12 +995,25 @@ private Q_SLOTS:
         QCOMPARE(gutter->x(), 0.0);
         QCOMPARE(stableGrab(window).copy(gutterRect), gutterBefore);
 
-        QWheelEvent touchpadX(centre, window->mapToGlobal(centre), QPoint(-80, 0), QPoint(-80, 0), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
-        QCoreApplication::sendEvent(window, &touchpadX);
+        ulong timestamp = 1000;
+        const auto swipe = [&](QPoint delta, Qt::ScrollPhase phase) {
+            QWheelEvent event(centre, window->mapToGlobal(centre), delta, delta * 2, Qt::NoButton, Qt::NoModifier, phase, false);
+            event.setTimestamp(timestamp += 10);
+            QCoreApplication::sendEvent(window, &event);
+            QTest::qWait(10);
+        };
+        swipe(QPoint(), Qt::ScrollBegin);
+        for (int step = 0; step < 10; ++step) {
+            swipe(QPoint(-10, 0), Qt::ScrollUpdate);
+        }
+        swipe(QPoint(), Qt::ScrollEnd);
         QTRY_VERIFY(flickable->property("contentX").toReal() > afterShiftWheel);
+        QTRY_VERIFY(!flickable->property("moving").toBool());
+        QCOMPARE(flickable->property("contentY").toReal(), 0.0);
         const qreal afterTouchpadX = flickable->property("contentX").toReal();
 
         QWheelEvent plainWheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        plainWheel.setTimestamp(timestamp += 1000);
         QCoreApplication::sendEvent(window, &plainWheel);
         QTRY_VERIFY(flickable->property("contentY").toReal() > 0);
         QCOMPARE(flickable->property("contentX").toReal(), afterTouchpadX);

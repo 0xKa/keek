@@ -7,7 +7,6 @@ MouseArea {
     property bool horizontalScroll: false
     property real leftScrollEdge: 0
     property real horizontalWheelStep: 0
-    property real verticalWheelStep: 0
     property point pointer: Qt.point(0, 0)
     property point pressPoint: Qt.point(0, 0)
     property bool holdingSelection: false
@@ -54,29 +53,13 @@ MouseArea {
         tripleClickTimer.restart();
     }
     onWheel: wheel => {
-        if (!area.horizontalScroll) {
+        if (!area.horizontalScroll || (wheel.modifiers & Qt.ShiftModifier) === 0) {
             wheel.accepted = false;
             return;
         }
-        if ((wheel.modifiers & Qt.ShiftModifier) !== 0) {
-            const pixel = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.pixelDelta.y;
-            const angle = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : wheel.angleDelta.y;
-            const delta = pixel !== 0 ? pixel : angle / 120 * area.horizontalWheelStep;
-            area.scroller.scrollByX(-delta);
-            wheel.accepted = true;
-            return;
-        }
-        if (wheel.pixelDelta.x !== 0 || wheel.angleDelta.x !== 0) {
-            const deltaX = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x / 120 * area.horizontalWheelStep;
-            area.scroller.scrollByX(-deltaX);
-            if (wheel.pixelDelta.y !== 0 || wheel.angleDelta.y !== 0) {
-                const deltaY = wheel.pixelDelta.y !== 0 ? wheel.pixelDelta.y : wheel.angleDelta.y / 120 * area.verticalWheelStep;
-                area.scroller.scrollBy(-deltaY);
-            }
-            wheel.accepted = true;
-            return;
-        }
-        wheel.accepted = false;
+        const pixels = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.pixelDelta.y;
+        const angle = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : wheel.angleDelta.y;
+        area.scroller.scrollByX(-(pixels !== 0 ? pixels : angle / 120 * area.horizontalWheelStep));
     }
 
     Timer {
