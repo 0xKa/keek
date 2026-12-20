@@ -12,17 +12,10 @@ Column {
     property string message
     property string messageIcon: "dialog-warning"
     readonly property bool finished: thumbnail.finished
-    property TextEdit selectedLine: null
+    readonly property LineSelection selection: LineSelection {}
 
     function selectedText(): string {
-        return summary.selectedLine !== null ? summary.selectedLine.selectedText : "";
-    }
-
-    function claimSelection(line: TextEdit) {
-        if (summary.selectedLine !== null && summary.selectedLine !== line) {
-            summary.selectedLine.deselect();
-        }
-        summary.selectedLine = line;
+        return summary.selection.selectedText();
     }
 
     spacing: Metrics.detailSpacing
@@ -53,39 +46,17 @@ Column {
     Repeater {
         model: summary.details
 
-        TextEdit {
+        SelectableLine {
             id: detail
 
             required property string modelData
             required property int index
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: summary.palette.windowText
-            selectionColor: summary.palette.highlight
-            selectedTextColor: summary.palette.highlightedText
+            anchors.horizontalCenter: summary.horizontalCenter
+            selection: summary.selection
             opacity: detail.index === 0 ? 1 : Metrics.mutedOpacity
             font.pointSize: detail.index === 0 ? Metrics.messageFontSize : Metrics.detailFontSize
-            textFormat: TextEdit.PlainText
-            readOnly: true
-            selectByMouse: true
-            activeFocusOnPress: false
-            text: detail.modelData
-            onSelectedTextChanged: {
-                if (detail.selectedText !== "") {
-                    summary.claimSelection(detail);
-                }
-            }
-
-            TapHandler {
-                id: detailTaps
-
-                acceptedButtons: Qt.LeftButton
-                onTapped: (eventPoint, button) => {
-                    if (detailTaps.tapCount === 3) {
-                        detail.selectAll();
-                    }
-                }
-            }
+            content: detail.modelData
         }
     }
 
@@ -107,37 +78,15 @@ Column {
             name: summary.message !== "" ? summary.messageIcon : ""
         }
 
-        TextEdit {
+        SelectableLine {
             id: messageText
 
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(messageText.implicitWidth, Metrics.messageWidth)
             wrapMode: TextEdit.WordWrap
-            color: summary.palette.windowText
-            selectionColor: summary.palette.highlight
-            selectedTextColor: summary.palette.highlightedText
+            selection: summary.selection
             font.pointSize: Metrics.messageFontSize
-            textFormat: TextEdit.PlainText
-            readOnly: true
-            selectByMouse: true
-            activeFocusOnPress: false
-            text: summary.message
-            onSelectedTextChanged: {
-                if (messageText.selectedText !== "") {
-                    summary.claimSelection(messageText);
-                }
-            }
-
-            TapHandler {
-                id: messageTaps
-
-                acceptedButtons: Qt.LeftButton
-                onTapped: (eventPoint, button) => {
-                    if (messageTaps.tapCount === 3) {
-                        messageText.selectAll();
-                    }
-                }
-            }
+            content: summary.message
         }
     }
 }

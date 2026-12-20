@@ -302,6 +302,77 @@ private Q_SLOTS:
         QCOMPARE(clipboard->text(), message);
     }
 
+    void theNamesInAFolderCanBeSelected()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString shortName = u"short <b>.txt"_s;
+        const QString longName = u"start "_s + u"of a very long name "_s.repeated(8) + u"end.txt"_s;
+        for (const QString &name : {shortName, longName}) {
+            QFile file(dir.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+
+        Controller controller;
+        QVERIFY(showActive(controller, dir.path()));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QClipboard *clipboard = QGuiApplication::clipboard();
+
+        QQuickItem *entry = textEditShowing(window, shortName);
+        QVERIFY(entry);
+        dragBetween(window, pointAt(entry, 0), pointAt(entry, int(shortName.size())));
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), shortName);
+
+        QQuickItem *count = firstVisibleTextEdit(window);
+        QVERIFY(count);
+        tripleClick(window, pointAt(count, 2));
+        QCOMPARE(entry->property("selectedText").toString(), QString());
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), count->property("text").toString());
+
+        QList<QQuickItem *> edits;
+        collectTextEdits(window->contentItem(), &edits);
+        const auto found = std::ranges::find_if(edits, [](const QQuickItem *edit) {
+            return edit->property("text").toString().startsWith(u"start "_s);
+        });
+        QVERIFY(found != edits.end());
+        QQuickItem *shortened = *found;
+        const QString shown = shortened->property("text").toString();
+        QVERIFY(shown.size() < longName.size());
+        const int gap = int(shown.indexOf(u'…'));
+        QVERIFY(gap > 0);
+
+        tripleClick(window, pointAt(shortened, 2));
+        QCOMPARE(count->property("selectedText").toString(), QString());
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), longName);
+
+        dragBetween(window, pointAt(shortened, 0), pointAt(shortened, gap));
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), shown.left(gap));
+
+        dragBetween(window, pointAt(shortened, gap + 1), pointAt(shortened, int(shown.size())));
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), shown.mid(gap + 1));
+    }
+
+    void theNamesInAnArchiveCanBeSelected()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"archive-project.tar.gz"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QList<QQuickItem *> edits;
+        collectTextEdits(window->contentItem(), &edits);
+        QVERIFY(edits.size() > 4);
+        for (QQuickItem *edit : std::as_const(edits)) {
+            const QString text = edit->property("text").toString();
+            tripleClick(window, pointAt(edit, 1));
+            QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+            QCOMPARE(QGuiApplication::clipboard()->text(), text);
+        }
+    }
+
     void doubleClickSelectsAWord()
     {
         Controller controller;

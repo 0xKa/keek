@@ -19,6 +19,7 @@ qt_add_qml_module(keekcore
         ImageView.qml
         KeyScroller.qml
         KeysPage.qml
+        LineSelection.qml
         MainWindow.qml
         MediaView.qml
         Metrics.qml
@@ -28,6 +29,7 @@ qt_add_qml_module(keekcore
         PreviewSlot.qml
         PreviewView.qml
         ScrollMarker.qml
+        SelectableLine.qml
         SelectionArea.qml
         SettingDescription.qml
         SettingsPage.qml

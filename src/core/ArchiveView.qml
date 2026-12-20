@@ -54,6 +54,7 @@ PreviewView {
 
         EntryList {
             anchors.horizontalCenter: parent.horizontalCenter
+            selection: summary.selection
             entries: info.entries
             moreEntries: info.moreEntries
             parentName: info.root

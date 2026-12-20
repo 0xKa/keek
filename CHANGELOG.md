@@ -11,6 +11,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 - Text previews have a copy button in the title bar, next to pin. It copies the selection, or the whole file when nothing is selected, up to 10 MiB.
 - Text files can be selected in the popup: drag to select, double click to select a word, triple click to select a line, Shift+click to extend and Ctrl+A to select everything. Ctrl+C copies the selection, and dragging past the top or bottom scrolls.
 - A file's details, such as its type and size, and error messages can be selected and copied.
+- The file names listed for a folder or an archive can be selected and copied, one at a time. A name shortened with "…" copies in full.
 - Text in a PDF can be selected and copied the same way: drag, double click for a word, triple click for a line, Shift+click and Ctrl+A, across pages too. Scanned PDFs have no text to select.
 - When `keekd` cannot start, `keek` says why and how to fix it, and pressing Space in Dolphin shows a notification instead of doing nothing.
 

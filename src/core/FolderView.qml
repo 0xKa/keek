@@ -55,6 +55,7 @@ PreviewView {
 
         EntryList {
             anchors.horizontalCenter: parent.horizontalCenter
+            selection: summary.selection
             entries: info.entries
             moreEntries: view.hiddenEntries
         }

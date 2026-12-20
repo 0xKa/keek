@@ -6,6 +6,7 @@ import QtQuick.Shapes
 Rectangle {
     id: list
 
+    required property LineSelection selection
     property var entries: []
     property int moreEntries: 0
     property string parentName: ""
@@ -75,13 +76,14 @@ Rectangle {
             name: row.iconName
         }
 
-        Text {
+        SelectableLine {
             anchors.verticalCenter: parent.verticalCenter
             width: entryColumn.width - row.leftPadding - Metrics.entryChevronSize - Metrics.entryIconSize - Metrics.entryPadding * 2
-            elide: Text.ElideMiddle
+            selection: list.selection
+            elided: true
             color: list.palette.text
             font.pointSize: Metrics.detailFontSize
-            text: row.name
+            content: row.name
         }
     }
 
