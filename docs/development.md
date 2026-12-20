@@ -7,10 +7,10 @@ How to build, run and test Keek. The Dolphin side is in [dolphin-shortcut.md](do
 Keek is a previewer for Dolphin, not for one distribution. It needs:
 
 - **KDE Plasma 6 with Dolphin.**
-- **Qt 6.8 or newer** and **KDE Frameworks 6.23 or newer**, the minimums `CMakeLists.txt` asks for. KDE Frameworks 6.23 brings KConfig's constructor that reads from a `QIODevice`. The oldest versions CI has built with are Qt 6.10 and KDE Frameworks 6.24, on Ubuntu 26.04 (that job is temporarily disabled), so Qt 6.8 and 6.9 and KDE Frameworks 6.23 are untested.
+- **Qt 6.8 or newer** and **KDE Frameworks 6.23 or newer**, the minimums `CMakeLists.txt` asks for. KDE Frameworks 6.23 brings KConfig's constructor that reads from a `QIODevice`. The oldest versions CI builds with are Qt 6.10 and KDE Frameworks 6.24, on Ubuntu 26.04, so Qt 6.8 and 6.9 and KDE Frameworks 6.23 are untested.
 - **Wayland** is the main target. The code has an X11 path, where it skips the Wayland activation token, but X11 has not been tested.
 
-**Tested on** Fedora 45 with Plasma 6.8, Dolphin 26.12, KDE Frameworks 6.33 and Qt 6.12. CI builds and tests in a `fedora:45` container; its `ubuntu:26.04` job is temporarily disabled. Any distribution with the versions above should work; the Dolphin and KDE Frameworks versions matter more than the distribution, because they decide the shortcut file, the service-menu folder and KIO's behaviour.
+**Tested on** Fedora 45 with Plasma 6.8, Dolphin 26.12, KDE Frameworks 6.33 and Qt 6.12. CI builds and tests in `fedora:45` and `ubuntu:26.04` containers. Any distribution with the versions above should work; the Dolphin and KDE Frameworks versions matter more than the distribution, because they decide the shortcut file, the service-menu folder and KIO's behaviour.
 
 Fedora:
 
@@ -21,7 +21,7 @@ sudo dnf install cmake ninja-build extra-cmake-modules \
   kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-karchive-devel kf6-kirigami
 ```
 
-Ubuntu 26.04, with Qt 6.10 and KDE Frameworks 6.24. CI built and tested with these packages until its Ubuntu job was temporarily disabled, but nobody has tried Keek in Dolphin on a Kubuntu desktop yet.
+Ubuntu 26.04, with Qt 6.10 and KDE Frameworks 6.24. CI builds and tests with these packages, but nobody has tried Keek in Dolphin on a Kubuntu desktop yet.
 
 ```bash
 sudo apt install cmake ninja-build extra-cmake-modules \
@@ -554,7 +554,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
-| `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, line numbers (alignment, wrapped arrows, chunk boundaries, selection highlighting, number-column dragging and visibility settings), word wrap (sideways scrolling with Shift + wheel, touchpad and edge dragging, horizontal scroll marker, chunked range stability and right-to-left wrapping), the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in CI. Runs on a private bus. |
+| `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, line numbers (alignment, wrapped arrows, chunk boundaries, selection highlighting, number-column dragging and visibility settings), word wrap (sideways scrolling with Shift + wheel, touchpad and edge dragging, horizontal scroll marker, chunked range stability and right-to-left wrapping), the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
 | `zoom` | `offscreen` | Zooming images, PDFs and text with the keys, the wheel, a pinch and a double click: the point under the pointer stays still, the popup keeps its size, pictures are drawn again sharply, a photo too large to decode in full keeps its smaller version, panning, the text size kept between files, and previews that do not zoom. It sends made-up gesture events, so it does not show whether the compositor sends real ones. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
@@ -568,7 +568,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 ### CI
 
-GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull request. A push or pull request that only changes `docs/`, `README.md` or `LICENSE` does not start a run; start one by hand from the Actions tab if needed. A newer push cancels the run still going for the same branch. It has one job for now; the Ubuntu job is temporarily disabled, see below.
+GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull request. A push or pull request that only changes `docs/`, `README.md` or `LICENSE` does not start a run; start one by hand from the Actions tab if needed. A newer push cancels the run still going for the same branch. It has two jobs, and both must pass.
 
 The `fedora` job runs in a `fedora:45` container. It installs the build packages, then:
 
@@ -578,8 +578,6 @@ The `fedora` job runs in a `fedora:45` container. It installs the build packages
 4. Runs the QML linter.
 5. Runs the `clang-format` target and fails if it changed any file.
 6. Renders the screenshot page and attaches it to the run as the `screenshots` artifact. Download it from the run's summary page to see how a change looks before merging it.
-
-**The Ubuntu job is temporarily disabled.** It lives in `.github/workflows/ci-ubuntu.yml.disabled`, which GitHub ignores because of its ending. Rename it to `ci-ubuntu.yml` to turn it back on as a workflow of its own. `release.yml` only waits for `ci.yml`, so move the job back there if releases should wait for it too. Until then nothing checks that Keek builds with Qt 6.10.
 
 The `ubuntu` job runs in an `ubuntu:26.04` container, with the Ubuntu packages listed under "Requirements". It runs steps 1 to 4. Its Qt 6.10 is older than Fedora's, so it catches code that needs a newer Qt than `CMakeLists.txt` asks for. It skips the formatting check, because Ubuntu's `clang-format` is a different version from Fedora's and can format the same code differently, and the screenshot page, because the Fedora job already makes one.
 
