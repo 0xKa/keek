@@ -24,7 +24,7 @@ Item {
 
         x: chunk.textLeft
         width: Math.ceil(chunk.width - chunk.textLeft - Metrics.margin)
-        font: chunk.textFile.fixedFont
+        font: chunk.textFile.font
         color: chunk.palette.text
         selectionColor: chunk.palette.highlight
         selectedTextColor: chunk.palette.highlightedText

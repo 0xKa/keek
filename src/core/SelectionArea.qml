@@ -6,7 +6,6 @@ MouseArea {
     required property KeyScroller scroller
     property bool horizontalScroll: false
     property real leftScrollEdge: 0
-    property real horizontalWheelStep: 0
     property point pointer: Qt.point(0, 0)
     property point pressPoint: Qt.point(0, 0)
     property bool holdingSelection: false
@@ -53,13 +52,7 @@ MouseArea {
         tripleClickTimer.restart();
     }
     onWheel: wheel => {
-        if (!area.horizontalScroll || (wheel.modifiers & Qt.ShiftModifier) === 0) {
-            wheel.accepted = false;
-            return;
-        }
-        const pixels = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.pixelDelta.y;
-        const angle = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : wheel.angleDelta.y;
-        area.scroller.scrollByX(-(pixels !== 0 ? pixels : angle / 120 * area.horizontalWheelStep));
+        wheel.accepted = area.horizontalScroll && area.scroller.handleWheel(wheel);
     }
 
     Timer {

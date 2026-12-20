@@ -6,6 +6,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Added
 
+- Images, PDFs and text files can be zoomed: Ctrl+wheel or a touchpad pinch zooms around the pointer, Ctrl++ and Ctrl+- zoom in and out, Ctrl+0 goes back to the size the file opened at and Ctrl+1 shows it at 100%. Double-clicking an image switches between its opening size and 100%. Drag, scroll or use Ctrl+arrows to move around. The popup keeps its size, and the text size stays the same for the next files until you close it.
+- `keek zoom in`, `keek zoom out`, `keek zoom reset` and `keek zoom 150` zoom from the command line, and `keek state` prints the zoom.
 - Text previews show dimmed line numbers on the left, with `↪` markers on wrapped rows. Selected lines light up their numbers, and numbers are never copied. A "Line numbers" setting in the Settings tab lets you show them on all text files, on code files only, or never.
 - A "Wrap to fit the popup" setting in the Settings tab lets you turn off line wrapping in text previews and scroll long lines sideways with Shift+wheel or the touchpad while the line numbers stay in place. Right-to-left files keep wrapping so their lines stay in view.
 - Ctrl+C in the popup copies the file's full path, and Ctrl+Shift+C copies its name.
@@ -25,6 +27,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Fixed
 
+- Images are drawn at full sharpness on high-resolution screens with display scaling. Before, they were decoded at their unscaled size and looked soft.
 - Moving to another file with the arrows no longer shows the old and new files on top of each other while the new one fades in.
 - Keek keeps working after a Qt update. Before, a new Qt minor version stopped `keekd` from starting until Keek was rebuilt.
 - Keek builds again with Qt 6.8 to 6.10, such as on Ubuntu 26.04. Version 1.4.0 needed Qt 6.11 or newer.

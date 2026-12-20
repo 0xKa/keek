@@ -7,14 +7,21 @@ Rectangle {
     property string detail
     property int detailElide: Text.ElideMiddle
     property real maximumWidth: Metrics.copyNoticeMaximumWidth
+    property bool confirms: true
     property bool shown: false
 
     function show(message: string, detail: string, detailElide: int) {
         notice.message = message;
         notice.detail = detail;
         notice.detailElide = detailElide;
+        notice.confirms = true;
         notice.shown = true;
         hideTimer.restart();
+    }
+
+    function showPlain(message: string) {
+        notice.show(message, "", Text.ElideNone);
+        notice.confirms = false;
     }
 
     function dismiss() {
@@ -69,6 +76,7 @@ Rectangle {
             spacing: Metrics.copyNoticeIconSpacing
 
             CheckMark {
+                visible: notice.confirms
                 anchors.verticalCenter: parent.verticalCenter
                 color: notice.palette.highlight
             }

@@ -172,9 +172,33 @@ QString TextFile::error() const
     return m_error;
 }
 
-QFont TextFile::fixedFont() const
+qreal TextFile::fontScale() const
 {
-    return QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    return m_fontScale;
+}
+
+void TextFile::setFontScale(qreal scale)
+{
+    if (scale <= 0 || qFuzzyCompare(m_fontScale, scale)) {
+        return;
+    }
+    m_fontScale = scale;
+    Q_EMIT fontChanged();
+    measure();
+}
+
+QFont TextFile::font() const
+{
+    QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    if (m_fontScale == 1) {
+        return font;
+    }
+    if (font.pointSizeF() > 0) {
+        font.setPointSizeF(font.pointSizeF() * m_fontScale);
+    } else {
+        font.setPixelSize(std::max(1, qRound(font.pixelSize() * m_fontScale)));
+    }
+    return font;
 }
 
 int TextFile::tabWidth() const
@@ -309,7 +333,7 @@ QPoint TextFile::lineAt(int piece, int position) const
 void TextFile::measure()
 {
     const int columns = longestLine(m_text, m_tabWidth);
-    const qreal width = widestLine(m_text, fixedFont(), m_tabWidth);
+    const qreal width = widestLine(m_text, font(), m_tabWidth);
     if (m_columns == columns && qFuzzyCompare(m_maxLineWidth + 1.0, width + 1.0)) {
         return;
     }

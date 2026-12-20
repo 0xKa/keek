@@ -17,6 +17,7 @@ QtObject {
     readonly property int resizeCornerSize: 16
     readonly property int textColumns: 100
     readonly property int vectorImageSize: 512
+    readonly property int vectorImagePixels: 4096
     readonly property int revealDuration: 120
     readonly property int busyIndicatorDelay: 150
     readonly property int busyIndicatorSize: 48
@@ -69,9 +70,25 @@ QtObject {
     readonly property int firstFrameTimeoutMs: 3000
 
     readonly property int pageSpacing: 16
-    readonly property int pdfLineStep: 40
-    readonly property real pdfMaximumZoom: 96 / 72
+    readonly property real pdfFullScale: 96 / 72
+    readonly property real pdfPagePixels: 32000000
     readonly property real pdfSelectionOpacity: 0.35
+
+    readonly property real zoomStep: 1.25
+    readonly property real zoomTolerance: 0.002
+    readonly property int zoomSettleDelay: 120
+    readonly property real imageMinimumZoom: 0.1
+    readonly property real imageMaximumZoom: 32
+    readonly property real vectorMaximumZoom: 8
+    readonly property real pixelatedZoom: 4
+    readonly property real doubleClickZoom: 2
+    readonly property int panStep: 40
+    readonly property real pdfMinimumZoom: 0.25
+    readonly property real pdfMaximumZoom: 4
+    readonly property real textZoomStep: 1.1
+    readonly property real textZoomPrecision: 0.05
+    readonly property real textMinimumZoom: 0.5
+    readonly property real textMaximumZoom: 4
 
     readonly property int copyNoticeDuration: 1500
     readonly property int copyNoticeMargin: 16

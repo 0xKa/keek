@@ -5,6 +5,7 @@ QtObject {
 
     required property Flickable flickable
     property real lineStep: 0
+    property real columnStep: 0
     property real pageOverlap: 0
 
     function scrollBy(distance: real) {
@@ -19,6 +20,16 @@ QtObject {
         const left = area.originX - area.leftMargin;
         const right = Math.max(left, area.originX + area.contentWidth + area.rightMargin - area.width);
         area.contentX = Math.max(left, Math.min(right, area.contentX + distance));
+    }
+
+    function handleWheel(wheel: WheelEvent): bool {
+        if ((wheel.modifiers & Qt.ShiftModifier) === 0) {
+            return false;
+        }
+        const pixels = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.pixelDelta.y;
+        const angle = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : wheel.angleDelta.y;
+        scroller.scrollByX(-(pixels !== 0 ? pixels : angle / 120 * scroller.columnStep));
+        return true;
     }
 
     function handle(event: KeyEvent): bool {
@@ -37,6 +48,13 @@ QtObject {
                 return false;
             }
             scroller.scrollBy(-scroller.lineStep);
+            return true;
+        case Qt.Key_Left:
+        case Qt.Key_Right:
+            if (!control || scroller.columnStep <= 0) {
+                return false;
+            }
+            scroller.scrollByX(event.key === Qt.Key_Right ? scroller.columnStep : -scroller.columnStep);
             return true;
         case Qt.Key_PageDown:
             scroller.scrollBy(area.height - scroller.pageOverlap);

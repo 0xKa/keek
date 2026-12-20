@@ -46,6 +46,8 @@ void printUsage(QTextStream &out)
            "  next                Show the next file\n"
            "  previous            Show the previous file\n"
            "  pin [on|off|toggle] Keep the popup open when it loses focus (default: on)\n"
+           "  zoom <in|out|reset|percent>\n"
+           "                      Zoom an image, a PDF or a text file, such as zoom 150\n"
            "  state               Print the current state as JSON\n"
            "  screenshot <file>   Save what the popup is drawing to an image file\n"
            "  screenshot --window <file>\n"
@@ -276,6 +278,31 @@ int main(int argc, char **argv)
             return call(u"TogglePinned"_s);
         }
         return call(u"SetPinned"_s, {mode == "on"_L1});
+    }
+
+    if (command == "zoom"_L1) {
+        if (arguments.size() != 1) {
+            return usageError(u"zoom takes in, out, reset or a percentage"_s);
+        }
+        QString level = arguments.constFirst();
+        if (level == "in"_L1) {
+            return call(u"ZoomIn"_s);
+        }
+        if (level == "out"_L1) {
+            return call(u"ZoomOut"_s);
+        }
+        if (level == "reset"_L1) {
+            return call(u"SetZoom"_s, {0});
+        }
+        if (level.endsWith(u'%')) {
+            level.chop(1);
+        }
+        bool isNumber = false;
+        const int percent = level.toInt(&isNumber);
+        if (!isNumber || percent <= 0) {
+            return usageError(u"zoom takes in, out, reset or a percentage"_s);
+        }
+        return call(u"SetZoom"_s, {percent});
     }
 
     const QStringList simpleCommands = {u"hide"_s, u"next"_s, u"previous"_s, u"state"_s, u"quit"_s};

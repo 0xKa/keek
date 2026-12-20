@@ -26,6 +26,9 @@ public Q_SLOTS:
     void Previous();
     void SetPinned(bool pinned);
     void TogglePinned();
+    void ZoomIn();
+    void ZoomOut();
+    void SetZoom(int percent);
     QString State();
     void Screenshot(const QString &file);
     void OpenWindow(const QString &activationToken);
@@ -36,6 +39,7 @@ private:
     bool rejectEmpty(const QStringList &paths);
     void move(bool forward);
     bool rejectHidden();
+    void zoomBy(int steps);
 
     Controller *m_controller;
 };

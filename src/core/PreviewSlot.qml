@@ -22,7 +22,7 @@ Item {
     readonly property bool sized: slot.view !== null && (slot.failed || slot.hasPreference || slot.ready)
     readonly property bool presentable: slot.sized && (slot.failed || slot.view.presentable)
 
-    function load(source: url, component: string, fileError: string, notice: string) {
+    function load(source: url, component: string, fileError: string, notice: string, keptZoom: real) {
         slot.clear();
         slot.source = source;
         slot.fileError = fileError;
@@ -33,6 +33,7 @@ Item {
             source: source,
             fileError: fileError,
             notice: notice,
+            keptZoom: keptZoom,
             current: slot.current,
             available: slot.available
         });

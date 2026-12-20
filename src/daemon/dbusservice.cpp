@@ -81,6 +81,38 @@ void DBusService::TogglePinned()
     m_controller->setPinned(!m_controller->isPinned());
 }
 
+void DBusService::ZoomIn()
+{
+    zoomBy(1);
+}
+
+void DBusService::ZoomOut()
+{
+    zoomBy(-1);
+}
+
+void DBusService::SetZoom(int percent)
+{
+    if (percent < 0) {
+        if (calledFromDBus()) {
+            sendErrorReply(QDBusError::InvalidArgs, u"The zoom cannot be negative"_s);
+        }
+        return;
+    }
+    QString error;
+    if (!m_controller->zoomTo(percent, &error) && calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, error);
+    }
+}
+
+void DBusService::zoomBy(int steps)
+{
+    QString error;
+    if (!m_controller->zoomBy(steps, &error) && calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, error);
+    }
+}
+
 void DBusService::move(bool forward)
 {
     if (rejectHidden()) {

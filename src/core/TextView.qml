@@ -17,6 +17,7 @@ PreviewView {
     readonly property real unwrappedContentWidth: view.textLeft + file.maxLineWidth + Metrics.margin
     readonly property bool verticalScrollNeeded: view.activeFlickable.visibleArea.heightRatio < 1
     readonly property bool horizontalScrollNeeded: view.activeFlickable.visibleArea.widthRatio < 1
+    property size heldSize: Qt.size(0, 0)
     property int anchorPiece: -1
     property int anchorPosition: 0
     property int cursorPiece: -1
@@ -98,6 +99,36 @@ PreviewView {
         return true;
     }
 
+    function applyZoom(level: real, x: real, y: real) {
+        const piece = view.pieceAt(y);
+        const edit = view.editFor(piece);
+        if (edit === null) {
+            view.chosenZoom = level;
+            return;
+        }
+        const point = edit.mapFromItem(view, x, y);
+        const position = edit.positionAt(point.x, point.y);
+        const before = edit.positionToRectangle(position);
+        const inside = Math.max(0, Math.min(before.height, point.y - before.y));
+        const down = inside / before.height;
+        const outside = point.y - before.y - inside;
+        const columns = (view.activeFlickable.contentX + Math.max(0, x - view.textLeft)) / metrics.averageCharacterWidth;
+        view.chosenZoom = level;
+        if (file.chunked) {
+            chunkList.forceLayout();
+            chunkList.positionViewAtIndex(piece, ListView.Beginning);
+        }
+        const zoomed = view.editFor(piece);
+        if (zoomed === null) {
+            return;
+        }
+        const after = zoomed.positionToRectangle(position);
+        keyScroller.scrollBy(zoomed.mapToItem(view, 0, after.y + down * after.height + outside).y - y);
+        if (!view.wrapLines) {
+            keyScroller.scrollByX(columns * metrics.averageCharacterWidth - Math.max(0, x - view.textLeft) - view.activeFlickable.contentX);
+        }
+    }
+
     function selectWordAt(x: real, y: real) {
         if (!view.moveCursor(x, y, false)) {
             return;
@@ -157,8 +188,17 @@ PreviewView {
     ready: file.ready
     error: file.error
     copiesText: file.ready
-    preferredWidth: Math.min(file.columns, Metrics.textColumns) * metrics.averageCharacterWidth + view.textLeft + Metrics.margin
-    preferredHeight: (file.chunked ? file.lineCount * metrics.lineSpacing + Metrics.textPaddingY * 2 : flickable.contentHeight) + (noticeBar.visible ? noticeBar.height : 0)
+    zoomable: file.ready && file.pieceCount > 0
+    keepsZoom: true
+    chosenZoom: view.keptZoom
+    zoomStep: Metrics.textZoomStep
+    zoomPrecision: Metrics.textZoomPrecision
+    minimumZoom: Metrics.textMinimumZoom
+    maximumZoom: Metrics.textMaximumZoom
+    zoomOrigin: Qt.point(0, 0)
+    onZoomedChanged: view.heldSize = Qt.size(view.preferredWidth, view.preferredHeight)
+    preferredWidth: view.heldSize.width > 0 ? view.heldSize.width : Math.min(file.columns, Metrics.textColumns) * metrics.averageCharacterWidth + view.textLeft + Metrics.margin
+    preferredHeight: view.heldSize.height > 0 ? view.heldSize.height : (file.chunked ? file.lineCount * metrics.lineSpacing + Metrics.textPaddingY * 2 : flickable.contentHeight) + (noticeBar.visible ? noticeBar.height : 0)
 
     Keys.onPressed: event => {
         if (event.matches(StandardKey.SelectAll)) {
@@ -174,6 +214,7 @@ PreviewView {
 
         flickable: view.activeFlickable
         lineStep: metrics.lineSpacing * Metrics.linesPerScrollStep
+        columnStep: metrics.averageCharacterWidth * Metrics.horizontalScrollColumns
         pageOverlap: metrics.lineSpacing * Metrics.linesKeptOnPageScroll
     }
 
@@ -182,6 +223,7 @@ PreviewView {
 
         source: view.source
         tabWidth: Metrics.tabWidthInCharacters
+        fontScale: view.zoomLevel
         onContentChanged: {
             flickable.contentX = 0;
             chunkList.contentX = 0;
@@ -192,13 +234,13 @@ PreviewView {
     FontMetrics {
         id: metrics
 
-        font: file.fixedFont
+        font: file.font
     }
 
     TextMetrics {
         id: lineNumberMetrics
 
-        font: file.fixedFont
+        font: file.font
         text: "0".repeat(view.lineNumberDigits)
     }
 
@@ -228,7 +270,7 @@ PreviewView {
             x: view.textLeft
             y: Metrics.textPaddingY
             width: Math.ceil(flickable.contentWidth - view.textLeft - Metrics.margin)
-            font: file.fixedFont
+            font: file.font
             color: view.palette.text
             selectionColor: view.palette.highlight
             selectedTextColor: view.palette.highlightedText
@@ -293,7 +335,7 @@ PreviewView {
         width: Metrics.textPaddingX + view.lineNumberWidth
         height: view.activeFlickable.height
         visible: view.showLineNumbers
-        font: file.fixedFont
+        font: file.font
         textColor: view.palette.text
         highlightColor: view.palette.highlight
         numberOpacity: Metrics.lineNumberOpacity
@@ -314,7 +356,6 @@ PreviewView {
         scroller: keyScroller
         horizontalScroll: !view.wrapLines && view.activeFlickable.contentWidth > view.activeFlickable.width
         leftScrollEdge: view.textViewportLeft
-        horizontalWheelStep: metrics.averageCharacterWidth * Metrics.horizontalScrollColumns
         onSelectionStarted: (x, y, extend) => view.moveCursor(x, y, extend && view.anchorPiece >= 0)
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)

@@ -26,6 +26,9 @@ Rectangle {
     readonly property bool failed: root.front.failed
     readonly property bool hasPreference: root.front.hasPreference
     readonly property bool sized: root.front.sized
+    property real keptZoom: 0
+    readonly property bool zoomable: root.view !== null && root.view.zoomable && !root.failed
+    readonly property int zoomPercent: root.zoomable ? Math.round(root.view.zoomLevel * 100) : 0
     readonly property size minimumSize: Qt.size(Metrics.popupMinimumWidth, Metrics.popupMinimumHeight)
 
     signal moveRequested
@@ -60,13 +63,13 @@ Rectangle {
             root.leaving = false;
             root.back.clear();
             root.revealProgress = 0;
-            root.front.load(controller.previewUrl, component, controller.fileError, controller.notice);
+            root.front.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom);
             Qt.callLater(root.reveal);
             return;
         }
         root.leaving = false;
         root.revealProgress = 1;
-        root.back.load(controller.previewUrl, component, controller.fileError, controller.notice);
+        root.back.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom);
         busyDelay.restart();
         Qt.callLater(root.swap);
     }
@@ -98,6 +101,39 @@ Rectangle {
         slotB.clear();
         root.frontIndex = 0;
         root.revealProgress = 0;
+        root.keptZoom = 0;
+    }
+
+    function zoomBy(steps: real) {
+        if (root.zoomable) {
+            root.view.zoomBy(steps, root.view.zoomOrigin.x, root.view.zoomOrigin.y);
+        }
+    }
+
+    function zoomTo(level: real) {
+        if (root.zoomable) {
+            root.view.zoomTo(level, root.view.zoomOrigin.x, root.view.zoomOrigin.y);
+        }
+    }
+
+    function handleZoomKey(key: int): bool {
+        switch (key) {
+        case Qt.Key_Plus:
+        case Qt.Key_Equal:
+            root.zoomBy(1);
+            return true;
+        case Qt.Key_Minus:
+        case Qt.Key_Underscore:
+            root.zoomBy(-1);
+            return true;
+        case Qt.Key_0:
+            root.zoomTo(0);
+            return true;
+        case Qt.Key_1:
+            root.zoomTo(1);
+            return true;
+        }
+        return false;
     }
 
     onSizedChanged: root.reveal()
@@ -157,6 +193,10 @@ Rectangle {
             if (!event.isAutoRepeat) {
                 root.copy(false);
             }
+            event.accepted = true;
+            return;
+        }
+        if ((modifiers & ~Qt.ShiftModifier) === Qt.ControlModifier && root.handleZoomKey(event.key)) {
             event.accepted = true;
             return;
         }
@@ -376,6 +416,45 @@ Rectangle {
             z: root.frontIndex === 1 ? 1 : 0
             opacity: root.frontIndex === 1 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 - root.revealProgress : 0
         }
+
+        MouseArea {
+            id: zoomArea
+
+            anchors.fill: parent
+            z: 2
+            acceptedButtons: Qt.NoButton
+            enabled: root.zoomable
+            onWheel: wheel => {
+                if ((wheel.modifiers & Qt.ControlModifier) === 0 || root.view === null) {
+                    wheel.accepted = false;
+                    return;
+                }
+                if (wheel.angleDelta.y !== 0) {
+                    const point = zoomArea.mapToItem(root.view, wheel.x, wheel.y);
+                    root.view.zoomBy(wheel.angleDelta.y / 120, point.x, point.y);
+                }
+            }
+        }
+
+        PinchHandler {
+            id: pinch
+
+            property real startZoom: 1
+
+            target: null
+            enabled: root.zoomable
+            onActiveChanged: {
+                if (pinch.active && root.view !== null) {
+                    pinch.startZoom = root.view.exactZoom;
+                }
+            }
+            onActiveScaleChanged: {
+                if (pinch.active && root.view !== null) {
+                    const point = content.mapToItem(root.view, pinch.centroid.position);
+                    root.view.zoomTo(pinch.startZoom * pinch.activeScale, point.x, point.y);
+                }
+            }
+        }
     }
 
     Timer {
@@ -440,6 +519,13 @@ Rectangle {
                 root.textCopied = true;
                 copiedTimer.restart();
             }
+        }
+
+        function onZoomRequested() {
+            if (root.view.keepsZoom) {
+                root.keptZoom = root.view.chosenZoom;
+            }
+            copyNotice.showPlain(qsTr("%1%").arg(Math.round(root.view.zoomLevel * 100)));
         }
     }
 

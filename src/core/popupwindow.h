@@ -44,6 +44,9 @@ public:
 
     bool isContentReady() const;
     QString contentError() const;
+    int zoomPercent() const;
+    void zoomBy(int steps);
+    void zoomTo(int percent);
 
 Q_SIGNALS:
     void visibleChanged();

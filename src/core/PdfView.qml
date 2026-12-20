@@ -8,9 +8,11 @@ PreviewView {
 
     property bool firstPageShown: false
     property bool locked: false
+    property int loadingPages: 0
     readonly property real pageWidth: Math.max(0, list.width - Metrics.margin * 2)
     readonly property size firstPage: pdfDocument.status === PdfDocument.Ready && pdfDocument.pageCount > 0 ? pdfDocument.pagePointSize(0) : Qt.size(0, 0)
-    readonly property real preferredZoom: firstPage.width <= 0 || firstPage.height <= 0 ? 0 : Math.min(Metrics.pdfMaximumZoom, (view.available.width - Metrics.margin * 2) / firstPage.width, (view.available.height - Metrics.pageSpacing * 2) / firstPage.height)
+    readonly property real preferredZoom: firstPage.width <= 0 || firstPage.height <= 0 ? 0 : Math.min(Metrics.pdfFullScale, (view.available.width - Metrics.margin * 2) / firstPage.width, (view.available.height - Metrics.pageSpacing * 2) / firstPage.height)
+    readonly property bool scrollsSideways: list.contentWidth > list.width
     readonly property real targetPageWidth: Math.max(view.pageWidth, view.preferredWidth - Metrics.margin * 2)
     property int anchorPage: -1
     property int anchorIndex: 0
@@ -89,6 +91,30 @@ PreviewView {
         return true;
     }
 
+    function applyZoom(level: real, x: real, y: real) {
+        const index = view.pageAt(y);
+        const page = list.itemAtIndex(index) as PdfPage;
+        if (page === null || page.paper.width <= 0 || page.height <= 0) {
+            view.chosenZoom = level;
+            return;
+        }
+        const point = page.paper.mapFromItem(view, x, y);
+        const across = Math.max(0, Math.min(1, point.x / page.paper.width));
+        const inside = Math.max(0, Math.min(page.height, point.y));
+        const down = inside / page.height;
+        const outside = point.y - inside;
+        view.chosenZoom = level;
+        list.forceLayout();
+        list.positionViewAtIndex(index, ListView.Beginning);
+        const zoomed = list.itemAtIndex(index) as PdfPage;
+        if (zoomed === null) {
+            return;
+        }
+        const target = zoomed.paper.mapToItem(view, across * zoomed.paper.width, down * zoomed.height + outside);
+        keyScroller.scrollBy(target.y - y);
+        keyScroller.scrollByX(target.x - x);
+    }
+
     function selectWordAt(x: real, y: real) {
         if (!view.moveCursor(x, y, false)) {
             return;
@@ -107,7 +133,13 @@ PreviewView {
         view.cursorIndex = line.y;
     }
 
-    ready: pdfDocument.status === PdfDocument.Ready && (pdfDocument.pageCount === 0 || view.firstPageShown)
+    presentable: pdfDocument.status === PdfDocument.Ready && (pdfDocument.pageCount === 0 || view.firstPageShown)
+    ready: view.presentable && view.loadingPages === 0 && !view.zoomSettling
+    zoomable: view.firstPageShown && view.pageWidth > 0
+    automaticZoom: view.firstPage.width > 0 ? Math.min(view.pageWidth / view.firstPage.width / Metrics.pdfFullScale, 1) : 1
+    minimumZoom: Math.min(view.automaticZoom, Metrics.pdfMinimumZoom)
+    maximumZoom: Metrics.pdfMaximumZoom
+    zoomOrigin: Qt.point(view.width / 2, 0)
     error: view.locked ? qsTr("This PDF is protected by a password.") : pdfDocument.status === PdfDocument.Error ? qsTr("This PDF could not be opened. It may be damaged.") : ""
     preferredWidth: view.preferredZoom > 0 ? Math.round(view.firstPage.width * view.preferredZoom) + Metrics.margin * 2 : 0
     preferredHeight: view.preferredZoom > 0 ? Math.round(view.firstPage.height * view.preferredZoom) + Metrics.pageSpacing * 2 : 0
@@ -125,8 +157,9 @@ PreviewView {
         id: keyScroller
 
         flickable: list
-        lineStep: Metrics.pdfLineStep
-        pageOverlap: Metrics.pdfLineStep
+        lineStep: Metrics.panStep
+        columnStep: Metrics.panStep
+        pageOverlap: Metrics.panStep
     }
 
     PdfDocument {
@@ -153,6 +186,8 @@ PreviewView {
         topMargin: Metrics.pageSpacing
         bottomMargin: Metrics.pageSpacing
         spacing: Metrics.pageSpacing
+        contentWidth: view.chosenZoom > 0 ? Math.max(width, Math.round(pdfDocument.maxPageWidth * view.chosenZoom * Metrics.pdfFullScale) + Metrics.margin * 2) : width
+        flickableDirection: Flickable.AutoFlickIfNeeded
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         model: pdfDocument.status === PdfDocument.Ready ? pdfDocument.pageCount : 0
@@ -160,11 +195,19 @@ PreviewView {
         delegate: PdfPage {
             id: page
 
-            width: list.width
+            width: list.contentWidth
             document: pdfDocument
             pageWidth: view.pageWidth
             targetPageWidth: view.targetPageWidth
+            chosenZoom: view.chosenZoom
+            settledZoom: view.settledZoom
             highlights: view.highlightsIn(page.index)
+            onLoadingChanged: view.loadingPages += page.loading ? 1 : -1
+            Component.onDestruction: {
+                if (page.loading) {
+                    view.loadingPages -= 1;
+                }
+            }
             onImageReady: {
                 if (page.index === 0) {
                     view.firstPageShown = true;
@@ -176,6 +219,7 @@ PreviewView {
     SelectionArea {
         anchors.fill: parent
         scroller: keyScroller
+        horizontalScroll: view.scrollsSideways
         onSelectionStarted: (x, y, extend) => view.moveCursor(x, y, extend && view.anchorPage >= 0)
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)
@@ -184,5 +228,12 @@ PreviewView {
 
     ScrollMarker {
         flickable: list
+        endInset: view.scrollsSideways ? Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2 : 0
+    }
+
+    ScrollMarker {
+        flickable: list
+        orientation: Qt.Horizontal
+        endInset: Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2
     }
 }

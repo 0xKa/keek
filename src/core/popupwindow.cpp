@@ -449,3 +449,23 @@ QString PopupWindow::contentError() const
     const QQuickItem *root = rootItem();
     return root ? root->property("contentError").toString() : QString();
 }
+
+int PopupWindow::zoomPercent() const
+{
+    const QQuickItem *root = rootItem();
+    return root ? root->property("zoomPercent").toInt() : 0;
+}
+
+void PopupWindow::zoomBy(int steps)
+{
+    if (QQuickItem *root = rootItem()) {
+        QMetaObject::invokeMethod(root, "zoomBy", Q_ARG(double, steps));
+    }
+}
+
+void PopupWindow::zoomTo(int percent)
+{
+    if (QQuickItem *root = rootItem()) {
+        QMetaObject::invokeMethod(root, "zoomTo", Q_ARG(double, percent / 100.0));
+    }
+}

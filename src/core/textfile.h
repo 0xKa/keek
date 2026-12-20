@@ -31,7 +31,8 @@ class TextFile : public QObject
     Q_PROPERTY(int chunkCount READ chunkCount NOTIFY contentChanged FINAL)
     Q_PROPERTY(int chunkSize READ chunkSize CONSTANT FINAL)
     Q_PROPERTY(int pieceCount READ pieceCount NOTIFY contentChanged FINAL)
-    Q_PROPERTY(QFont fixedFont READ fixedFont CONSTANT FINAL)
+    Q_PROPERTY(qreal fontScale READ fontScale WRITE setFontScale NOTIFY fontChanged FINAL)
+    Q_PROPERTY(QFont font READ font NOTIFY fontChanged FINAL)
 
 public:
     static constexpr qint64 maxBytes = 512 * 1024;
@@ -52,7 +53,9 @@ public:
     bool isTooLargeToCopy() const;
     int copyLimitMebibytes() const;
     QString error() const;
-    QFont fixedFont() const;
+    qreal fontScale() const;
+    void setFontScale(qreal scale);
+    QFont font() const;
 
     int tabWidth() const;
     void setTabWidth(int tabWidth);
@@ -77,6 +80,7 @@ Q_SIGNALS:
     void contentChanged();
     void tabWidthChanged();
     void columnsChanged();
+    void fontChanged();
 
 private:
     void load();
@@ -92,6 +96,7 @@ private:
     bool m_truncated = false;
     bool m_tooLargeToCopy = false;
     int m_tabWidth = 4;
+    qreal m_fontScale = 1;
     int m_columns = 0;
     qreal m_maxLineWidth = 0;
     bool m_hasRightToLeft = false;

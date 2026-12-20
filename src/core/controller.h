@@ -70,6 +70,8 @@ public:
     Q_INVOKABLE void useFallback(const QString &reason = {});
     void setFileOpener(FileOpener opener);
     void setDolphinSelector(DolphinSelector selector);
+    bool zoomBy(int steps, QString *error = nullptr);
+    bool zoomTo(int percent, QString *error = nullptr);
     bool screenshot(const QString &file, QString *error = nullptr);
     bool openWindow(const QString &activationToken = {}, QString *error = nullptr);
     bool screenshotWindow(const QString &file, QString *error = nullptr);
@@ -86,6 +88,7 @@ Q_SIGNALS:
 private:
     QString status() const;
     bool saveScreenshot(const QImage &image, const QString &what, const QString &file, QString *error);
+    bool canZoom(QString *error);
     bool fail(const QString &problem, QString *error);
     void mainWindowClosed();
     void updateIdleTimer();

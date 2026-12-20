@@ -11,13 +11,22 @@ Item {
     required property PdfDocument document
     required property real pageWidth
     required property real targetPageWidth
+    required property real chosenZoom
+    required property real settledZoom
     property list<rect> highlights
     readonly property size points: page.document.pagePointSize(page.index)
-    readonly property real zoom: page.points.width > 0 ? Math.min(page.pageWidth / page.points.width, Metrics.pdfMaximumZoom) : 0
-    readonly property real renderZoom: page.points.width > 0 ? Math.min(page.targetPageWidth / page.points.width, Metrics.pdfMaximumZoom) : 0
+    readonly property real zoom: page.chosenZoom > 0 ? page.chosenZoom * Metrics.pdfFullScale : page.fitted(page.pageWidth)
+    readonly property real renderZoom: page.settledZoom > 0 ? page.settledZoom * Metrics.pdfFullScale : page.fitted(page.targetPageWidth)
+    readonly property real renderWidth: Math.round(page.points.width * page.renderZoom) * Screen.devicePixelRatio
+    readonly property real renderWidthLimit: page.points.height > 0 ? Math.floor(Math.sqrt(Metrics.pdfPagePixels * page.points.width / page.points.height)) : 0
+    readonly property bool loading: image.status === Image.Loading
     readonly property Item paper: sheet
 
     signal imageReady
+
+    function fitted(width: real): real {
+        return page.points.width > 0 ? Math.min(width / page.points.width, Metrics.pdfFullScale) : 0;
+    }
 
     height: Math.round(page.points.height * page.zoom)
 
@@ -35,9 +44,10 @@ Item {
             anchors.fill: parent
             document: page.document
             currentFrame: page.index
-            sourceSize.width: Math.round(page.points.width * page.renderZoom) * Screen.devicePixelRatio
+            sourceSize.width: Math.min(page.renderWidth, page.renderWidthLimit)
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+            retainWhileLoading: true
             cache: false
 
             onStatusChanged: {

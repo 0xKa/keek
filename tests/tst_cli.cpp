@@ -127,6 +127,9 @@ private Q_SLOTS:
         QTest::newRow("hide with argument") << QStringList{u"hide"_s, u"x"_s};
         QTest::newRow("next with argument") << QStringList{u"next"_s, u"x"_s};
         QTest::newRow("pin with an unknown mode") << QStringList{u"pin"_s, u"x"_s};
+        QTest::newRow("zoom without a level") << QStringList{u"zoom"_s};
+        QTest::newRow("zoom with an unknown level") << QStringList{u"zoom"_s, u"big"_s};
+        QTest::newRow("zoom with a negative level") << QStringList{u"zoom"_s, u"-50"_s};
         QTest::newRow("pin with two modes") << QStringList{u"pin"_s, u"on"_s, u"off"_s};
     }
 
@@ -286,6 +289,20 @@ private Q_SLOTS:
         QCOMPARE(state()["pinned"_L1].toBool(), false);
     }
 
+    void zoomShowsInTheState()
+    {
+        QTRY_COMPARE(state()["status"_L1].toString(), u"ready"_s);
+        QCOMPARE(state()["zoom"_L1].toInt(), 100);
+        QCOMPARE(keek({u"zoom"_s, u"in"_s}).exitCode, 0);
+        QCOMPARE(state()["zoom"_L1].toInt(), 110);
+        QCOMPARE(keek({u"zoom"_s, u"200%"_s}).exitCode, 0);
+        QCOMPARE(state()["zoom"_L1].toInt(), 200);
+        QCOMPARE(keek({u"zoom"_s, u"out"_s}).exitCode, 0);
+        QCOMPARE(state()["zoom"_L1].toInt(), 180);
+        QCOMPARE(keek({u"zoom"_s, u"reset"_s}).exitCode, 0);
+        QCOMPARE(state()["zoom"_L1].toInt(), 100);
+    }
+
     void screenshotWritesAnImage()
     {
         const QString file = m_dir.filePath(u"popup.png"_s);
@@ -329,6 +346,13 @@ private Q_SLOTS:
     void pinFailsWhenHidden()
     {
         const Result result = keek({u"pin"_s});
+        QCOMPARE(result.exitCode, 3);
+        QVERIFY(result.err.contains("not visible"_L1));
+    }
+
+    void zoomFailsWhenHidden()
+    {
+        const Result result = keek({u"zoom"_s, u"in"_s});
         QCOMPARE(result.exitCode, 3);
         QVERIFY(result.err.contains("not visible"_L1));
     }

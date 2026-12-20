@@ -365,6 +365,35 @@ void Controller::popupLostFocus(quint64 generation)
     closePopup();
 }
 
+bool Controller::canZoom(QString *error)
+{
+    if (!m_window->isVisible()) {
+        return fail(u"The popup is not visible"_s, error);
+    }
+    if (m_window->zoomPercent() == 0) {
+        return fail(u"This preview cannot be zoomed"_s, error);
+    }
+    return true;
+}
+
+bool Controller::zoomBy(int steps, QString *error)
+{
+    if (!canZoom(error)) {
+        return false;
+    }
+    m_window->zoomBy(steps);
+    return true;
+}
+
+bool Controller::zoomTo(int percent, QString *error)
+{
+    if (!canZoom(error)) {
+        return false;
+    }
+    m_window->zoomTo(percent);
+    return true;
+}
+
 bool Controller::screenshot(const QString &file, QString *error)
 {
     if (!m_window->isVisible()) {
@@ -485,6 +514,7 @@ QJsonObject Controller::state() const
 {
     const QSize size = m_window->size();
     const bool hasFile = !m_files.isEmpty();
+    const int zoom = m_window->isVisible() ? m_window->zoomPercent() : 0;
 
     QString error = m_lastError;
     if (error.isEmpty() && m_window->isVisible()) {
@@ -504,6 +534,7 @@ QJsonObject Controller::state() const
         {u"renderer"_s, hasFile ? QJsonValue(m_renderer->id) : QJsonValue()},
         {u"mimeType"_s, m_mimeType.isValid() ? QJsonValue(m_mimeType.name()) : QJsonValue()},
         {u"notice"_s, m_notice.isEmpty() ? QJsonValue() : QJsonValue(m_notice)},
+        {u"zoom"_s, zoom > 0 ? QJsonValue(zoom) : QJsonValue()},
         {u"width"_s, size.width()},
         {u"height"_s, size.height()},
         {u"activationToken"_s, m_hadActivationToken},

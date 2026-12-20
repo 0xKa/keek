@@ -86,6 +86,41 @@ Item {
 
                 Item {
                     Kirigami.FormData.isSection: true
+                    Kirigami.FormData.label: qsTr("Zoom in images, PDFs and text")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Ctrl+wheel or pinch")
+                    text: qsTr("Zoom in or out around the pointer")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Ctrl++ or Ctrl+-")
+                    text: qsTr("Zoom in or out")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Ctrl+0")
+                    text: qsTr("Go back to the size the file opened at")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Ctrl+1")
+                    text: qsTr("Show the file at 100%")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Double click")
+                    text: qsTr("Show an image at 100%, or at 200% when it already is, and back")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Drag or Ctrl+arrows")
+                    text: qsTr("Move around a zoomed image")
+                }
+
+                Item {
+                    Kirigami.FormData.isSection: true
                     Kirigami.FormData.label: qsTr("Text and PDF")
                 }
 
@@ -106,7 +141,7 @@ Item {
 
                 Label {
                     Kirigami.FormData.label: qsTr("Shift+wheel")
-                    text: qsTr("Scroll sideways in a text file when line wrapping is off")
+                    text: qsTr("Scroll sideways in a zoomed image or PDF, or in a text file when line wrapping is off")
                 }
 
                 Label {
