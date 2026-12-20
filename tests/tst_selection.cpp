@@ -992,7 +992,7 @@ private Q_SLOTS:
         QTRY_VERIFY(flickable->property("contentX").toReal() > 0);
         const qreal afterShiftWheel = flickable->property("contentX").toReal();
         QCOMPARE(flickable->property("contentY").toReal(), 0.0);
-        QCOMPARE(gutter->x(), 16.0);
+        QCOMPARE(gutter->x(), 0.0);
         QCOMPARE(stableGrab(window).copy(gutterRect), gutterBefore);
 
         QWheelEvent touchpadX(centre, window->mapToGlobal(centre), QPoint(-80, 0), QPoint(-80, 0), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);

@@ -19,30 +19,27 @@ namespace
 {
 void drawWrapArrow(QPainter &painter, qreal rightEdge, qreal baseline, const QFontMetricsF &metrics, const QColor &color)
 {
-    const qreal digitWidth = metrics.horizontalAdvance(u'0');
-    const qreal xHeight = metrics.xHeight();
-    const qreal arrowWidth = std::min(rightEdge, digitWidth * 0.85);
-    const qreal arrowHeight = xHeight * 0.72;
-    const qreal right = rightEdge - 0.5;
-    const qreal left = std::max(0.5, right - arrowWidth);
-    const qreal midY = baseline - xHeight * 0.48;
-    const qreal topY = midY - arrowHeight * 0.5;
-    const qreal shaftY = midY + arrowHeight * 0.25;
-    const qreal radius = (shaftY - topY) * 0.5;
-    const qreal head = std::max(2.0, arrowHeight * 0.42);
-    const qreal tipX = right - 0.5;
+    const qreal stroke = std::max(1.0, metrics.lineWidth());
+    const qreal width = metrics.horizontalAdvance(u'0') * 1.5;
+    const qreal height = metrics.xHeight();
+    const qreal tip = rightEdge - stroke;
+    const qreal left = rightEdge - width;
+    const qreal shaft = baseline - height * 0.3;
+    const qreal radius = height * 0.35;
+    const qreal head = height * 0.4;
 
     QPainterPath path;
-    path.moveTo(left + radius + 0.8, topY);
-    path.arcTo(QRectF(left, topY, radius * 2.0, radius * 2.0), 90.0, 180.0);
-    path.lineTo(tipX, shaftY);
-    path.moveTo(tipX - head, shaftY - head * 0.75);
-    path.lineTo(tipX, shaftY);
-    path.lineTo(tipX - head, shaftY + head * 0.75);
+    path.moveTo(left + radius * 2, shaft - radius * 2);
+    path.lineTo(left + radius, shaft - radius * 2);
+    path.arcTo(QRectF(left, shaft - radius * 2, radius * 2, radius * 2), 90, 180);
+    path.lineTo(tip, shaft);
+    path.moveTo(tip - head, shaft - head);
+    path.lineTo(tip, shaft);
+    path.lineTo(tip - head, shaft + head);
 
     painter.save();
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.setPen(QPen(color, std::max(1.0, metrics.lineWidth()), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(color, stroke, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter.setBrush(Qt::NoBrush);
     painter.drawPath(path);
     painter.restore();

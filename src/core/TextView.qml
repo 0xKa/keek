@@ -288,9 +288,9 @@ PreviewView {
         id: numberGutter
 
         objectName: "lineNumberGutter"
-        x: Metrics.textPaddingX
+        x: 0
         y: 0
-        width: view.lineNumberWidth
+        width: Metrics.textPaddingX + view.lineNumberWidth
         height: view.activeFlickable.height
         visible: view.showLineNumbers
         font: file.fixedFont
