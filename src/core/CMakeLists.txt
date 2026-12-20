@@ -63,6 +63,8 @@ qt_add_qml_module(keekcore
         imageinfo.cpp
         imageinfo.h
         imagerenderer.cpp
+        linenumbergutter.cpp
+        linenumbergutter.h
         logging.cpp
         logging.h
         mainwindow.cpp
@@ -87,6 +89,8 @@ qt_add_qml_module(keekcore
         texthighlighter.cpp
         texthighlighter.h
         textrenderer.cpp
+        textsettings.cpp
+        textsettings.h
         thumbnail.cpp
         thumbnail.h
 )

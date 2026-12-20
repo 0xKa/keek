@@ -127,7 +127,7 @@ The application ID is set once, as `KEEK_APP_ID` in the top-level `CMakeLists.tx
 - **`folderlisting`** builds the list the arrow keys move through, and **`dolphinviewsettings`** reads the order Dolphin shows a folder in.
 - **`PopupWindow`** is the one place that creates and shows the popup. A later move to a layer-shell overlay changes this class and nothing else.
 - **`MainWindow`** creates and shows the Keek window. `Controller` creates it when it is opened and destroys it when it is closed.
-- **`GeneralSettings`** and **`MediaSettings`** read and write `~/.config/keekrc`. Each is one object for the whole process, shared by the controller and both windows, so a change made in the Keek window reaches the popup at once.
+- **`GeneralSettings`**, **`MediaSettings`** and **`TextSettings`** read and write `~/.config/keekrc`. Each is one object for the whole process, shared by the controller and both windows, so a change made in the Keek window reaches the popup at once.
 - **`SettingsDraft`** holds the Settings tab's unapplied edits, tracks `unapplied` and `atDefaults`, applies changes to the settings singletons, and stages default values for the Defaults button.
 - **`RendererRegistry`** picks a renderer for a file from its MIME type.
 - **`DBusService`** exposes the controller on the session bus. It contains no logic of its own.
@@ -142,7 +142,7 @@ A renderer is a `Renderer` value: an ID, the name of a QML view, and a function 
 |---|---|---|---|
 | `image` | `ImageView.qml` | Every type Qt's image reader can decode on this system, except PDF. | Shown at natural size, and shrunk only when larger than the popup. Vector images are scaled to fit. |
 | `pdf` | `PdfView.qml` | PDF documents. | Every page in one scrolling list, as wide as the popup allows but never above 100% zoom (72 points to 96 pixels). Pages are drawn on white paper in both themes. Text can be selected and copied; see "Selecting in a PDF" below. |
-| `text` | `TextView.qml` | Every type that inherits `text/plain`. | Text can be selected and copied; see "Selecting text" below. Highlighted by file name through `TextHighlighter`, which sets the text and the highlighting together. Each line is laid out right to left or left to right by its first letter that has a direction, so Arabic and Hebrew lines sit on the right. Only the first 512 KiB is loaded, and only the lines in view are drawn. A file with NUL bytes is reported as not text. |
+| `text` | `TextView.qml` | Every type that inherits `text/plain`. | Text can be selected and copied; see "Selecting text" below. Shows line numbers on the left; see "Line numbers" below. Highlighted by file name through `TextHighlighter`, which sets the text and the highlighting together. Each line is laid out right to left or left to right by its first letter that has a direction, so Arabic and Hebrew lines sit on the right. Only the first 512 KiB is loaded, and only the lines in view are drawn. A file with NUL bytes is reported as not text. |
 | `audio` | `AudioView.qml` | Every `audio/*` type that is not text. | Qt Multimedia. Shows the cover from Dolphin's thumbnailer or the icon, with the title, artist and album when Qt can read them. Starts playing with sound. |
 | `video` | `VideoView.qml` | Every `video/*` type. | Qt Multimedia. Starts playing without sound. Clicking the picture plays or pauses. |
 | `folder` | `FolderView.qml` | Folders. | Shows how many files and folders it holds, its total size, its modification date and its first eight entries. Hidden entries are left out of the counts and the list, but not the size. |
@@ -164,7 +164,7 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 |---|---|
 | Image | The image at its natural size, shrunk to fit the space available. A vector image is drawn with its longer side at 512 pixels. |
 | PDF | The first page whole, at up to 100% zoom. |
-| Text | As wide as the longest line, up to 100 columns, and as tall as the text. |
+| Text | As wide as the longest line, up to 100 columns, plus the line number column when shown, and as tall as the text. |
 | Video | The video's resolution, shrunk to fit, plus the control bar. |
 | Audio, folder, fallback | Their summary block plus the margins. |
 
@@ -252,11 +252,20 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 - **A compressed tar is read to the end.** Tar has no table of contents, so KArchive decompresses the whole stream to list it. It streams, without temporary files, so memory stays small, but a very large `.tar.xz` takes a while to show.
 - **Errors.** An archive KArchive cannot open, including a 7-Zip archive with a password, shows the fallback details with a message that it may be damaged or protected by a password. A password-protected zip still lists, because its names are not encrypted.
 
+### Line numbers
+
+`LineNumberGutter` draws the line number column to the left of the text in `TextView.qml`.
+
+- **Viewport-sized `QQuickPaintedItem`.** Instead of creating one QML item per line or sizing an image to the whole document, `LineNumberGutter` is as tall as the visible text area and only inspects blocks and visual rows inside it. On the GUI thread in `updatePolish()`, it walks visible `QTextBlock`s of each active `TextEdit`'s `QTextDocument`, binary searches wrapped `QTextLine`s within a block, paints the visible rows into a `QImage`, and `paint()` only blits that image on the render thread. A single 512 KiB line that wraps into thousands of rows stays linear and never allocates a tall texture.
+- **Real layout positions.** Each number and wrap arrow (`↪`, drawn as a vector path so it does not depend on symbol font coverage) uses the row's `blockBoundingRect` and `QTextLine::ascent()` so numbers stay level with rows made taller by Arabic, Hebrew or Japanese fallback fonts, and follow immediately when the popup is resized. Numbers stay on the left for right-to-left lines too, and numbering stops at `TextFile::lineCount`, so the empty row after a final newline gets no number while blank lines in the middle do.
+- **Chunks and selection.** Short files register their single `TextEdit` at line 1, and chunked files register each loaded `TextChunk` at `index * 100 + 1` and unregister it when it scrolls out of view. A line's number and wrap arrows light up in the palette's highlight colour when the selection covers at least one position in that block, counting its line end, including across chunk boundaries. Numbers and arrows are drawn outside the `TextEdit`s, so they are never selectable or copied.
+- **Code files only.** `TextFile::isCodeFile()` shares `TextHighlighter`'s `KSyntaxHighlighting::Repository::definitionForFileName()` lookup, so "Code files only" matches the exact files that receive syntax highlighting.
+
 ### Selecting text
 
 A text file's or a PDF's preview can be selected with the mouse, and Ctrl + C copies the selection. The `TextEdit`s stay read only and never take focus, so the popup keeps every key.
 
-- **`TextView` owns the selection, not the `TextEdit`s.** `SelectionArea.qml`, a `MouseArea` above the text, reports presses, drags, double and triple clicks and the edge scrolling as signals. `TextView` turns the pointer into a piece and a position with `positionAt`, and keeps an anchor and a cursor as two (piece, position) pairs. Each `TextEdit` works out its share with `selectionIn()` and draws it with `select()`, with `persistentSelection` set so it shows without focus. The `MouseArea` takes only the left button and leaves the wheel alone, so the wheel still scrolls the text underneath.
+- **`TextView` owns the selection, not the `TextEdit`s.** `SelectionArea.qml`, a `MouseArea` above the text and the line number column, reports presses, drags, double and triple clicks and the edge scrolling as signals. Pressing or dragging in the number column selects the text beside it, and numbers and wrap arrows never enter copied text. `TextView` turns the pointer into a piece and a position with `positionAt`, and keeps an anchor and a cursor as two (piece, position) pairs. Each `TextEdit` works out its share with `selectionIn()` and draws it with `select()`, with `persistentSelection` set so it shows without focus. The `MouseArea` takes only the left button and leaves the wheel alone, so the wheel still scrolls the text underneath.
 - **A piece is one `TextEdit`.** A short file is one piece, and a file split into 100-line chunks has one piece per chunk, drawn by `TextChunk.qml`. A chunk that scrolls out of view is destroyed, but the selection lives in `TextView`, so it survives, and each piece draws its share again when it comes back. A piece also redraws its share when `TextHighlighter` emits `applied`, because setting the text clears the selection.
 - **Positions count the way `QTextDocument` does.** `QTextDocument` counts a Windows line end, `\r\n`, as one position. `TextFile::textBetween()` maps the positions back to the text as loaded and returns it unchanged, including its line ends. `TextFile::pieceLength()` uses the same count.
 - **Dragging past the top or bottom scrolls.** A timer scrolls by how far the pointer is past the edge, at most `Metrics.selectionScrollMaximumStep` pixels a tick, and moves the cursor to the line now under the edge.
@@ -312,6 +321,15 @@ SelectInDolphin=true
 - **Every close hands memory back,** whatever the setting. The popup's window does not keep its scene graph or graphics context while hidden, and 2 seconds after it hides `Controller` calls `malloc_trim`, because glibc otherwise keeps what a preview freed. After a 1080p video this leaves about 35 MB of the daemon's own memory instead of 127 MB, and reopening takes about 15 ms longer.
 
 The Dolphin section's checkbox, "Select the last file shown", is `SelectInDolphin`. See "Selecting the last file in Dolphin" below.
+
+The Text section's setting is stored by `TextSettings` in `[Text]`:
+
+```ini
+[Text]
+LineNumbers=all
+```
+
+`LineNumbers` accepts `all` (the default, "All text files"), `code` ("Code files only") and `never` ("Never"). An unknown value falls back to `all`.
 
 The Audio and video section shows the two mute settings from `[Media]`. Pressing M in the popup changes the same values.
 
@@ -498,11 +516,11 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 | Test | Label | What it covers |
 |---|---|---|
-| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line and Windows line ends), finding characters, words and lines in a PDF, image sizes, and folder and archive listings. |
+| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line, code-file detection and Windows line ends), settings and `SettingsDraft`, finding characters, words and lines in a PDF, image sizes, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
-| `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
+| `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, line numbers (alignment, wrapped arrows, chunk boundaries, selection highlighting, number-column dragging and visibility settings), the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
 | `dolphin` | `dolphin` | A real Dolphin in a headless KWin session with throwaway settings. It triggers the Preview with Keek action with two files selected, checks what reaches the popup, and checks that KWin keeps the popup centred as it changes size. It moves to another file and closes, triggers the action again to see that Dolphin now passes that file, and checks that a folder no window shows opens no window. It also binds Space on a fresh account and checks that Dolphin merges the stub, that selection mode loses Space and gets it back, and that edits wait for Dolphin to close. |

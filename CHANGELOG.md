@@ -6,6 +6,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Added
 
+- Text previews show dimmed line numbers on the left, with `↪` markers on wrapped rows. Selected lines light up their numbers, and numbers are never copied. A "Line numbers" setting in the Settings tab lets you show them on all text files, on code files only, or never.
 - Ctrl+C in the popup copies the file's full path, and Ctrl+Shift+C copies its name.
 - A short message at the bottom of the popup confirms what Ctrl+C or Ctrl+Shift+C copied: the text, the path or the name.
 - Text previews have a copy button in the title bar, next to pin. It copies the selection, or the whole file when nothing is selected, up to 10 MiB.

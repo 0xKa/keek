@@ -288,6 +288,11 @@ void TextHighlighter::setChunkIndex(int chunkIndex)
     apply();
 }
 
+bool TextHighlighter::hasDefinitionForFileName(const QString &fileName)
+{
+    return repository->definitionForFileName(fileName).isValid();
+}
+
 void TextHighlighter::apply()
 {
     if (!m_complete || !m_document || !m_file) {

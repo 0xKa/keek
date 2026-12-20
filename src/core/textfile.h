@@ -15,6 +15,7 @@ class TextFile : public QObject
     QML_ELEMENT
     Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged FINAL)
     Q_PROPERTY(QString fileName READ fileName NOTIFY sourceChanged FINAL)
+    Q_PROPERTY(bool codeFile READ isCodeFile NOTIFY sourceChanged FINAL)
     Q_PROPERTY(QString text READ text NOTIFY contentChanged FINAL)
     Q_PROPERTY(bool ready READ isReady NOTIFY contentChanged FINAL)
     Q_PROPERTY(bool truncated READ isTruncated NOTIFY contentChanged FINAL)
@@ -26,6 +27,7 @@ class TextFile : public QObject
     Q_PROPERTY(int lineCount READ lineCount NOTIFY contentChanged FINAL)
     Q_PROPERTY(bool chunked READ isChunked NOTIFY contentChanged FINAL)
     Q_PROPERTY(int chunkCount READ chunkCount NOTIFY contentChanged FINAL)
+    Q_PROPERTY(int chunkSize READ chunkSize CONSTANT FINAL)
     Q_PROPERTY(int pieceCount READ pieceCount NOTIFY contentChanged FINAL)
     Q_PROPERTY(QFont fixedFont READ fixedFont CONSTANT FINAL)
 
@@ -41,6 +43,7 @@ public:
     void setSource(const QUrl &source);
 
     QString fileName() const;
+    bool isCodeFile() const;
     QString text() const;
     bool isReady() const;
     bool isTruncated() const;
@@ -55,6 +58,7 @@ public:
     int lineCount() const;
     bool isChunked() const;
     int chunkCount() const;
+    int chunkSize() const;
     quint64 revision() const;
     Q_INVOKABLE QString chunkText(int index) const;
     QStringView chunkView(int index) const;

@@ -5,19 +5,24 @@ Item {
 
     required property int index
     required property TextFile textFile
+    required property LineNumberGutter gutter
     required property bool dark
     required property real tabStopDistance
+    required property real textLeft
     readonly property TextEdit edit: chunkText
 
     signal textReplaced
 
     height: chunkText.implicitHeight
 
+    Component.onCompleted: chunk.gutter.registerPiece(chunk.index, chunkText, chunkText.textDocument, chunk.index * chunk.textFile.chunkSize + 1)
+    Component.onDestruction: chunk.gutter.unregisterPiece(chunk.index, chunkText)
+
     TextEdit {
         id: chunkText
 
-        x: Metrics.textPaddingX
-        width: Math.ceil(chunk.width - Metrics.textPaddingX - Metrics.margin)
+        x: chunk.textLeft
+        width: Math.ceil(chunk.width - chunk.textLeft - Metrics.margin)
         font: chunk.textFile.fixedFont
         color: chunk.palette.text
         selectionColor: chunk.palette.highlight
@@ -35,7 +40,10 @@ Item {
             textFile: chunk.textFile
             dark: chunk.dark
             chunkIndex: chunk.index
-            onApplied: chunk.textReplaced()
+            onApplied: {
+                chunk.textReplaced();
+                chunk.gutter.invalidate();
+            }
         }
     }
 }

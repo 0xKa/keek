@@ -41,6 +41,8 @@ public:
     int chunkIndex() const;
     void setChunkIndex(int chunkIndex);
 
+    static bool hasDefinitionForFileName(const QString &fileName);
+
 Q_SIGNALS:
     void documentChanged();
     void textFileChanged();

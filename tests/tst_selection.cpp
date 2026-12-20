@@ -1,10 +1,13 @@
 #include "controller.h"
+#include "defaultsettings.h"
 #include "fixtures.h"
 #include "imagecompare.h"
+#include "linenumbergutter.h"
 #include "pdftext.h"
 #include "popupwindow.h"
 #include "testenvironment.h"
 #include "textfile.h"
+#include "textsettings.h"
 
 #include <QClipboard>
 #include <QFile>
@@ -21,6 +24,7 @@
 #include <QWheelEvent>
 
 #include <algorithm>
+#include <cmath>
 
 using namespace Qt::StringLiterals;
 
@@ -157,6 +161,22 @@ bool showActive(Controller &controller, const QString &path)
     window->requestActivate();
     return QTest::qWaitForWindowActive(window);
 }
+
+LineNumberGutter *lineNumberGutter(QQuickWindow *window)
+{
+    return window->contentItem()->findChild<LineNumberGutter *>(u"lineNumberGutter"_s);
+}
+
+QList<int> selectedLineNumbers(const LineNumberGutter *gutter)
+{
+    QList<int> lit;
+    for (const LineNumberGutter::Row &row : gutter->rows()) {
+        if (row.selected && !lit.contains(row.lineNumber)) {
+            lit.append(row.lineNumber);
+        }
+    }
+    return lit;
+}
 }
 
 class SelectionTest : public QObject
@@ -167,6 +187,11 @@ private Q_SLOTS:
     void init()
     {
         QTest::failOnWarning(QRegularExpression(u"TypeError|RangeError|Binding loop"_s));
+    }
+
+    void cleanup()
+    {
+        restoreDefaultSettings();
     }
 
     void initTestCase()
@@ -586,6 +611,334 @@ private Q_SLOTS:
         QWheelEvent wheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QCoreApplication::sendEvent(window, &wheel);
         QVERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
+    }
+
+    void lineNumbersMatchShortFilesWithAndWithoutFinalNewline()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString withNewline = dir.filePath(u"with-newline.txt"_s);
+        {
+            QFile file(withNewline);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("first\n\nthird\n");
+        }
+        const QString withoutNewline = dir.filePath(u"without-newline.txt"_s);
+        {
+            QFile file(withoutNewline);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("alpha\nbeta");
+        }
+
+        Controller controller;
+        QVERIFY(showActive(controller, withNewline));
+        QQuickWindow *window = controller.window()->quickWindow();
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QTRY_COMPARE(gutter->rows().size(), 3);
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+
+        const QList<int> positions = {0, 6, 7};
+        for (int i = 0; i < 3; ++i) {
+            const LineNumberGutter::Row &row = gutter->rows().at(i);
+            QCOMPARE(row.lineNumber, i + 1);
+            QVERIFY(!row.wrapped);
+            QVERIFY(!row.selected);
+            QRectF rect;
+            QMetaObject::invokeMethod(edit, "positionToRectangle", Q_RETURN_ARG(QRectF, rect), Q_ARG(int, positions.at(i)));
+            const qreal editTop = edit->mapToItem(gutter, rect.topLeft()).y();
+            QVERIFY2(std::abs(row.y - editTop) <= 1.0, qPrintable(u"row %1 y=%2 editTop=%3"_s.arg(i).arg(row.y).arg(editTop)));
+        }
+
+        QVERIFY(showActive(controller, withoutNewline));
+        gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QTRY_COMPARE(gutter->rows().size(), 2);
+        QCOMPARE(gutter->rows().at(0).lineNumber, 1);
+        QCOMPARE(gutter->rows().at(1).lineNumber, 2);
+    }
+
+    void lineNumberColumnWidthScalesWithDigitCount()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString lines99 = dir.filePath(u"lines99.txt"_s);
+        {
+            QFile file(lines99);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            for (int i = 0; i < 99; ++i) {
+                file.write("short\n");
+            }
+        }
+        const QString lines102 = dir.filePath(u"lines102.txt"_s);
+        {
+            QFile file(lines102);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            for (int i = 0; i < 102; ++i) {
+                file.write("short\n");
+            }
+        }
+
+        Controller controller;
+        QVERIFY(showActive(controller, lines99));
+        QQuickWindow *window = controller.window()->quickWindow();
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        const qreal twoDigitWidth = gutter->width();
+
+        QVERIFY(showActive(controller, lines102));
+        gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QVERIFY(gutter->width() > twoDigitWidth);
+    }
+
+    void lineNumbersContinueAcrossChunkBoundaries()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = writeLines(dir, 650);
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QTRY_VERIFY(!gutter->rows().isEmpty());
+        QCOMPARE(gutter->rows().constFirst().lineNumber, 1);
+
+        QPointer<QQuickItem> edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+        const int lastLine = int(edit->property("length").toInt() - QByteArrayView("line 99").size());
+        for (int i = 0; i < 200 && edit && pointAt(edit, lastLine).y() > window->height() / 2; ++i) {
+            QTest::keyClick(window, Qt::Key_Down, Qt::ControlModifier);
+        }
+        QTRY_VERIFY(std::ranges::any_of(gutter->rows(), [](const LineNumberGutter::Row &row) {
+            return row.lineNumber == 100;
+        }));
+        QTRY_VERIFY(std::ranges::any_of(gutter->rows(), [](const LineNumberGutter::Row &row) {
+            return row.lineNumber == 101;
+        }));
+
+        int seen100 = -1;
+        for (int i = 0; i < gutter->rows().size(); ++i) {
+            if (gutter->rows().at(i).lineNumber == 100) {
+                seen100 = i;
+                break;
+            }
+        }
+        QVERIFY(seen100 >= 0 && seen100 + 1 < gutter->rows().size());
+        QCOMPARE(gutter->rows().at(seen100 + 1).lineNumber, 101);
+
+        QTest::keyClick(window, Qt::Key_End);
+        QTRY_VERIFY(std::ranges::any_of(gutter->rows(), [](const LineNumberGutter::Row &row) {
+            return row.lineNumber == 650;
+        }));
+
+        QTest::keyClick(window, Qt::Key_Home);
+        QTRY_VERIFY(!gutter->rows().isEmpty() && gutter->rows().constFirst().lineNumber == 1);
+    }
+
+    void wrappedLinesShowArrowsAndFollowResize()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"wrapped.txt"_s);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(QByteArray("word ").repeated(60) + "\nsecond line\n");
+        }
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QTRY_VERIFY(gutter->rows().size() >= 3);
+
+        const int initialRows = int(gutter->rows().size());
+        QCOMPARE(gutter->rows().at(0).lineNumber, 1);
+        QVERIFY(!gutter->rows().at(0).wrapped);
+        for (int i = 1; i < initialRows - 1; ++i) {
+            QCOMPARE(gutter->rows().at(i).lineNumber, 1);
+            QVERIFY(gutter->rows().at(i).wrapped);
+        }
+        QCOMPARE(gutter->rows().constLast().lineNumber, 2);
+        QVERIFY(!gutter->rows().constLast().wrapped);
+
+        window->resize(QSize(480, window->height()));
+        QTRY_VERIFY(gutter->rows().size() > initialRows);
+        QCOMPARE(gutter->rows().constLast().lineNumber, 2);
+        QVERIFY(!gutter->rows().constLast().wrapped);
+    }
+
+    void selectedLinesLightUpTheirNumbersAndWrapArrows()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"select.txt"_s);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("first line\n" + QByteArray("wrapped ").repeated(35) + "\nthird line\n");
+        }
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+        QTRY_VERIFY(gutter->rows().size() >= 4);
+        QVERIFY(selectedLineNumbers(gutter).isEmpty());
+
+        const QImage before = stableGrab(window);
+        dragBetween(window, pointAt(edit, 2), pointAt(edit, 5));
+        QTRY_COMPARE(selectedLineNumbers(gutter), QList<int>{1});
+        const QImage afterPartial = stableGrab(window);
+        const QRect gutterRect = gutter->mapRectToScene(QRectF(0, 0, gutter->width(), gutter->height())).toAlignedRect();
+        QVERIFY(differingFraction(before.copy(gutterRect), afterPartial.copy(gutterRect), 0) > 0);
+
+        const QPoint line1 = pointAt(edit, 3);
+        QTest::mouseClick(window, Qt::LeftButton, {}, pointAt(edit, 0));
+        QTRY_VERIFY(selectedLineNumbers(gutter).isEmpty());
+        QTest::mouseDClick(window, Qt::LeftButton, {}, line1);
+        QTest::mouseClick(window, Qt::LeftButton, {}, line1);
+        QTRY_COMPARE(selectedLineNumbers(gutter), QList<int>{1});
+
+        const QPoint line2 = pointAt(edit, 15);
+        QTest::mouseDClick(window, Qt::LeftButton, {}, line2);
+        QTest::mouseClick(window, Qt::LeftButton, {}, line2);
+        QTRY_COMPARE(selectedLineNumbers(gutter), QList<int>{2});
+        int wrappedLit = 0;
+        for (const LineNumberGutter::Row &row : gutter->rows()) {
+            if (row.lineNumber == 2) {
+                QVERIFY(row.selected);
+                if (row.wrapped) {
+                    ++wrappedLit;
+                }
+            } else {
+                QVERIFY(!row.selected);
+            }
+        }
+        QVERIFY(wrappedLit >= 1);
+
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QTRY_COMPARE(selectedLineNumbers(gutter), (QList<int>{1, 2, 3}));
+
+        QTest::mouseClick(window, Qt::LeftButton, {}, line1);
+        QTRY_VERIFY(selectedLineNumbers(gutter).isEmpty());
+    }
+
+    void tripleClickOnChunkBoundaryLightsOnlyClickedLine()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = writeLines(dir, 650);
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QPointer<QQuickItem> edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+
+        const int lastLine = int(edit->property("length").toInt() - QByteArrayView("line 99").size());
+        for (int i = 0; i < 200 && edit && pointAt(edit, lastLine).y() > window->height() / 2; ++i) {
+            QTest::keyClick(window, Qt::Key_Down, Qt::ControlModifier);
+        }
+        QVERIFY(edit);
+
+        const QPoint lastLinePoint = pointAt(edit, lastLine + 2);
+        QTest::mouseDClick(window, Qt::LeftButton, {}, lastLinePoint);
+        QTest::mouseClick(window, Qt::LeftButton, {}, lastLinePoint);
+        QTRY_COMPARE(selectedLineNumbers(gutter), QList<int>{100});
+
+        QTest::keyClick(window, Qt::Key_End);
+        QTRY_VERIFY(std::ranges::any_of(gutter->rows(), [](const LineNumberGutter::Row &row) {
+            return row.lineNumber == 650;
+        }));
+        QVERIFY(selectedLineNumbers(gutter).isEmpty());
+
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QTRY_VERIFY(std::ranges::all_of(gutter->rows(), [](const LineNumberGutter::Row &row) {
+            return row.selected;
+        }));
+    }
+
+    void draggingInNumberColumnSelectsTextWithoutCopyingNumbers()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"gutter-drag.txt"_s);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("alpha\nbeta\ngamma\n");
+        }
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+        QTRY_COMPARE(gutter->rows().size(), 3);
+
+        const qreal gutterX = gutter->mapToScene(QPointF(gutter->width() / 2.0, 0)).x();
+        const QPoint start(static_cast<int>(gutterX), pointAt(edit, 0).y());
+        const QPoint end = pointAt(edit, 10);
+        dragBetween(window, start, end);
+
+        QClipboard *clipboard = QGuiApplication::clipboard();
+        clipboard->clear();
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), u"alpha\nbeta"_s);
+        QVERIFY(!clipboard->text().contains(u'1'));
+        QVERIFY(!clipboard->text().contains(u"\u21AA"_s));
+
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(clipboard->text(), u"alpha\nbeta\ngamma\n"_s);
+    }
+
+    void lineNumbersSettingControlsVisibilityAndAppliesLive()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"text-plain.txt"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+        const qreal xWithNumbers = edit->x();
+        const int widthWithNumbers = window->width();
+        QVERIFY(xWithNumbers > 16);
+
+        TextSettings::instance()->setLineNumbers(TextSettings::LineNumbers::CodeOnly);
+        QTRY_VERIFY(!gutter->isVisible());
+        QCOMPARE(edit->x(), 16.0);
+        QTRY_VERIFY(window->width() <= widthWithNumbers);
+
+        TextSettings::instance()->setLineNumbers(TextSettings::LineNumbers::All);
+        QTRY_VERIFY(gutter->isVisible());
+        QCOMPARE(edit->x(), xWithNumbers);
+
+        QVERIFY(showActive(controller, fixture(u"text-code.cpp"_s)));
+        gutter = lineNumberGutter(window);
+        edit = firstVisibleTextEdit(window);
+        QVERIFY(gutter && edit && gutter->isVisible());
+
+        TextSettings::instance()->setLineNumbers(TextSettings::LineNumbers::CodeOnly);
+        QVERIFY(gutter->isVisible());
+
+        TextSettings::instance()->setLineNumbers(TextSettings::LineNumbers::Never);
+        QTRY_VERIFY(!gutter->isVisible());
+        QCOMPARE(edit->x(), 16.0);
     }
 };
 

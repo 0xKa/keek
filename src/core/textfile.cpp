@@ -1,5 +1,7 @@
 #include "textfile.h"
 
+#include "texthighlighter.h"
+
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
@@ -88,6 +90,11 @@ QString TextFile::fileName() const
     return QFileInfo(m_source.toLocalFile()).fileName();
 }
 
+bool TextFile::isCodeFile() const
+{
+    return TextHighlighter::hasDefinitionForFileName(fileName());
+}
+
 QString TextFile::text() const
 {
     return m_text;
@@ -157,6 +164,11 @@ bool TextFile::isChunked() const
 int TextFile::chunkCount() const
 {
     return int(m_chunks.size());
+}
+
+int TextFile::chunkSize() const
+{
+    return linesPerChunk;
 }
 
 quint64 TextFile::revision() const

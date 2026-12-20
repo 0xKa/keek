@@ -6,6 +6,7 @@
 #include "mediasettings.h"
 #include "popupwindow.h"
 #include "testenvironment.h"
+#include "textsettings.h"
 
 #include <QClipboard>
 #include <QDir>
@@ -951,6 +952,14 @@ private Q_SLOTS:
         QVERIFY(muteVideo->property("checked").toBool());
         MediaSettings::instance()->setVideoMuted(false);
         QVERIFY(!muteVideo->property("checked").toBool());
+
+        auto *lineNumbers = window->contentItem()->findChild<QQuickItem *>(u"lineNumbers"_s);
+        QVERIFY(lineNumbers);
+        QCOMPARE(lineNumbers->property("currentIndex").toInt(), 0);
+        TextSettings::instance()->setLineNumbers(TextSettings::LineNumbers::CodeOnly);
+        QCOMPARE(lineNumbers->property("currentIndex").toInt(), 1);
+        TextSettings::instance()->setLineNumbers(TextSettings::LineNumbers::Never);
+        QCOMPARE(lineNumbers->property("currentIndex").toInt(), 2);
     }
 
     void settingsAreSavedOnlyByApply()

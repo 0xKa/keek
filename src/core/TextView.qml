@@ -7,16 +7,30 @@ PreviewView {
 
     readonly property bool dark: palette.base.hslLightness < 0.5
     readonly property Flickable activeFlickable: file.chunked ? chunkList : flickable
+    readonly property bool showLineNumbers: TextSettings.lineNumbers === TextSettings.LineNumbers.All || (TextSettings.lineNumbers === TextSettings.LineNumbers.CodeOnly && file.codeFile)
+    readonly property int lineNumberDigits: Math.max(1, String(file.lineCount).length)
+    readonly property real lineNumberWidth: view.showLineNumbers ? Math.ceil(lineNumberMetrics.advanceWidth) : 0
+    readonly property real gutterExtraWidth: view.showLineNumbers ? view.lineNumberWidth + Metrics.lineNumberSpacing : 0
+    readonly property real textLeft: Metrics.textPaddingX + view.gutterExtraWidth
     property int anchorPiece: -1
     property int anchorPosition: 0
     property int cursorPiece: -1
     property int cursorPosition: 0
+    property bool selectedAll: false
     readonly property bool anchorFirst: view.anchorPiece < view.cursorPiece || (view.anchorPiece === view.cursorPiece && view.anchorPosition <= view.cursorPosition)
     readonly property int startPiece: view.anchorFirst ? view.anchorPiece : view.cursorPiece
     readonly property int startPosition: view.anchorFirst ? view.anchorPosition : view.cursorPosition
     readonly property int endPiece: view.anchorFirst ? view.cursorPiece : view.anchorPiece
     readonly property int endPosition: view.anchorFirst ? view.cursorPosition : view.anchorPosition
     readonly property bool hasSelection: view.anchorPiece >= 0 && (view.startPiece !== view.endPiece || view.startPosition !== view.endPosition)
+
+    function syncMainPiece() {
+        if (file.ready && !file.chunked) {
+            numberGutter.registerPiece(0, textEdit, textEdit.textDocument, 1);
+        } else {
+            numberGutter.unregisterPiece(0, textEdit);
+        }
+    }
 
     function selectedText(): string {
         return view.hasSelection ? file.textBetween(view.startPiece, view.startPosition, view.endPiece, view.endPosition) : "";
@@ -38,6 +52,7 @@ PreviewView {
         view.anchorPosition = 0;
         view.cursorPiece = last;
         view.cursorPosition = file.pieceLength(last);
+        view.selectedAll = true;
     }
 
     function pieceAt(y: real): int {
@@ -66,6 +81,7 @@ PreviewView {
         if (edit === null) {
             return false;
         }
+        view.selectedAll = false;
         const point = edit.mapFromItem(view, x, inside);
         view.cursorPiece = piece;
         view.cursorPosition = edit.positionAt(point.x, point.y);
@@ -125,10 +141,12 @@ PreviewView {
         }
     }
 
+    Component.onCompleted: view.syncMainPiece()
+
     ready: file.ready
     error: file.error
     copiesText: file.ready
-    preferredWidth: Math.min(file.columns, Metrics.textColumns) * metrics.averageCharacterWidth + Metrics.textPaddingX + Metrics.margin
+    preferredWidth: Math.min(file.columns, Metrics.textColumns) * metrics.averageCharacterWidth + view.textLeft + Metrics.margin
     preferredHeight: (file.chunked ? file.lineCount * metrics.lineSpacing + Metrics.textPaddingY * 2 : flickable.contentHeight) + (noticeBar.visible ? noticeBar.height : 0)
 
     Keys.onPressed: event => {
@@ -153,12 +171,20 @@ PreviewView {
 
         source: view.source
         tabWidth: Metrics.tabWidthInCharacters
+        onContentChanged: view.syncMainPiece()
     }
 
     FontMetrics {
         id: metrics
 
         font: file.fixedFont
+    }
+
+    TextMetrics {
+        id: lineNumberMetrics
+
+        font: file.fixedFont
+        text: "0".repeat(view.lineNumberDigits)
     }
 
     Rectangle {
@@ -182,9 +208,9 @@ PreviewView {
 
             readonly property point selectionRange: view.selectionIn(0)
 
-            x: Metrics.textPaddingX
+            x: view.textLeft
             y: Metrics.textPaddingY
-            width: Math.ceil(flickable.width - Metrics.textPaddingX - Metrics.margin)
+            width: Math.ceil(flickable.width - view.textLeft - Metrics.margin)
             font: file.fixedFont
             color: view.palette.text
             selectionColor: view.palette.highlight
@@ -219,11 +245,37 @@ PreviewView {
 
             width: chunkList.width
             textFile: file
+            gutter: numberGutter
             dark: view.dark
             tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
+            textLeft: view.textLeft
             onSelectionRangeChanged: view.showSelection(chunk.edit, chunk.selectionRange)
             onTextReplaced: view.showSelection(chunk.edit, chunk.selectionRange)
         }
+    }
+
+    LineNumberGutter {
+        id: numberGutter
+
+        objectName: "lineNumberGutter"
+        x: Metrics.textPaddingX
+        y: 0
+        width: view.lineNumberWidth
+        height: view.activeFlickable.height
+        visible: view.showLineNumbers
+        font: file.fixedFont
+        textColor: view.palette.text
+        highlightColor: view.palette.highlight
+        numberOpacity: Metrics.lineNumberOpacity
+        arrowOpacity: Metrics.wrapArrowOpacity
+        totalLineCount: file.lineCount
+        startPiece: view.startPiece
+        startPosition: view.startPosition
+        endPiece: view.endPiece
+        endPosition: view.endPosition
+        hasSelection: view.hasSelection
+        allSelected: view.selectedAll
+        scrollY: view.activeFlickable.contentY
     }
 
     SelectionArea {
@@ -261,6 +313,9 @@ PreviewView {
         document: textEdit.textDocument
         textFile: file.chunked ? null : file
         dark: view.dark
-        onApplied: view.showSelection(textEdit, textEdit.selectionRange)
+        onApplied: {
+            view.showSelection(textEdit, textEdit.selectionRange);
+            numberGutter.invalidate();
+        }
     }
 }

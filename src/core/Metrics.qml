@@ -52,6 +52,9 @@ QtObject {
 
     readonly property int textPaddingX: 16
     readonly property int textPaddingY: 12
+    readonly property int lineNumberSpacing: 16
+    readonly property real lineNumberOpacity: 0.42
+    readonly property real wrapArrowOpacity: 0.3
     readonly property int tabWidthInCharacters: 4
     readonly property int linesPerScrollStep: 1
     readonly property int linesKeptOnPageScroll: 2

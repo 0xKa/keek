@@ -7,6 +7,7 @@ SettingsDraft::SettingsDraft(QObject *parent)
 {
     GeneralSettings *general = GeneralSettings::instance();
     MediaSettings *media = MediaSettings::instance();
+    TextSettings *text = TextSettings::instance();
 
     addEntry(general,
              &GeneralSettings::whenClosed,
@@ -36,6 +37,13 @@ SettingsDraft::SettingsDraft(QObject *parent)
              GeneralSettings::defaultSelectInDolphin,
              &SettingsDraft::m_selectInDolphin,
              &SettingsDraft::selectInDolphinChanged);
+    addEntry(text,
+             &TextSettings::lineNumbers,
+             &TextSettings::setLineNumbers,
+             &TextSettings::lineNumbersChanged,
+             TextSettings::defaultLineNumbers,
+             &SettingsDraft::m_lineNumbers,
+             &SettingsDraft::lineNumbersChanged);
     addEntry(media,
              &MediaSettings::isAudioMuted,
              &MediaSettings::setAudioMuted,
@@ -92,6 +100,16 @@ bool SettingsDraft::selectsInDolphin() const
 void SettingsDraft::setSelectInDolphin(bool select)
 {
     setField(&SettingsDraft::m_selectInDolphin, select, &SettingsDraft::selectInDolphinChanged);
+}
+
+TextSettings::LineNumbers SettingsDraft::lineNumbers() const
+{
+    return m_lineNumbers;
+}
+
+void SettingsDraft::setLineNumbers(TextSettings::LineNumbers lineNumbers)
+{
+    setField(&SettingsDraft::m_lineNumbers, lineNumbers, &SettingsDraft::lineNumbersChanged);
 }
 
 bool SettingsDraft::isAudioMuted() const

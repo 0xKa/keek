@@ -10,6 +10,7 @@
 #include "settingsdraft.h"
 #include "testenvironment.h"
 #include "textfile.h"
+#include "textsettings.h"
 
 #include <KConfigGroup>
 #include <KSharedConfig>
@@ -238,6 +239,36 @@ private Q_SLOTS:
         QCOMPARE(file.lineAt(0, 7), QPoint(6, 8));
         QCOMPARE(file.textBetween(0, 0, 0, 3), u"ab\r\n"_s);
         QCOMPARE(file.lineAt(1, 0), QPoint());
+    }
+
+    void textFileIdentifiesCodeFiles_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<bool>("code");
+
+        QTest::newRow("cpp") << u"main.cpp"_s << true;
+        QTest::newRow("python") << u"script.py"_s << true;
+        QTest::newRow("json") << u"data.json"_s << true;
+        QTest::newRow("markdown") << u"notes.md"_s << true;
+        QTest::newRow("log") << u"app.log"_s << true;
+        QTest::newRow("csv") << u"table.csv"_s << true;
+        QTest::newRow("plain txt") << u"notes.txt"_s << false;
+        QTest::newRow("README") << u"README"_s << false;
+        QTest::newRow("LICENSE") << u"LICENSE"_s << false;
+        QTest::newRow("conf") << u"service.conf"_s << false;
+        QTest::newRow("script without extension") << u"run-backup"_s << false;
+    }
+
+    void textFileIdentifiesCodeFiles()
+    {
+        QFETCH(QString, name);
+        QFETCH(bool, code);
+
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, name, "hello\n");
+        TextFile file;
+        file.setSource(QUrl::fromLocalFile(path));
+        QCOMPARE(file.isCodeFile(), code);
     }
 
     void pdfTextFindsCharactersWordsAndLines()
@@ -495,6 +526,38 @@ private Q_SLOTS:
         QCOMPARE(settings->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
     }
 
+    void textSettingsAreRemembered()
+    {
+        TextSettings *settings = TextSettings::instance();
+        restoreDefaultSettings();
+        QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
+
+        QSignalSpy lineNumbersChanged(settings, &TextSettings::lineNumbersChanged);
+        QSignalSpy changed(settings, &TextSettings::changed);
+        settings->setLineNumbers(TextSettings::LineNumbers::CodeOnly);
+        QCOMPARE(lineNumbersChanged.count(), 1);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::CodeOnly);
+
+        settings->setLineNumbers(TextSettings::LineNumbers::CodeOnly);
+        QCOMPARE(lineNumbersChanged.count(), 1);
+        QCOMPARE(changed.count(), 1);
+
+        KConfigGroup group = KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig)->group(u"Text"_s);
+        QCOMPARE(group.readEntry("LineNumbers", QString()), u"code"_s);
+
+        settings->setLineNumbers(TextSettings::LineNumbers::Never);
+        QCOMPARE(group.readEntry("LineNumbers", QString()), u"never"_s);
+        QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::Never);
+
+        group.writeEntry("LineNumbers", u"bogus"_s);
+        QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
+
+        group.deleteGroup();
+        group.sync();
+        QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
+    }
+
     void settingsDraftClampsAndFollowsExternalChanges()
     {
         GeneralSettings *general = GeneralSettings::instance();
@@ -523,7 +586,7 @@ private Q_SLOTS:
     void settingsDraftCoversEverySetting()
     {
         restoreDefaultSettings();
-        const std::array<QObject *, 2> owners = {GeneralSettings::instance(), MediaSettings::instance()};
+        const std::array<QObject *, 3> owners = {GeneralSettings::instance(), MediaSettings::instance(), TextSettings::instance()};
 
         SettingsDraft draft;
         const QMetaObject *meta = draft.metaObject();
