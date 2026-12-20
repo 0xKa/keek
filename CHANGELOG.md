@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+## 1.5.0 - 2026-12-20
+
 ### Added
 
 - Images, PDFs and text files can be zoomed: Ctrl+wheel or a touchpad pinch zooms around the pointer, Ctrl++ and Ctrl+- zoom in and out, Ctrl+0 goes back to the size the file opened at and Ctrl+1 shows it at 100%. Double-clicking an image switches between its opening size and 100%. Drag, scroll or use Ctrl+arrows to move around. The popup keeps its size, and the text size stays the same for the next files until you close it.
