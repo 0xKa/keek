@@ -30,6 +30,12 @@ inline double differingFraction(const QImage &actual, const QImage &expected, in
     return static_cast<double>(differing) / (static_cast<double>(a.width()) * a.height());
 }
 
+inline bool looksTheSame(const QImage &actual, const QImage &expected)
+{
+    constexpr int fadeRoundingTolerance = 1;
+    return differingFraction(actual, expected, fadeRoundingTolerance) == 0;
+}
+
 inline QImage stableGrab(QQuickWindow *window)
 {
     QImage previous = window->grabWindow();

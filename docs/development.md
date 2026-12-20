@@ -589,6 +589,10 @@ Dependabot checks the actions the workflow uses once a week, set in `.github/dep
 
 The `previews` and `dolphin` tests do not run in CI. The reference screenshots depend on this machine's fonts, and the `dolphin` test does not run reliably in the container. Run them locally when a change touches what they cover.
 
+### Comparing two screenshots in a test
+
+Compare two grabs of the popup with `looksTheSame()` from `tests/imagecompare.h`, not with `==`. The software renderer the tests use sometimes does not repaint the last step of the fade-in, so a grab taken right after `ready` can be 1 level out of 255 lighter than a later one. An exact comparison failed at random because of it.
+
 ### Reference screenshots
 
 `previews` fails when more than 0.1% of the pixels differ from the reference by more than 40 levels in a channel. On failure it saves what the popup drew to `build/test-output/<file>.actual.png`.

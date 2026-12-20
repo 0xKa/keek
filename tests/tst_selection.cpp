@@ -232,7 +232,7 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!notice->isVisible(), 5000);
 
         QTest::mouseClick(window, Qt::LeftButton, {}, pointAt(edit, 3));
-        QCOMPARE(stableGrab(window), before);
+        QVERIFY(looksTheSame(stableGrab(window), before));
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(clipboard->text(), path);
 
@@ -993,7 +993,7 @@ private Q_SLOTS:
         const qreal afterShiftWheel = flickable->property("contentX").toReal();
         QCOMPARE(flickable->property("contentY").toReal(), 0.0);
         QCOMPARE(gutter->x(), 0.0);
-        QCOMPARE(stableGrab(window).copy(gutterRect), gutterBefore);
+        QVERIFY(looksTheSame(stableGrab(window).copy(gutterRect), gutterBefore));
 
         ulong timestamp = 1000;
         const auto swipe = [&](QPoint delta, Qt::ScrollPhase phase) {
