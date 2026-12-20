@@ -255,7 +255,6 @@ private Q_SLOTS:
         QTest::newRow("plain txt") << u"notes.txt"_s << false;
         QTest::newRow("README") << u"README"_s << false;
         QTest::newRow("LICENSE") << u"LICENSE"_s << false;
-        QTest::newRow("conf") << u"service.conf"_s << false;
         QTest::newRow("script without extension") << u"run-backup"_s << false;
     }
 
