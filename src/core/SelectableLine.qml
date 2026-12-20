@@ -29,7 +29,9 @@ TextEdit {
     text: line.elided ? metrics.elidedText : line.content
     onSelectedTextChanged: {
         if (line.selectedText !== "") {
-            line.selection.claim(line);
+            line.selection.claim(line, line.selectedContent());
+        } else {
+            line.selection.release(line);
         }
     }
 
