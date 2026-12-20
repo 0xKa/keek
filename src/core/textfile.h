@@ -24,6 +24,8 @@ class TextFile : public QObject
     Q_PROPERTY(QString error READ error NOTIFY contentChanged FINAL)
     Q_PROPERTY(int tabWidth READ tabWidth WRITE setTabWidth NOTIFY tabWidthChanged FINAL)
     Q_PROPERTY(int columns READ columns NOTIFY columnsChanged FINAL)
+    Q_PROPERTY(qreal maxLineWidth READ maxLineWidth NOTIFY columnsChanged FINAL)
+    Q_PROPERTY(bool hasRightToLeft READ hasRightToLeft NOTIFY contentChanged FINAL)
     Q_PROPERTY(int lineCount READ lineCount NOTIFY contentChanged FINAL)
     Q_PROPERTY(bool chunked READ isChunked NOTIFY contentChanged FINAL)
     Q_PROPERTY(int chunkCount READ chunkCount NOTIFY contentChanged FINAL)
@@ -55,6 +57,8 @@ public:
     int tabWidth() const;
     void setTabWidth(int tabWidth);
     int columns() const;
+    qreal maxLineWidth() const;
+    bool hasRightToLeft() const;
     int lineCount() const;
     bool isChunked() const;
     int chunkCount() const;
@@ -89,6 +93,8 @@ private:
     bool m_tooLargeToCopy = false;
     int m_tabWidth = 4;
     int m_columns = 0;
+    qreal m_maxLineWidth = 0;
+    bool m_hasRightToLeft = false;
     int m_lineCount = 0;
     quint64 m_revision = 0;
     QList<std::pair<qsizetype, qsizetype>> m_chunks;

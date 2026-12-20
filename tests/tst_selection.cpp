@@ -940,6 +940,196 @@ private Q_SLOTS:
         QTRY_VERIFY(!gutter->isVisible());
         QCOMPARE(edit->x(), 16.0);
     }
+
+    void wrapOffShowsNoArrowsAndScrollsSidewaysWithShiftWheelAndTouchpad()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString firstPath = dir.filePath(u"a-wide.txt"_s);
+        {
+            QFile file(firstPath);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("\t\t" + QByteArray("0123456789 ").repeated(20) + QStringLiteral("日本語テストEND\n").toUtf8());
+            for (int i = 2; i <= 80; ++i) {
+                file.write("line " + QByteArray::number(i) + "\n");
+            }
+        }
+        const QString secondPath = dir.filePath(u"b-wide.txt"_s);
+        {
+            QFile file(secondPath);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(QByteArray("second ").repeated(40) + "\n");
+        }
+
+        TextSettings::instance()->setWrapLines(false);
+        Controller controller;
+        controller.show({firstPath, secondPath});
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QTRY_VERIFY(!gutter->rows().isEmpty());
+        QVERIFY(std::ranges::none_of(gutter->rows(), [](const LineNumberGutter::Row &row) {
+            return row.wrapped;
+        }));
+
+        auto *flickable = window->contentItem()->findChild<QQuickItem *>(u"textFlickable"_s);
+        auto *horizontalMarker = window->contentItem()->findChild<QQuickItem *>(u"horizontalScrollMarker"_s);
+        QVERIFY(flickable && horizontalMarker);
+        QVERIFY(horizontalMarker->isVisible());
+        QCOMPARE(flickable->property("contentX").toReal(), 0.0);
+        QVERIFY(flickable->property("contentWidth").toReal() > flickable->width());
+
+        const QRect gutterRect = gutter->mapRectToScene(QRectF(0, 0, gutter->width(), gutter->height())).toAlignedRect();
+        const QImage gutterBefore = stableGrab(window).copy(gutterRect);
+
+        const QPointF centre(window->width() / 2.0, window->height() / 2.0);
+        QWheelEvent shiftWheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::ShiftModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &shiftWheel);
+        QTRY_VERIFY(flickable->property("contentX").toReal() > 0);
+        const qreal afterShiftWheel = flickable->property("contentX").toReal();
+        QCOMPARE(flickable->property("contentY").toReal(), 0.0);
+        QCOMPARE(gutter->x(), 16.0);
+        QCOMPARE(stableGrab(window).copy(gutterRect), gutterBefore);
+
+        QWheelEvent touchpadX(centre, window->mapToGlobal(centre), QPoint(-80, 0), QPoint(-80, 0), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &touchpadX);
+        QTRY_VERIFY(flickable->property("contentX").toReal() > afterShiftWheel);
+        const qreal afterTouchpadX = flickable->property("contentX").toReal();
+
+        QWheelEvent plainWheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &plainWheel);
+        QTRY_VERIFY(flickable->property("contentY").toReal() > 0);
+        QCOMPARE(flickable->property("contentX").toReal(), afterTouchpadX);
+
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit);
+        QRectF endRect;
+        const int lineEndPos = edit->property("text").toString().indexOf(u"END"_s) + 3;
+        QMetaObject::invokeMethod(edit, "positionToRectangle", Q_RETURN_ARG(QRectF, endRect), Q_ARG(int, lineEndPos));
+        QVERIFY(edit->x() + endRect.right() <= flickable->property("contentWidth").toReal());
+
+        QTest::keyClick(window, Qt::Key_Right);
+        QTRY_COMPARE(controller.currentFile(), secondPath);
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        flickable = window->contentItem()->findChild<QQuickItem *>(u"textFlickable"_s);
+        QVERIFY(flickable);
+        QCOMPARE(flickable->property("contentX").toReal(), 0.0);
+    }
+
+    void wrapOffChunkedFileScrollsSidewaysWithoutJumping()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"chunked-wide.txt"_s);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            for (int i = 1; i <= 650; ++i) {
+                if (i == 640) {
+                    file.write("\t\t" + QByteArray("wide ").repeated(50) + QStringLiteral("日本語終わり\n").toUtf8());
+                } else {
+                    file.write("short " + QByteArray::number(i) + "\n");
+                }
+            }
+        }
+
+        TextSettings::instance()->setWrapLines(false);
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        auto *chunkList = window->contentItem()->findChild<QQuickItem *>(u"textChunkList"_s);
+        QVERIFY(chunkList && chunkList->isVisible());
+        const qreal initialContentWidth = chunkList->property("contentWidth").toReal();
+        QVERIFY(initialContentWidth > chunkList->width());
+
+        QTest::keyClick(window, Qt::Key_End);
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QTRY_VERIFY(std::ranges::any_of(gutter->rows(), [](const LineNumberGutter::Row &row) {
+            return row.lineNumber == 640;
+        }));
+        QCOMPARE(chunkList->property("contentWidth").toReal(), initialContentWidth);
+
+        const QPointF centre(window->width() / 2.0, window->height() / 2.0);
+        QWheelEvent shiftWheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::ShiftModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &shiftWheel);
+        QTRY_VERIFY(chunkList->property("contentX").toReal() > 0);
+    }
+
+    void wrapOffDraggingPastEdgesScrollsSidewaysAndDiagonally()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"drag-wide.txt"_s);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            for (int i = 0; i < 80; ++i) {
+                file.write("L" + QByteArray::number(i) + " " + QByteArray("0123456789").repeated(25) + "\n");
+            }
+        }
+
+        TextSettings::instance()->setWrapLines(false);
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        auto *flickable = window->contentItem()->findChild<QQuickItem *>(u"textFlickable"_s);
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(flickable && edit);
+
+        const QPoint start = pointAt(edit, 0);
+        const QPoint pastRight(window->width() + 40, start.y());
+        QTest::mousePress(window, Qt::LeftButton, {}, start);
+        QTest::mouseMove(window, QPoint(window->width() / 2, start.y()));
+        QTest::mouseMove(window, pastRight);
+        QTRY_VERIFY_WITH_TIMEOUT(flickable->property("contentX").toReal() > 100, 5000);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, pastRight);
+
+        QClipboard *clipboard = QGuiApplication::clipboard();
+        clipboard->clear();
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QVERIFY(clipboard->text().startsWith(u"L0 0123456789"_s));
+        QVERIFY(clipboard->text().size() > 100);
+
+        const qreal scrolledX = flickable->property("contentX").toReal();
+        const QPoint midRight(window->width() - 40, start.y());
+        const QPoint pastLeft(-20, start.y());
+        QTest::mousePress(window, Qt::LeftButton, {}, midRight);
+        QTest::mouseMove(window, QPoint(window->width() / 2, start.y()));
+        QTest::mouseMove(window, pastLeft);
+        QTRY_VERIFY_WITH_TIMEOUT(flickable->property("contentX").toReal() < scrolledX - 40, 5000);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, pastLeft);
+
+        const qreal beforeCornerX = flickable->property("contentX").toReal();
+        const qreal beforeCornerY = flickable->property("contentY").toReal();
+        const QPoint corner(window->width() + 40, window->height() + 40);
+        QTest::mousePress(window, Qt::LeftButton, {}, start);
+        QTest::mouseMove(window, QPoint(window->width() / 2, window->height() / 2));
+        QTest::mouseMove(window, corner);
+        QTRY_VERIFY_WITH_TIMEOUT(flickable->property("contentX").toReal() > beforeCornerX + 40 && flickable->property("contentY").toReal() > beforeCornerY + 40,
+                                 5000);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, corner);
+    }
+
+    void rightToLeftFilesKeepWrappingWithWrapOff()
+    {
+        TextSettings::instance()->setWrapLines(false);
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"text-arabic.txt"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        LineNumberGutter *gutter = lineNumberGutter(window);
+        QVERIFY(gutter && gutter->isVisible());
+        QTRY_VERIFY(std::ranges::any_of(gutter->rows(), [](const LineNumberGutter::Row &row) {
+            return row.wrapped;
+        }));
+        auto *horizontalMarker = window->contentItem()->findChild<QQuickItem *>(u"horizontalScrollMarker"_s);
+        QVERIFY(horizontalMarker && !horizontalMarker->isVisible());
+    }
 };
 
 QTEST_MAIN(SelectionTest)

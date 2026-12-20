@@ -44,6 +44,13 @@ SettingsDraft::SettingsDraft(QObject *parent)
              TextSettings::defaultLineNumbers,
              &SettingsDraft::m_lineNumbers,
              &SettingsDraft::lineNumbersChanged);
+    addEntry(text,
+             &TextSettings::wrapsLines,
+             &TextSettings::setWrapLines,
+             &TextSettings::wrapLinesChanged,
+             TextSettings::defaultWrapLines,
+             &SettingsDraft::m_wrapLines,
+             &SettingsDraft::wrapLinesChanged);
     addEntry(media,
              &MediaSettings::isAudioMuted,
              &MediaSettings::setAudioMuted,
@@ -110,6 +117,16 @@ TextSettings::LineNumbers SettingsDraft::lineNumbers() const
 void SettingsDraft::setLineNumbers(TextSettings::LineNumbers lineNumbers)
 {
     setField(&SettingsDraft::m_lineNumbers, lineNumbers, &SettingsDraft::lineNumbersChanged);
+}
+
+bool SettingsDraft::wrapsLines() const
+{
+    return m_wrapLines;
+}
+
+void SettingsDraft::setWrapLines(bool wrapLines)
+{
+    setField(&SettingsDraft::m_wrapLines, wrapLines, &SettingsDraft::wrapLinesChanged);
 }
 
 bool SettingsDraft::isAudioMuted() const

@@ -86,3 +86,18 @@ void TextSettings::setLineNumbers(LineNumbers lineNumbers)
     Q_EMIT lineNumbersChanged();
     Q_EMIT changed();
 }
+
+bool TextSettings::wrapsLines() const
+{
+    return textGroup().readEntry("WrapLines", defaultWrapLines);
+}
+
+void TextSettings::setWrapLines(bool wrapLines)
+{
+    if (wrapLines == wrapsLines()) {
+        return;
+    }
+    write("WrapLines", wrapLines);
+    Q_EMIT wrapLinesChanged();
+    Q_EMIT changed();
+}

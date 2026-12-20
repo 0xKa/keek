@@ -16,4 +16,5 @@ inline void restoreDefaultSettings()
     media->setVideoMuted(MediaSettings::defaultVideoMuted);
     TextSettings *text = TextSettings::instance();
     text->setLineNumbers(TextSettings::defaultLineNumbers);
+    text->setWrapLines(TextSettings::defaultWrapLines);
 }

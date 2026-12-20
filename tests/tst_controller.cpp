@@ -960,6 +960,12 @@ private Q_SLOTS:
         QCOMPARE(lineNumbers->property("currentIndex").toInt(), 1);
         TextSettings::instance()->setLineNumbers(TextSettings::LineNumbers::Never);
         QCOMPARE(lineNumbers->property("currentIndex").toInt(), 2);
+
+        auto *wrapLines = window->contentItem()->findChild<QQuickItem *>(u"wrapLines"_s);
+        QVERIFY(wrapLines);
+        QVERIFY(wrapLines->property("checked").toBool());
+        TextSettings::instance()->setWrapLines(false);
+        QVERIFY(!wrapLines->property("checked").toBool());
     }
 
     void settingsAreSavedOnlyByApply()

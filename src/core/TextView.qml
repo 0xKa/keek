@@ -8,10 +8,15 @@ PreviewView {
     readonly property bool dark: palette.base.hslLightness < 0.5
     readonly property Flickable activeFlickable: file.chunked ? chunkList : flickable
     readonly property bool showLineNumbers: TextSettings.lineNumbers === TextSettings.LineNumbers.All || (TextSettings.lineNumbers === TextSettings.LineNumbers.CodeOnly && file.codeFile)
+    readonly property bool wrapLines: TextSettings.wrapLines || file.hasRightToLeft
     readonly property int lineNumberDigits: Math.max(1, String(file.lineCount).length)
     readonly property real lineNumberWidth: view.showLineNumbers ? Math.ceil(lineNumberMetrics.advanceWidth) : 0
     readonly property real gutterExtraWidth: view.showLineNumbers ? view.lineNumberWidth + Metrics.lineNumberSpacing : 0
     readonly property real textLeft: Metrics.textPaddingX + view.gutterExtraWidth
+    readonly property real textViewportLeft: view.showLineNumbers ? view.textLeft : 0
+    readonly property real unwrappedContentWidth: view.textLeft + file.maxLineWidth + Metrics.margin
+    readonly property bool verticalScrollNeeded: view.activeFlickable.visibleArea.heightRatio < 1
+    readonly property bool horizontalScrollNeeded: view.activeFlickable.visibleArea.widthRatio < 1
     property int anchorPiece: -1
     property int anchorPosition: 0
     property int cursorPiece: -1
@@ -59,7 +64,7 @@ PreviewView {
         if (!file.chunked) {
             return 0;
         }
-        const chunk = chunkList.itemAt(chunkList.width / 2, chunkList.contentY + y) as TextChunk;
+        const chunk = chunkList.itemAt(chunkList.contentX + chunkList.width / 2, chunkList.contentY + y) as TextChunk;
         if (chunk !== null) {
             return chunk.index;
         }
@@ -75,14 +80,15 @@ PreviewView {
     }
 
     function moveCursor(x: real, y: real, extend: bool): bool {
-        const inside = Math.max(0, Math.min(view.activeFlickable.height - 1, y));
-        const piece = view.pieceAt(inside);
+        const insideY = Math.max(0, Math.min(view.activeFlickable.height - 1, y));
+        const insideX = view.wrapLines ? x : Math.max(view.textViewportLeft, Math.min(view.width - 1, x));
+        const piece = view.pieceAt(insideY);
         const edit = view.editFor(piece);
         if (edit === null) {
             return false;
         }
         view.selectedAll = false;
-        const point = edit.mapFromItem(view, x, inside);
+        const point = edit.mapFromItem(view, insideX, insideY);
         view.cursorPiece = piece;
         view.cursorPosition = edit.positionAt(point.x, point.y);
         if (!extend) {
@@ -142,6 +148,11 @@ PreviewView {
     }
 
     Component.onCompleted: view.syncMainPiece()
+    onWrapLinesChanged: {
+        flickable.contentX = 0;
+        chunkList.contentX = 0;
+        numberGutter.invalidate();
+    }
 
     ready: file.ready
     error: file.error
@@ -171,7 +182,11 @@ PreviewView {
 
         source: view.source
         tabWidth: Metrics.tabWidthInCharacters
-        onContentChanged: view.syncMainPiece()
+        onContentChanged: {
+            flickable.contentX = 0;
+            chunkList.contentX = 0;
+            view.syncMainPiece();
+        }
     }
 
     FontMetrics {
@@ -195,10 +210,12 @@ PreviewView {
     Flickable {
         id: flickable
 
+        objectName: "textFlickable"
         anchors.fill: parent
         anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
-        contentWidth: width
+        contentWidth: view.wrapLines ? width : Math.max(width, view.unwrappedContentWidth)
         contentHeight: textEdit.height + Metrics.textPaddingY * 2
+        flickableDirection: view.wrapLines ? Flickable.VerticalFlick : Flickable.AutoFlickIfNeeded
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         visible: !file.chunked
@@ -210,13 +227,13 @@ PreviewView {
 
             x: view.textLeft
             y: Metrics.textPaddingY
-            width: Math.ceil(flickable.width - view.textLeft - Metrics.margin)
+            width: Math.ceil(flickable.contentWidth - view.textLeft - Metrics.margin)
             font: file.fixedFont
             color: view.palette.text
             selectionColor: view.palette.highlight
             selectedTextColor: view.palette.highlightedText
             textFormat: TextEdit.PlainText
-            wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+            wrapMode: view.wrapLines ? TextEdit.WrapAtWordBoundaryOrAnywhere : TextEdit.NoWrap
             tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
             readOnly: true
             selectByMouse: false
@@ -229,10 +246,13 @@ PreviewView {
     ListView {
         id: chunkList
 
+        objectName: "textChunkList"
         anchors.fill: parent
         anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
         topMargin: Metrics.textPaddingY
         bottomMargin: Metrics.textPaddingY
+        contentWidth: view.wrapLines ? width : Math.max(width, view.unwrappedContentWidth)
+        flickableDirection: view.wrapLines ? Flickable.VerticalFlick : Flickable.AutoFlickIfNeeded
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         visible: file.chunked
@@ -243,15 +263,25 @@ PreviewView {
 
             readonly property point selectionRange: view.selectionIn(chunk.index)
 
-            width: chunkList.width
+            width: chunkList.contentWidth
             textFile: file
             gutter: numberGutter
             dark: view.dark
+            wrapLines: view.wrapLines
             tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
             textLeft: view.textLeft
             onSelectionRangeChanged: view.showSelection(chunk.edit, chunk.selectionRange)
             onTextReplaced: view.showSelection(chunk.edit, chunk.selectionRange)
         }
+    }
+
+    Rectangle {
+        x: 0
+        y: 0
+        width: view.textLeft
+        height: view.activeFlickable.height
+        color: view.palette.base
+        visible: view.showLineNumbers
     }
 
     LineNumberGutter {
@@ -282,6 +312,10 @@ PreviewView {
         anchors.fill: parent
         anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
         scroller: keyScroller
+        horizontalScroll: !view.wrapLines && view.activeFlickable.contentWidth > view.activeFlickable.width
+        leftScrollEdge: view.textViewportLeft
+        horizontalWheelStep: metrics.averageCharacterWidth * Metrics.horizontalScrollColumns
+        verticalWheelStep: metrics.lineSpacing * Metrics.linesPerScrollStep * 3
         onSelectionStarted: (x, y, extend) => view.moveCursor(x, y, extend && view.anchorPiece >= 0)
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)
@@ -289,7 +323,20 @@ PreviewView {
     }
 
     ScrollMarker {
+        id: verticalMarker
+
         flickable: view.activeFlickable
+        endInset: view.horizontalScrollNeeded ? Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2 : 0
+    }
+
+    ScrollMarker {
+        id: horizontalMarker
+
+        objectName: "horizontalScrollMarker"
+        flickable: view.activeFlickable
+        orientation: Qt.Horizontal
+        startInset: view.textViewportLeft
+        endInset: view.verticalScrollNeeded ? Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2 : 0
     }
 
     Rectangle {

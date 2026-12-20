@@ -7,7 +7,7 @@ Item {
     id: page
 
     implicitWidth: form.implicitWidth + Kirigami.Units.largeSpacing * 4
-    implicitHeight: Math.min(form.implicitHeight, Kirigami.Units.gridUnit * 24) + footer.implicitHeight + Kirigami.Units.largeSpacing * 5
+    implicitHeight: Math.min(form.implicitHeight, Kirigami.Units.gridUnit * 28) + footer.implicitHeight + Kirigami.Units.largeSpacing * 5
 
     SettingsDraft {
         id: draft
@@ -132,6 +132,24 @@ Item {
 
                     SettingDescription {
                         text: qsTr("Code files are the ones shown with syntax colours, such as source code, JSON, Markdown and logs.")
+                    }
+
+                    CheckBox {
+                        id: wrapLines
+
+                        Kirigami.FormData.label: qsTr("Long lines:")
+                        objectName: "wrapLines"
+                        text: qsTr("Wrap to fit the popup")
+                        onToggled: draft.wrapLines = wrapLines.checked
+
+                        Binding on checked {
+                            value: draft.wrapLines
+                        }
+                    }
+
+                    SettingDescription {
+                        button: wrapLines
+                        text: qsTr("When this is off, long lines run past the edge. Scroll sideways with Shift + wheel or the touchpad.")
                     }
 
                     Item {

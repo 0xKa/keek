@@ -85,23 +85,9 @@ KSyntaxHighlighting::State chunkStartState(TextFile *file, const KSyntaxHighligh
     return cache.startStates[static_cast<size_t>(chunkIndex)];
 }
 
-bool hasRightToLeftScript(QStringView text)
-{
-    for (const QChar c : text) {
-        if (c.unicode() >= 0x0590) {
-            const QChar::Direction direction = c.direction();
-            if (direction == QChar::DirR || direction == QChar::DirAL || direction == QChar::DirRLE || direction == QChar::DirRLO
-                || direction == QChar::DirRLI) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 void setLineDirections(QTextDocument *document, QStringView text)
 {
-    if (!hasRightToLeftScript(text)) {
+    if (!TextHighlighter::hasRightToLeftScript(text)) {
         return;
     }
 
@@ -291,6 +277,20 @@ void TextHighlighter::setChunkIndex(int chunkIndex)
 bool TextHighlighter::hasDefinitionForFileName(const QString &fileName)
 {
     return repository->definitionForFileName(fileName).isValid();
+}
+
+bool TextHighlighter::hasRightToLeftScript(QStringView text)
+{
+    for (const QChar c : text) {
+        if (c.unicode() >= 0x0590) {
+            const QChar::Direction direction = c.direction();
+            if (direction == QChar::DirR || direction == QChar::DirAL || direction == QChar::DirRLE || direction == QChar::DirRLO
+                || direction == QChar::DirRLI) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void TextHighlighter::apply()

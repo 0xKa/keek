@@ -7,6 +7,7 @@ Item {
     required property TextFile textFile
     required property LineNumberGutter gutter
     required property bool dark
+    required property bool wrapLines
     required property real tabStopDistance
     required property real textLeft
     readonly property TextEdit edit: chunkText
@@ -28,7 +29,7 @@ Item {
         selectionColor: chunk.palette.highlight
         selectedTextColor: chunk.palette.highlightedText
         textFormat: TextEdit.PlainText
-        wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+        wrapMode: chunk.wrapLines ? TextEdit.WrapAtWordBoundaryOrAnywhere : TextEdit.NoWrap
         tabStopDistance: chunk.tabStopDistance
         readOnly: true
         selectByMouse: false

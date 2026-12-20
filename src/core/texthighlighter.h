@@ -42,6 +42,7 @@ public:
     void setChunkIndex(int chunkIndex);
 
     static bool hasDefinitionForFileName(const QString &fileName);
+    static bool hasRightToLeftScript(QStringView text);
 
 Q_SIGNALS:
     void documentChanged();

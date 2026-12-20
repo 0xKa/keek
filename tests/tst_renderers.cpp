@@ -271,6 +271,34 @@ private Q_SLOTS:
         QCOMPARE(file.isCodeFile(), code);
     }
 
+    void textFileMeasuresWidthAndDetectsRightToLeft()
+    {
+        QTemporaryDir dir;
+        const QString asciiPath = writeFile(dir, u"ascii.txt"_s, "0123456789\n");
+        const QString tabbedPath = writeFile(dir, u"tabbed.txt"_s, "\t\t0123456789\n");
+        const QString japanesePath = writeFile(dir, u"jp.txt"_s, QStringLiteral("日本語テスト文字列確認\n").toUtf8());
+        const QString hebrewPath = writeFile(dir, u"hebrew.txt"_s, QStringLiteral("שלום עולם\n").toUtf8());
+
+        TextFile ascii;
+        ascii.setSource(QUrl::fromLocalFile(asciiPath));
+        TextFile tabbed;
+        tabbed.setSource(QUrl::fromLocalFile(tabbedPath));
+        TextFile japanese;
+        japanese.setSource(QUrl::fromLocalFile(japanesePath));
+        TextFile hebrew;
+        hebrew.setSource(QUrl::fromLocalFile(hebrewPath));
+        TextFile arabic;
+        arabic.setSource(QUrl::fromLocalFile(fixture("text-arabic.txt")));
+
+        QVERIFY(ascii.maxLineWidth() > 0);
+        QVERIFY(tabbed.maxLineWidth() > ascii.maxLineWidth());
+        QVERIFY(japanese.maxLineWidth() > ascii.maxLineWidth());
+        QVERIFY(!ascii.hasRightToLeft());
+        QVERIFY(!japanese.hasRightToLeft());
+        QVERIFY(hebrew.hasRightToLeft());
+        QVERIFY(arabic.hasRightToLeft());
+    }
+
     void pdfTextFindsCharactersWordsAndLines()
     {
         PdfText pdf;
@@ -531,11 +559,14 @@ private Q_SLOTS:
         TextSettings *settings = TextSettings::instance();
         restoreDefaultSettings();
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
+        QCOMPARE(settings->wrapsLines(), true);
 
         QSignalSpy lineNumbersChanged(settings, &TextSettings::lineNumbersChanged);
+        QSignalSpy wrapLinesChanged(settings, &TextSettings::wrapLinesChanged);
         QSignalSpy changed(settings, &TextSettings::changed);
         settings->setLineNumbers(TextSettings::LineNumbers::CodeOnly);
         QCOMPARE(lineNumbersChanged.count(), 1);
+        QCOMPARE(wrapLinesChanged.count(), 0);
         QCOMPARE(changed.count(), 1);
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::CodeOnly);
 
@@ -543,19 +574,33 @@ private Q_SLOTS:
         QCOMPARE(lineNumbersChanged.count(), 1);
         QCOMPARE(changed.count(), 1);
 
+        settings->setWrapLines(false);
+        QCOMPARE(wrapLinesChanged.count(), 1);
+        QCOMPARE(lineNumbersChanged.count(), 1);
+        QCOMPARE(changed.count(), 2);
+        QCOMPARE(settings->wrapsLines(), false);
+
+        settings->setWrapLines(false);
+        QCOMPARE(wrapLinesChanged.count(), 1);
+        QCOMPARE(changed.count(), 2);
+
         KConfigGroup group = KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig)->group(u"Text"_s);
         QCOMPARE(group.readEntry("LineNumbers", QString()), u"code"_s);
+        QCOMPARE(group.readEntry("WrapLines", true), false);
 
         settings->setLineNumbers(TextSettings::LineNumbers::Never);
         QCOMPARE(group.readEntry("LineNumbers", QString()), u"never"_s);
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::Never);
 
         group.writeEntry("LineNumbers", u"bogus"_s);
+        group.writeEntry("WrapLines", u"bogus"_s);
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
+        QCOMPARE(settings->wrapsLines(), true);
 
         group.deleteGroup();
         group.sync();
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
+        QCOMPARE(settings->wrapsLines(), true);
     }
 
     void settingsDraftClampsAndFollowsExternalChanges()

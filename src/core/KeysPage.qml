@@ -105,6 +105,11 @@ Item {
                 }
 
                 Label {
+                    Kirigami.FormData.label: qsTr("Shift+wheel")
+                    text: qsTr("Scroll sideways in a text file when line wrapping is off")
+                }
+
+                Label {
                     Kirigami.FormData.label: qsTr("Drag")
                     text: qsTr("Select text in a text file, a PDF, a file's details, the names in a folder or an archive, or an error message. Double click selects a word, triple click a line, Shift+click extends the selection")
                 }

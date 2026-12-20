@@ -5,9 +5,13 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QFontMetricsF>
+#include <QHash>
 #include <QStringDecoder>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <optional>
 
 using namespace Qt::StringLiterals;
@@ -43,6 +47,49 @@ int longestLine(QStringView text, int tabWidth)
         }
     }
     return std::max(longest, column);
+}
+
+qreal widestLine(QStringView text, const QFont &font, int tabWidth)
+{
+    if (text.isEmpty()) {
+        return 0;
+    }
+    const QFontMetricsF metrics(font);
+    const qreal tabStop = metrics.averageCharWidth() * tabWidth;
+    std::array<qreal, 128> ascii{};
+    for (int ch = 32; ch < 127; ++ch) {
+        ascii[static_cast<size_t>(ch)] = metrics.horizontalAdvance(QChar(ch));
+    }
+    QHash<char32_t, qreal> nonAscii;
+    qreal widest = 0;
+    qreal width = 0;
+    const qsizetype size = text.size();
+    for (qsizetype i = 0; i < size; ++i) {
+        const QChar c = text.at(i);
+        const ushort u = c.unicode();
+        if (u == '\n') {
+            widest = std::max(widest, width);
+            width = 0;
+        } else if (u == '\r') {
+            continue;
+        } else if (u == '\t') {
+            width = (std::floor(width / tabStop + 1e-6) + 1.0) * tabStop;
+        } else if (u >= 32 && u < 127) {
+            width += ascii[u];
+        } else {
+            char32_t codePoint = u;
+            if (c.isHighSurrogate() && i + 1 < size && text.at(i + 1).isLowSurrogate()) {
+                codePoint = QChar::surrogateToUcs4(c, text.at(i + 1));
+                ++i;
+            }
+            auto it = nonAscii.constFind(codePoint);
+            if (it == nonAscii.constEnd()) {
+                it = nonAscii.insert(codePoint, metrics.horizontalAdvance(QString::fromUcs4(&codePoint, 1)));
+            }
+            width += it.value();
+        }
+    }
+    return std::ceil(std::max(widest, width));
 }
 
 bool isLineBreak(QChar character)
@@ -151,6 +198,16 @@ int TextFile::columns() const
     return m_columns;
 }
 
+qreal TextFile::maxLineWidth() const
+{
+    return m_maxLineWidth;
+}
+
+bool TextFile::hasRightToLeft() const
+{
+    return m_hasRightToLeft;
+}
+
 int TextFile::lineCount() const
 {
     return m_lineCount;
@@ -252,10 +309,12 @@ QPoint TextFile::lineAt(int piece, int position) const
 void TextFile::measure()
 {
     const int columns = longestLine(m_text, m_tabWidth);
-    if (m_columns == columns) {
+    const qreal width = widestLine(m_text, fixedFont(), m_tabWidth);
+    if (m_columns == columns && qFuzzyCompare(m_maxLineWidth + 1.0, width + 1.0)) {
         return;
     }
     m_columns = columns;
+    m_maxLineWidth = width;
     Q_EMIT columnsChanged();
 }
 
@@ -313,6 +372,7 @@ void TextFile::load()
     m_ready = false;
     m_truncated = false;
     m_tooLargeToCopy = false;
+    m_hasRightToLeft = false;
     m_lineCount = 0;
     m_chunks.clear();
 
@@ -352,6 +412,7 @@ void TextFile::load()
     }
 
     m_text = decode(data, detected);
+    m_hasRightToLeft = TextHighlighter::hasRightToLeftScript(m_text);
     m_ready = true;
     indexChunks();
     measure();

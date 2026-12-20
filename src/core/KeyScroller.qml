@@ -14,6 +14,13 @@ QtObject {
         area.contentY = Math.max(top, Math.min(bottom, area.contentY + distance));
     }
 
+    function scrollByX(distance: real) {
+        const area = scroller.flickable;
+        const left = area.originX - area.leftMargin;
+        const right = Math.max(left, area.originX + area.contentWidth + area.rightMargin - area.width);
+        area.contentX = Math.max(left, Math.min(right, area.contentX + distance));
+    }
+
     function handle(event: KeyEvent): bool {
         const area = scroller.flickable;
         const control = (event.modifiers & Qt.ControlModifier) !== 0;
