@@ -117,21 +117,29 @@ Item {
                         Kirigami.FormData.isSection: true
                     }
 
-                    ComboBox {
-                        id: lineNumbers
-
+                    RowLayout {
                         Kirigami.FormData.label: qsTr("Line numbers:")
-                        objectName: "lineNumbers"
-                        model: [qsTr("All text files"), qsTr("Code files only"), qsTr("Never")]
-                        onActivated: draft.lineNumbers = lineNumbers.currentIndex === 0 ? TextSettings.LineNumbers.All : lineNumbers.currentIndex === 1 ? TextSettings.LineNumbers.CodeOnly : TextSettings.LineNumbers.Never
+                        Kirigami.FormData.buddyFor: lineNumbers
 
-                        Binding on currentIndex {
-                            value: draft.lineNumbers === TextSettings.LineNumbers.All ? 0 : draft.lineNumbers === TextSettings.LineNumbers.CodeOnly ? 1 : 2
+                        ComboBox {
+                            id: lineNumbers
+
+                            objectName: "lineNumbers"
+                            model: [qsTr("All text files"), qsTr("Code files only"), qsTr("Never")]
+                            onActivated: draft.lineNumbers = lineNumbers.currentIndex === 0 ? TextSettings.LineNumbers.All : lineNumbers.currentIndex === 1 ? TextSettings.LineNumbers.CodeOnly : TextSettings.LineNumbers.Never
+
+                            Binding on currentIndex {
+                                value: draft.lineNumbers === TextSettings.LineNumbers.All ? 0 : draft.lineNumbers === TextSettings.LineNumbers.CodeOnly ? 1 : 2
+                            }
                         }
                     }
 
                     SettingDescription {
                         text: qsTr("Code files are the ones shown with syntax colours, such as source code, JSON, Markdown and logs.")
+                    }
+
+                    Item {
+                        Kirigami.FormData.isSection: true
                     }
 
                     CheckBox {

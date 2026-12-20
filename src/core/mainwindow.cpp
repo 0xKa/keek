@@ -46,13 +46,14 @@ bool MainWindow::load()
         qCCritical(lcKeek).noquote() << error.toString();
     }
 
-    const QQuickItem *root = m_view->rootObject();
+    QQuickItem *root = m_view->rootObject();
     if (!root) {
         return false;
     }
     const QSize minimum = implicitSize(root);
     m_view->setMinimumSize(minimum);
     m_view->resize(defaultSize.expandedTo(minimum));
+    root->setSize(m_view->size());
     return true;
 }
 

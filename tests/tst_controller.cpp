@@ -876,6 +876,10 @@ private Q_SLOTS:
         QCOMPARE(controller.state()["window"_L1].toBool(), true);
         QCOMPARE(controller.state()["visible"_L1].toBool(), false);
 
+        QQuickWindow *view = controller.mainWindow()->quickWindow();
+        const QQuickItem *page = view->contentItem()->childItems().constFirst();
+        QTRY_COMPARE(page->size().toSize(), view->size());
+
         MainWindow *window = controller.mainWindow();
         QVERIFY(controller.openWindow());
         QCOMPARE(controller.mainWindow(), window);
