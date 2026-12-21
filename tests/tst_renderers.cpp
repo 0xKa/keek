@@ -569,9 +569,11 @@ private Q_SLOTS:
         restoreDefaultSettings();
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
         QCOMPARE(settings->wrapsLines(), true);
+        QCOMPARE(settings->markdownView(), TextSettings::MarkdownView::Formatted);
 
         QSignalSpy lineNumbersChanged(settings, &TextSettings::lineNumbersChanged);
         QSignalSpy wrapLinesChanged(settings, &TextSettings::wrapLinesChanged);
+        QSignalSpy markdownViewChanged(settings, &TextSettings::markdownViewChanged);
         QSignalSpy changed(settings, &TextSettings::changed);
         settings->setLineNumbers(TextSettings::LineNumbers::CodeOnly);
         QCOMPARE(lineNumbersChanged.count(), 1);
@@ -597,19 +599,32 @@ private Q_SLOTS:
         QCOMPARE(group.readEntry("LineNumbers", QString()), u"code"_s);
         QCOMPARE(group.readEntry("WrapLines", true), false);
 
+        settings->setMarkdownView(TextSettings::MarkdownView::Source);
+        QCOMPARE(markdownViewChanged.count(), 1);
+        QCOMPARE(changed.count(), 3);
+        QCOMPARE(settings->markdownView(), TextSettings::MarkdownView::Source);
+        QCOMPARE(group.readEntry("MarkdownView", QString()), u"source"_s);
+
+        settings->setMarkdownView(TextSettings::MarkdownView::Source);
+        QCOMPARE(markdownViewChanged.count(), 1);
+        QCOMPARE(changed.count(), 3);
+
         settings->setLineNumbers(TextSettings::LineNumbers::Never);
         QCOMPARE(group.readEntry("LineNumbers", QString()), u"never"_s);
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::Never);
 
         group.writeEntry("LineNumbers", u"bogus"_s);
         group.writeEntry("WrapLines", u"bogus"_s);
+        group.writeEntry("MarkdownView", u"bogus"_s);
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
         QCOMPARE(settings->wrapsLines(), true);
+        QCOMPARE(settings->markdownView(), TextSettings::MarkdownView::Formatted);
 
         group.deleteGroup();
         group.sync();
         QCOMPARE(settings->lineNumbers(), TextSettings::LineNumbers::All);
         QCOMPARE(settings->wrapsLines(), true);
+        QCOMPARE(settings->markdownView(), TextSettings::MarkdownView::Formatted);
     }
 
     void titleBarSettingsAreRemembered()

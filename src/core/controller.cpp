@@ -8,6 +8,7 @@
 #include "markdowndocument.h"
 #include "memory.h"
 #include "popupwindow.h"
+#include "textsettings.h"
 
 #include <KIO/OpenUrlJob>
 
@@ -87,6 +88,7 @@ Controller::Controller(QObject *parent)
     m_idleTimer.setSingleShot(true);
     connect(&m_idleTimer, &QTimer::timeout, this, &Controller::idleTimeout);
     connect(GeneralSettings::instance(), &GeneralSettings::changed, this, &Controller::updateIdleTimer);
+    connect(TextSettings::instance(), &TextSettings::markdownViewChanged, this, &Controller::applyMarkdownViewSetting);
     m_previewTimer.setSingleShot(true);
     m_previewTimer.setInterval(heldPreviewDelay);
     connect(&m_previewTimer, &QTimer::timeout, this, &Controller::previewMovedTo);
@@ -99,10 +101,10 @@ Controller::Controller(QObject *parent)
         } else {
             setShowing(false);
             setPinned(false);
-            if (m_sourcePreferred) {
+            if (m_sourceOverride) {
                 const bool wasShowingSource = isShowingSource();
-                m_sourcePreferred = false;
-                if (wasShowingSource) {
+                m_sourceOverride.reset();
+                if (isShowingSource() != wasShowingSource) {
                     Q_EMIT showingSourceChanged();
                 }
             }
@@ -218,6 +220,27 @@ void Controller::setPinned(bool pinned)
     Q_EMIT pinnedChanged();
 }
 
+bool Controller::prefersSource() const
+{
+    return m_sourceOverride.value_or(TextSettings::instance()->markdownView() == TextSettings::MarkdownView::Source);
+}
+
+void Controller::applyMarkdownViewSetting()
+{
+    if (!m_window->isVisible() || !m_canShowSource || m_sourceOverride.has_value()) {
+        return;
+    }
+    const bool source = prefersSource();
+    const Renderer &wanted = m_registry.named(source ? u"text" : u"markdown");
+    if (m_renderer == &wanted) {
+        return;
+    }
+    m_notice.clear();
+    m_renderer = &wanted;
+    Q_EMIT showingSourceChanged();
+    Q_EMIT previewChanged();
+}
+
 bool Controller::canShowSource() const
 {
     return m_canShowSource;
@@ -225,7 +248,7 @@ bool Controller::canShowSource() const
 
 bool Controller::isShowingSource() const
 {
-    return m_canShowSource && m_sourcePreferred;
+    return m_canShowSource && prefersSource();
 }
 
 void Controller::setShowingSource(bool source)
@@ -244,10 +267,11 @@ bool Controller::setSource(bool source, QString *error)
     if (!m_canShowSource) {
         return fail(u"This preview has no source view"_s, error);
     }
-    if (m_sourcePreferred == source) {
+    if (prefersSource() == source) {
+        m_sourceOverride = source;
         return true;
     }
-    m_sourcePreferred = source;
+    m_sourceOverride = source;
     m_notice.clear();
     m_renderer = &m_registry.named(source ? u"text" : u"markdown");
     qCInfo(lcKeek).noquote() << (source ? "source" : "formatted") << currentFile();
@@ -258,7 +282,7 @@ bool Controller::setSource(bool source, QString *error)
 
 bool Controller::toggleSource(QString *error)
 {
-    return setSource(!m_sourcePreferred, error);
+    return setSource(!prefersSource(), error);
 }
 
 bool Controller::canGoBack() const
@@ -336,7 +360,7 @@ void Controller::selectCurrent()
                     m_renderer = &m_registry.named(u"text");
                 } else {
                     m_canShowSource = true;
-                    m_renderer = m_sourcePreferred ? &m_registry.named(u"text") : match.renderer;
+                    m_renderer = prefersSource() ? &m_registry.named(u"text") : match.renderer;
                 }
             } else {
                 m_renderer = match.renderer;
@@ -556,10 +580,10 @@ void Controller::closePopup()
     m_window->hide();
     setShowing(false);
     setPinned(false);
-    if (m_sourcePreferred) {
+    if (m_sourceOverride) {
         const bool wasShowingSource = isShowingSource();
-        m_sourcePreferred = false;
-        if (wasShowingSource) {
+        m_sourceOverride.reset();
+        if (isShowingSource() != wasShowingSource) {
             Q_EMIT showingSourceChanged();
         }
     }
@@ -806,7 +830,7 @@ QJsonObject Controller::state() const
         {u"renderer"_s, hasFile ? QJsonValue(m_renderer->id) : QJsonValue()},
         {u"mimeType"_s, m_mimeType.isValid() ? QJsonValue(m_mimeType.name()) : QJsonValue()},
         {u"notice"_s, m_notice.isEmpty() ? QJsonValue() : QJsonValue(m_notice)},
-        {u"source"_s, m_window->isVisible() && m_canShowSource ? QJsonValue(m_sourcePreferred) : QJsonValue()},
+        {u"source"_s, m_window->isVisible() && m_canShowSource ? QJsonValue(prefersSource()) : QJsonValue()},
         {u"zoom"_s, zoom > 0 ? QJsonValue(zoom) : QJsonValue()},
         {u"search"_s, search.isEmpty() ? QJsonValue() : QJsonValue(search)},
         {u"width"_s, size.width()},

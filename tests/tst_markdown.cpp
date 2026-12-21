@@ -452,6 +452,35 @@ private Q_SLOTS:
             return opened.size() == 2 && !controller.state()["visible"_L1].toBool();
         }));
     }
+
+    void respectsMarkdownViewSetting()
+    {
+        TextSettings *settings = TextSettings::instance();
+        settings->setMarkdownView(TextSettings::MarkdownView::Source);
+
+        Controller controller;
+        QVERIFY(showActive(controller, {fixture("text-notes.md")}));
+        QCOMPARE(controller.state()["renderer"_L1].toString(), u"text"_s);
+        QCOMPARE(controller.state()["source"_L1].toBool(), true);
+
+        QQuickWindow *window = controller.window()->quickWindow();
+        QTest::keyClick(window, Qt::Key_U, Qt::ControlModifier);
+        QVERIFY(QTest::qWaitFor([&controller] {
+            return status(controller) == u"ready"_s && controller.state()["renderer"_L1].toString() == u"markdown"_s;
+        }));
+        QCOMPARE(controller.state()["source"_L1].toBool(), false);
+
+        controller.hide();
+        QVERIFY(showActive(controller, {fixture("text-notes.md")}));
+        QCOMPARE(controller.state()["renderer"_L1].toString(), u"text"_s);
+        QCOMPARE(controller.state()["source"_L1].toBool(), true);
+
+        settings->setMarkdownView(TextSettings::MarkdownView::Formatted);
+        QVERIFY(QTest::qWaitFor([&controller] {
+            return status(controller) == u"ready"_s && controller.state()["renderer"_L1].toString() == u"markdown"_s;
+        }));
+        QCOMPARE(controller.state()["source"_L1].toBool(), false);
+    }
 };
 
 QTEST_MAIN(MarkdownTest)

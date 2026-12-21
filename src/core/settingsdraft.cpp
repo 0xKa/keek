@@ -82,6 +82,14 @@ SettingsDraft::SettingsDraft(QObject *parent)
              TextSettings::defaultWrapLines,
              &SettingsDraft::m_wrapLines,
              &SettingsDraft::wrapLinesChanged);
+    addEntry(Group::Text,
+             text,
+             &TextSettings::markdownView,
+             &TextSettings::setMarkdownView,
+             &TextSettings::markdownViewChanged,
+             TextSettings::defaultMarkdownView,
+             &SettingsDraft::m_markdownView,
+             &SettingsDraft::markdownViewChanged);
     addEntry(Group::Media,
              media,
              &MediaSettings::isAudioMuted,
@@ -210,6 +218,16 @@ bool SettingsDraft::wrapsLines() const
 void SettingsDraft::setWrapLines(bool wrapLines)
 {
     setField(&SettingsDraft::m_wrapLines, wrapLines, &SettingsDraft::wrapLinesChanged);
+}
+
+TextSettings::MarkdownView SettingsDraft::markdownView() const
+{
+    return m_markdownView;
+}
+
+void SettingsDraft::setMarkdownView(TextSettings::MarkdownView view)
+{
+    setField(&SettingsDraft::m_markdownView, view, &SettingsDraft::markdownViewChanged);
 }
 
 bool SettingsDraft::isAudioMuted() const

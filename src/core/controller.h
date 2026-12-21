@@ -134,6 +134,8 @@ private:
     bool movedAwayFromRequest() const;
     void selectCurrent();
     void previewMovedTo();
+    bool prefersSource() const;
+    void applyMarkdownViewSetting();
 
     RendererRegistry m_registry;
     const Renderer *m_renderer;
@@ -156,7 +158,7 @@ private:
     bool m_showing = false;
     bool m_pinned = false;
     bool m_canShowSource = false;
-    bool m_sourcePreferred = false;
+    std::optional<bool> m_sourceOverride;
     quint64 m_popupGeneration = 0;
     int m_openingFiles = 0;
     QTimer m_idleTimer;

@@ -18,6 +18,11 @@ constexpr std::array lineNumbersNames = {
     std::pair{TextSettings::LineNumbers::Never, "never"},
 };
 
+constexpr std::array markdownViewNames = {
+    std::pair{TextSettings::MarkdownView::Formatted, "formatted"},
+    std::pair{TextSettings::MarkdownView::Source, "source"},
+};
+
 KConfigGroup textGroup()
 {
     static const KSharedConfig::Ptr config = KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig);
@@ -99,5 +104,20 @@ void TextSettings::setWrapLines(bool wrapLines)
     }
     write("WrapLines", wrapLines);
     Q_EMIT wrapLinesChanged();
+    Q_EMIT changed();
+}
+
+TextSettings::MarkdownView TextSettings::markdownView() const
+{
+    return readName(markdownViewNames, "MarkdownView", defaultMarkdownView);
+}
+
+void TextSettings::setMarkdownView(MarkdownView view)
+{
+    if (view == markdownView()) {
+        return;
+    }
+    writeName(markdownViewNames, "MarkdownView", view);
+    Q_EMIT markdownViewChanged();
     Q_EMIT changed();
 }

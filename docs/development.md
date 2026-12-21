@@ -346,7 +346,7 @@ Running `keek` with no command, or choosing Keek in the application menu, opens 
 |---|---|---|
 | General | `GeneralSettingsPage.qml` | The Space key in Dolphin, selecting the last file in Dolphin, and stopping Keek after the popup closes. |
 | Title bar | `TitleBarSettingsPage.qml` | The file's position, and the buttons and their order. "Configure buttons…" in the popup's title bar menu opens this page. |
-| Text files | `TextSettingsPage.qml` | Line numbers and long lines. |
+| Text files | `TextSettingsPage.qml` | Line numbers, long lines and how Markdown files open. |
 | Audio and video | `MediaSettingsPage.qml` | The two mute settings. |
 | Keys | `KeysPage.qml` | Every key from the "Keys" section below. |
 | About | `AboutPage.qml` | The version, the author, the licence and links to the source, the releases and the issues. |
@@ -417,15 +417,16 @@ ShowPosition=true
 
 To add a button, add its name to `TitleBarSettings::defaultButtonOrder()`, its label, icon and shortcut to `TitleButtons.qml`, and a `TitleButton` to `Popup.qml`.
 
-`TextSettings` stores the line number and word wrap settings in `[Text]`:
+`TextSettings` stores the line number, word wrap and Markdown view settings in `[Text]`:
 
 ```ini
 [Text]
 LineNumbers=all
 WrapLines=true
+MarkdownView=formatted
 ```
 
-`LineNumbers` accepts `all` (the default, "All text files"), `code` ("Code files only") and `never` ("Never"). An unknown value falls back to `all`. `WrapLines` controls whether long lines wrap to fit the popup (`true` by default) or scroll sideways (`false`).
+`LineNumbers` accepts `all` (the default, "All text files"), `code` ("Code files only") and `never` ("Never"). An unknown value falls back to `all`. `WrapLines` controls whether long lines wrap to fit the popup (`true` by default) or scroll sideways (`false`). `MarkdownView` accepts `formatted` (the default) or `source`, and an unknown value falls back to `formatted`.
 
 The Audio and video page shows the two mute settings from `[Media]`. Pressing M in the popup changes the same values.
 

@@ -18,6 +18,7 @@ inline void restoreDefaultSettings()
     TextSettings *text = TextSettings::instance();
     text->setLineNumbers(TextSettings::defaultLineNumbers);
     text->setWrapLines(TextSettings::defaultWrapLines);
+    text->setMarkdownView(TextSettings::defaultMarkdownView);
     TitleBarSettings *titleBar = TitleBarSettings::instance();
     titleBar->setButtonOrder(TitleBarSettings::defaultButtonOrder());
     titleBar->setHiddenButtons({});

@@ -53,4 +53,26 @@ WindowPage {
             text: qsTr("When this is off, long lines run past the edge. Scroll sideways with Shift + wheel or the touchpad.")
         }
     }
+
+    PageSection {
+        label: qsTr("Open Markdown files as")
+
+        RowLayout {
+            ComboBox {
+                id: markdownView
+
+                objectName: "markdownView"
+                model: [qsTr("Formatted"), qsTr("Source")]
+                onActivated: page.draft.markdownView = markdownView.currentIndex === 0 ? TextSettings.MarkdownView.Formatted : TextSettings.MarkdownView.Source
+
+                Binding on currentIndex {
+                    value: page.draft.markdownView === TextSettings.MarkdownView.Formatted ? 0 : 1
+                }
+            }
+        }
+
+        SettingDescription {
+            text: qsTr("You can always switch in the popup with Ctrl+U or the Source button. Files over 256 KiB always open as source.")
+        }
+    }
 }

@@ -26,6 +26,7 @@ class SettingsDraft : public QObject
     Q_PROPERTY(bool showPosition READ showsPosition WRITE setShowPosition NOTIFY showPositionChanged FINAL)
     Q_PROPERTY(TextSettings::LineNumbers lineNumbers READ lineNumbers WRITE setLineNumbers NOTIFY lineNumbersChanged FINAL)
     Q_PROPERTY(bool wrapLines READ wrapsLines WRITE setWrapLines NOTIFY wrapLinesChanged FINAL)
+    Q_PROPERTY(TextSettings::MarkdownView markdownView READ markdownView WRITE setMarkdownView NOTIFY markdownViewChanged FINAL)
     Q_PROPERTY(bool audioMuted READ isAudioMuted WRITE setAudioMuted NOTIFY audioMutedChanged FINAL)
     Q_PROPERTY(bool videoMuted READ isVideoMuted WRITE setVideoMuted NOTIFY videoMutedChanged FINAL)
     Q_PROPERTY(bool unapplied READ hasUnapplied NOTIFY unappliedChanged FINAL)
@@ -64,6 +65,8 @@ public:
     void setLineNumbers(TextSettings::LineNumbers lineNumbers);
     bool wrapsLines() const;
     void setWrapLines(bool wrapLines);
+    TextSettings::MarkdownView markdownView() const;
+    void setMarkdownView(TextSettings::MarkdownView view);
     bool isAudioMuted() const;
     void setAudioMuted(bool muted);
     bool isVideoMuted() const;
@@ -86,6 +89,7 @@ Q_SIGNALS:
     void showPositionChanged();
     void lineNumbersChanged();
     void wrapLinesChanged();
+    void markdownViewChanged();
     void audioMutedChanged();
     void videoMutedChanged();
     void unappliedChanged();
@@ -125,6 +129,7 @@ private:
     bool m_showPosition = TitleBarSettings::defaultShowPosition;
     TextSettings::LineNumbers m_lineNumbers = TextSettings::defaultLineNumbers;
     bool m_wrapLines = TextSettings::defaultWrapLines;
+    TextSettings::MarkdownView m_markdownView = TextSettings::defaultMarkdownView;
     bool m_audioMuted = MediaSettings::defaultAudioMuted;
     bool m_videoMuted = MediaSettings::defaultVideoMuted;
     bool m_unapplied = false;
