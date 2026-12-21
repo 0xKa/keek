@@ -345,6 +345,7 @@ Running `keek` with no command, or choosing Keek in the application menu, opens 
 | Text files | `TextSettingsPage.qml` | Line numbers and long lines. |
 | Audio and video | `MediaSettingsPage.qml` | The two mute settings. |
 | Keys | `KeysPage.qml` | Every key from the "Keys" section below. |
+| About | `AboutPage.qml` | The version, the author, the licence and links to the source, the releases and the issues. |
 
 - **To add a page,** write a `WindowPage` with a `title` and an `iconName`, and add it to both the `StackLayout` and the `pages` list in `MainWindow.qml`, in the same order. A settings page also sets `settingsGroup`, a value of `SettingsDraft::Group`, which its entries in `SettingsDraft` use too.
 - **Each setting sits in a `PageSection`** with a bold label. Keep its `SettingDescription` to a line or two and move longer details to a `Kirigami.ContextualHelpButton`.

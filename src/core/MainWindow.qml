@@ -8,7 +8,7 @@ import org.kde.kirigami as Kirigami
 Page {
     id: root
 
-    readonly property list<WindowPage> pages: [generalPage, titleBarPage, textPage, mediaPage, keysPage]
+    readonly property list<WindowPage> pages: [generalPage, titleBarPage, textPage, mediaPage, keysPage, aboutPage]
     readonly property WindowPage currentPage: root.pages[sidebar.currentIndex]
 
     function showTitleBarSettings() {
@@ -115,6 +115,12 @@ Page {
                     id: keysPage
 
                     objectName: "keysPage"
+                }
+
+                AboutPage {
+                    id: aboutPage
+
+                    objectName: "aboutPage"
                 }
             }
 

@@ -21,6 +21,7 @@
 #include <QQuickView>
 #include <QQuickWindow>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -945,7 +946,7 @@ private Q_SLOTS:
         QQuickWindow *window = controller.mainWindow()->quickWindow();
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
-        const QStringList names = {u"generalPage"_s, u"titleBarPage"_s, u"textPage"_s, u"mediaPage"_s, u"keysPage"_s};
+        const QStringList names = {u"generalPage"_s, u"titleBarPage"_s, u"textPage"_s, u"mediaPage"_s, u"keysPage"_s, u"aboutPage"_s};
         const auto visiblePages = [window, &names] {
             QStringList visible;
             for (const QString &name : names) {
@@ -963,13 +964,28 @@ private Q_SLOTS:
         for (const QString &name : names) {
             QVERIFY(openPage(window, name));
             QCOMPARE(visiblePages(), QStringList{name});
-            const bool hasSettings = name != u"keysPage"_s;
+            const bool hasSettings = name != u"keysPage"_s && name != u"aboutPage"_s;
             QCOMPARE(apply->isVisible(), hasSettings);
             QCOMPARE(defaults->isVisible(), hasSettings);
         }
 
         QTest::keyClick(window, Qt::Key_Up);
-        QTRY_COMPARE(visiblePages(), QStringList{u"mediaPage"_s});
+        QTRY_COMPARE(visiblePages(), QStringList{u"keysPage"_s});
+    }
+
+    void theAboutPageShowsTheVersion()
+    {
+        const QString version = QCoreApplication::applicationVersion();
+        const auto restore = qScopeGuard([&version] {
+            QCoreApplication::setApplicationVersion(version);
+        });
+        QCoreApplication::setApplicationVersion(u"9.8.7"_s);
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVERIFY(openPage(window, u"aboutPage"_s));
+        QCOMPARE(findItem(window->contentItem(), u"version"_s)->property("text").toString(), u"Version 9.8.7"_s);
     }
 
     void defaultsCoversOnlyTheOpenPage()
