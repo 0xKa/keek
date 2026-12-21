@@ -190,7 +190,7 @@ QtObject {
         const area = scroller.flickable;
         const canScrollX = area.flickableDirection !== Flickable.VerticalFlick && area.contentWidth + area.leftMargin + area.rightMargin > area.width;
         const canScrollY = area.contentHeight + area.topMargin + area.bottomMargin > area.height;
-        const isTouchpad = wheel.phase !== Qt.NoScrollPhase || (wheel.device !== null && wheel.device.type === InputDevice.TouchPad);
+        const isTouchpad = wheel.phase !== Qt.NoScrollPhase;
         if ((wheel.modifiers & Qt.ShiftModifier) !== 0) {
             if (!canScrollX) {
                 return false;

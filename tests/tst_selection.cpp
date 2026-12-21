@@ -18,6 +18,7 @@
 #include <QMouseEvent>
 #include <QPdfWriter>
 #include <QPointer>
+#include <QPointingDevice>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
@@ -1452,7 +1453,23 @@ private Q_SLOTS:
 
         const QPointF centre(window->width() / 2.0, window->height() / 2.0);
         const qreal expectedNotch = 60.0 * std::max(1, QGuiApplication::styleHints()->wheelScrollLines());
-        QWheelEvent notch(centre, window->mapToGlobal(centre), QPoint(0, -15), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        const QPointingDevice waylandPointer(u"touchpad"_s,
+                                             0,
+                                             QInputDevice::DeviceType::TouchPad,
+                                             QPointingDevice::PointerType::Finger,
+                                             QInputDevice::Capability::Position,
+                                             5,
+                                             0);
+        QWheelEvent notch(centre,
+                          window->mapToGlobal(centre),
+                          QPoint(0, -15),
+                          QPoint(0, -120),
+                          Qt::NoButton,
+                          Qt::NoModifier,
+                          Qt::NoScrollPhase,
+                          false,
+                          Qt::MouseEventNotSynthesized,
+                          &waylandPointer);
         QCoreApplication::sendEvent(window, &notch);
         QTRY_VERIFY(std::abs(flickable->property("contentY").toReal() - expectedNotch) <= 1.0);
 
