@@ -7,6 +7,7 @@ Item {
     required property TextFile textFile
     required property LineNumberGutter gutter
     required property MatchHighlights highlights
+    required property TextLinkOverlay linkOverlay
     required property bool dark
     required property bool wrapLines
     required property real tabStopDistance
@@ -21,10 +22,12 @@ Item {
         const firstLine = chunk.index * chunk.textFile.chunkSize + 1;
         chunk.gutter.registerPiece(chunk.index, chunkText, chunkText.textDocument, firstLine);
         chunk.highlights.registerPiece(chunk.index, chunkText, chunkText.textDocument, firstLine);
+        chunk.linkOverlay.registerPiece(chunk.index, chunkText, chunkText.textDocument, firstLine);
     }
     Component.onDestruction: {
         chunk.gutter.unregisterPiece(chunk.index, chunkText);
         chunk.highlights.unregisterPiece(chunk.index, chunkText);
+        chunk.linkOverlay.unregisterPiece(chunk.index, chunkText);
     }
 
     TextEdit {
@@ -53,6 +56,7 @@ Item {
                 chunk.textReplaced();
                 chunk.gutter.invalidate();
                 chunk.highlights.invalidate();
+                chunk.linkOverlay.invalidate();
             }
         }
     }

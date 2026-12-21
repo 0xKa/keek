@@ -128,6 +128,10 @@ qt_add_qml_module(keekcore
         textfile.h
         texthighlighter.cpp
         texthighlighter.h
+        textlinkoverlay.cpp
+        textlinkoverlay.h
+        textlinks.cpp
+        textlinks.h
         textoverlay.cpp
         textoverlay.h
         textrenderer.cpp

@@ -7,6 +7,7 @@
 #include "popupwindow.h"
 #include "testenvironment.h"
 #include "textfile.h"
+#include "textlinkoverlay.h"
 #include "textsettings.h"
 
 #include <QClipboard>
@@ -1299,6 +1300,80 @@ private Q_SLOTS:
         }));
         auto *horizontalMarker = window->contentItem()->findChild<QQuickItem *>(u"horizontalScrollMarker"_s);
         QVERIFY(horizontalMarker && !horizontalMarker->isVisible());
+    }
+
+    void controlClickOpensLinksInTextFiles()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"links.txt"_s);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(
+                "Visit (https://example.org/docs). Or mailto:cat@example.org today.\n"
+                "Not a link: example.org or src/main.cpp:42\n");
+        }
+
+        Controller controller;
+        QList<QUrl> opened;
+        controller.setUrlOpener([&opened](const QUrl &url, const QString &) {
+            opened.append(url);
+        });
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *edit = firstVisibleTextEdit(window);
+        QVERIFY(edit != nullptr);
+        auto *overlay = window->contentItem()->findChild<TextLinkOverlay *>(u"textLinkOverlay"_s);
+        auto *selection = window->contentItem()->findChild<QQuickItem *>(u"textSelection"_s);
+        QVERIFY(overlay != nullptr && selection != nullptr);
+
+        const QString text = edit->property("text").toString();
+        const QPoint urlPoint = pointAt(edit, text.indexOf(u"example.org/docs"_s) + 3);
+        const QPoint barePoint = pointAt(edit, text.indexOf(u"example.org or"_s) + 3);
+
+        QTest::mouseMove(window, urlPoint);
+        QVERIFY(!overlay->isActive());
+        QVERIFY(overlay->lines().isEmpty());
+        QVERIFY(!selection->property("pointing").toBool());
+
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, urlPoint);
+        QVERIFY(opened.isEmpty());
+
+        QTest::keyPress(window, Qt::Key_Control);
+        QTRY_VERIFY(overlay->isActive());
+        QCOMPARE(overlay->hoveredUrl(), QUrl(u"https://example.org/docs"_s));
+        QTRY_VERIFY(!overlay->lines().isEmpty());
+        QVERIFY(selection->property("pointing").toBool());
+
+        QTest::mouseMove(window, barePoint);
+        QTRY_VERIFY(!overlay->isActive());
+        QVERIFY(!selection->property("pointing").toBool());
+
+        QTest::mouseMove(window, QPoint(window->width() - 30, urlPoint.y()));
+        QVERIFY(!overlay->isActive());
+
+        QTest::keyRelease(window, Qt::Key_Control);
+        QTest::mouseMove(window, urlPoint);
+        QVERIFY(!overlay->isActive());
+
+        controller.setPinned(true);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::ControlModifier, urlPoint);
+        QTRY_COMPARE(opened.size(), 1);
+        QCOMPARE(opened.constFirst(), QUrl(u"https://example.org/docs"_s));
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+
+        const QPoint mailPoint = pointAt(edit, text.indexOf(u"cat@example.org"_s) + 2);
+        QTest::mousePress(window, Qt::LeftButton, Qt::ControlModifier, mailPoint);
+        QTest::mouseMove(window, mailPoint + QPoint(24, 0));
+        QTest::mouseRelease(window, Qt::LeftButton, Qt::ControlModifier, mailPoint + QPoint(24, 0));
+        QCOMPARE(opened.size(), 1);
+
+        controller.setPinned(false);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::ControlModifier, mailPoint);
+        QTRY_COMPARE(opened.size(), 2);
+        QCOMPARE(opened.constLast(), QUrl(u"mailto:cat@example.org"_s));
+        QTRY_COMPARE(controller.state()["visible"_L1].toBool(), false);
     }
 };
 

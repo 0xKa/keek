@@ -33,6 +33,7 @@ Rectangle {
     property bool searchOpen: false
     property string searchText
     property bool searchMatchCase: false
+    property bool controlHeld: false
     readonly property bool searchShown: root.searchOpen && root.searchable
     readonly property real searchHeight: root.searchShown ? Metrics.searchBarHeight : 0
     readonly property int matchCount: root.searchShown ? root.view.matchCount : 0
@@ -111,6 +112,7 @@ Rectangle {
         root.frontIndex = 0;
         root.revealProgress = 0;
         root.keptZoom = 0;
+        root.controlHeld = false;
         root.closeSearch();
         searchBar.query = "";
         root.searchMatchCase = false;
@@ -291,6 +293,10 @@ Rectangle {
     }
 
     Keys.onPressed: event => {
+        if (event.key === Qt.Key_Control) {
+            root.controlHeld = true;
+            return;
+        }
         if (root.handleSearchKey(event)) {
             event.accepted = true;
             return;
@@ -389,6 +395,10 @@ Rectangle {
     }
 
     Keys.onReleased: event => {
+        if (event.key === Qt.Key_Control) {
+            root.controlHeld = false;
+            return;
+        }
         if (event.isAutoRepeat || (event.modifiers & ~Qt.KeypadModifier) !== Qt.NoModifier) {
             return;
         }
@@ -573,6 +583,7 @@ Rectangle {
             controller: root.controller
             available: root.contentAvailable
             current: root.frontIndex === 0
+            controlHeld: root.controlHeld
             searching: root.searchOpen
             searchText: root.searchText
             searchMatchCase: root.searchMatchCase
@@ -590,6 +601,7 @@ Rectangle {
             controller: root.controller
             available: root.contentAvailable
             current: root.frontIndex === 1
+            controlHeld: root.controlHeld
             searching: root.searchOpen
             searchText: root.searchText
             searchMatchCase: root.searchMatchCase
@@ -766,6 +778,16 @@ Rectangle {
         property: "color"
         value: root.color
         when: root.Window.window !== null
+    }
+
+    Connections {
+        target: root.Window.window
+
+        function onActiveChanged() {
+            if (root.Window.window !== null && !root.Window.window.active) {
+                root.controlHeld = false;
+            }
+        }
     }
 
     Repeater {

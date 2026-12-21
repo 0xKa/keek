@@ -10,6 +10,7 @@
 #include "settingsdraft.h"
 #include "testenvironment.h"
 #include "textfile.h"
+#include "textlinks.h"
 #include "textsettings.h"
 #include "titlebarsettings.h"
 
@@ -755,6 +756,34 @@ private Q_SLOTS:
                 }
             }
         }
+    }
+
+    void textLinksMatchUrlsAndTrimPunctuation()
+    {
+        const QString wrapped = u"See (https://example.com/a). and https://en.wikipedia.org/wiki/C_(lang)!"_s;
+        const auto first = textLinkAt(wrapped, 8);
+        QVERIFY(first.has_value());
+        QCOMPARE(first->url, QUrl(u"https://example.com/a"_s));
+        QCOMPARE(wrapped.sliced(first->start, first->end - first->start), u"https://example.com/a"_s);
+        QVERIFY(!textLinkAt(wrapped, wrapped.indexOf(u')')).has_value());
+
+        const auto wiki = textLinkAt(wrapped, wrapped.indexOf(u"wiki"_s));
+        QVERIFY(wiki.has_value());
+        QCOMPARE(wiki->url, QUrl(u"https://en.wikipedia.org/wiki/C_(lang)"_s));
+
+        const QString mail = u"Write <mailto:cat@example.org>, thanks."_s;
+        const auto mailLink = textLinkAt(mail, mail.indexOf(u"cat"_s));
+        QVERIFY(mailLink.has_value());
+        QCOMPARE(mailLink->url, QUrl(u"mailto:cat@example.org"_s));
+
+        const QString markdown = u"[Keek](https://github.com/0xKa/keek)"_s;
+        const auto mdLink = textLinkAt(markdown, markdown.indexOf(u"github"_s));
+        QVERIFY(mdLink.has_value());
+        QCOMPARE(mdLink->url, QUrl(u"https://github.com/0xKa/keek"_s));
+
+        QVERIFY(!textLinkAt(u"example.com and src/main.cpp:42 and notes.md"_s, 3).has_value());
+        QVERIFY(!textLinkAt(u"http:// and mailto:nobody"_s, 2).has_value());
+        QVERIFY(!textLinkAt(u"foohttps://example.com"_s, 6).has_value());
     }
 
     void imageInfoHasNoSizeForOtherFiles()

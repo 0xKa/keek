@@ -6,6 +6,7 @@ Item {
     required property Controller controller
     property size available: Qt.size(0, 0)
     property bool current: false
+    property bool controlHeld: false
     property bool searching: false
     property string searchText
     property bool searchMatchCase: false
@@ -76,6 +77,13 @@ Item {
         target: slot.view
         property: "current"
         value: slot.current
+        when: slot.view !== null
+    }
+
+    Binding {
+        target: slot.view
+        property: "controlHeld"
+        value: slot.controlHeld
         when: slot.view !== null
     }
 

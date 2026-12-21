@@ -213,6 +213,11 @@ WindowPage {
             keys: qsTr("Alt+← or Alt+→")
             action: qsTr("Go back or forward after following a link to another Markdown file")
         }
+
+        KeyRow {
+            keys: qsTr("Ctrl+click")
+            action: qsTr("Open a web or mail link in a text file")
+        }
     }
 
     PageSection {

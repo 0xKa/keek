@@ -22,6 +22,10 @@ PreviewView {
     property int cursorPosition: 0
     property bool selectedAll: false
     property point revealedAt: Qt.point(0, 0)
+    property bool pointerInside: false
+    property point pointerPosition: Qt.point(0, 0)
+    property bool pointerControl: false
+    readonly property bool linkModifier: view.controlHeld || view.pointerControl
     readonly property bool anchorFirst: view.anchorPiece < view.cursorPiece || (view.anchorPiece === view.cursorPiece && view.anchorPosition <= view.cursorPosition)
     readonly property int startPiece: view.anchorFirst ? view.anchorPiece : view.cursorPiece
     readonly property int startPosition: view.anchorFirst ? view.anchorPosition : view.cursorPosition
@@ -33,9 +37,26 @@ PreviewView {
         if (file.ready && !file.chunked) {
             numberGutter.registerPiece(0, textEdit, textEdit.textDocument, 1);
             matchHighlights.registerPiece(0, textEdit, textEdit.textDocument, 1);
+            links.registerPiece(0, textEdit, textEdit.textDocument, 1);
         } else {
             numberGutter.unregisterPiece(0, textEdit);
             matchHighlights.unregisterPiece(0, textEdit);
+            links.unregisterPiece(0, textEdit);
+        }
+    }
+
+    function refreshHoverLink() {
+        if (!view.pointerInside) {
+            links.clearHover();
+            return;
+        }
+        links.updateHover(view.pointerPosition.x, view.pointerPosition.y, view.linkModifier);
+    }
+
+    function activateLinkAt(x: real, y: real) {
+        const url = links.urlAt(x, y);
+        if (url.toString() !== "" && view.controller !== null) {
+            view.controller.openUrl(url);
         }
     }
 
@@ -259,7 +280,9 @@ PreviewView {
         flickable.contentX = 0;
         chunkList.contentX = 0;
         numberGutter.invalidate();
+        links.clearHover();
     }
+    onLinkModifierChanged: view.refreshHoverLink()
 
     onSearchTextChanged: {
         if (view.searchText === "" && view.searching) {
@@ -429,6 +452,7 @@ PreviewView {
             textFile: file
             gutter: numberGutter
             highlights: matchHighlights
+            linkOverlay: links
             dark: view.dark
             wrapLines: view.wrapLines
             tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
@@ -436,6 +460,18 @@ PreviewView {
             onSelectionRangeChanged: view.showSelection(chunk.edit, chunk.selectionRange)
             onTextReplaced: view.showSelection(chunk.edit, chunk.selectionRange)
         }
+    }
+
+    TextLinkOverlay {
+        id: links
+
+        objectName: "textLinkOverlay"
+        width: parent.width
+        height: view.activeFlickable.height
+        color: view.palette.link
+        leftEdge: view.textViewportLeft
+        scrollX: view.activeFlickable.contentX
+        scrollY: view.activeFlickable.contentY
     }
 
     Rectangle {
@@ -472,15 +508,33 @@ PreviewView {
     }
 
     SelectionArea {
+        objectName: "textSelection"
         anchors.fill: parent
         anchors.bottomMargin: noticeBar.visible ? noticeBar.height : 0
         scroller: keyScroller
         horizontalScroll: !view.wrapLines && view.activeFlickable.contentWidth > view.activeFlickable.width
         leftScrollEdge: view.textViewportLeft
+        pointing: links.active
         onSelectionStarted: (x, y, extend) => view.moveCursor(x, y, extend && view.anchorPiece >= 0)
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)
         onLineRequested: (x, y) => view.selectLineAt(x, y)
+        onHovered: (x, y, modifiers) => {
+            view.pointerInside = true;
+            view.pointerPosition = Qt.point(x, y);
+            view.pointerControl = (modifiers & Qt.ControlModifier) !== 0;
+            view.refreshHoverLink();
+        }
+        onExited: {
+            view.pointerInside = false;
+            view.pointerControl = false;
+            links.clearHover();
+        }
+        onClicked: (x, y, modifiers) => {
+            if ((modifiers & Qt.ControlModifier) !== 0 || view.controlHeld) {
+                view.activateLinkAt(x, y);
+            }
+        }
     }
 
     ScrollMarker {
@@ -520,6 +574,7 @@ PreviewView {
             view.showSelection(textEdit, textEdit.selectionRange);
             numberGutter.invalidate();
             matchHighlights.invalidate();
+            links.invalidate();
         }
     }
 }

@@ -451,6 +451,7 @@ The Audio and video page shows the two mute settings from `[Media]`. Pressing M 
 | Ctrl + A | Select all the text in a text file or a PDF, or in the search field while it is open. |
 | Ctrl + U | Switch a Markdown file between formatted and source. |
 | Alt + ← or → | Go back or forward after following a link to another Markdown file. Mouse back and forward buttons do the same. |
+| Ctrl + click | Open an `http://`, `https://` or `mailto:` link in a text file. Holding Ctrl over a link underlines it and shows a hand pointer. |
 | Ctrl + F | Search in a text file or a PDF, starting with the selected text if it is on one line. |
 | Enter or F3, Shift + Enter or Shift + F3 | While searching, go to the next or the previous match. |
 | Alt + C | While searching, match upper and lower case, or stop matching it. |

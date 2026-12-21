@@ -9,6 +9,7 @@ Item {
     property string notice
     property string fragment
     property bool current: true
+    property bool controlHeld: false
     property size available: Qt.size(0, 0)
     property real preferredWidth: 0
     property real preferredHeight: 0
