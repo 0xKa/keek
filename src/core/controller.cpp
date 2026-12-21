@@ -481,6 +481,15 @@ bool Controller::fail(const QString &problem, QString *error)
     return false;
 }
 
+void Controller::openSettings()
+{
+    m_window->requestActivationToken([this](const QString &token) {
+        if (openWindow(token)) {
+            m_mainWindow->showSettings();
+        }
+    });
+}
+
 bool Controller::openWindow(const QString &activationToken, QString *error)
 {
     if (!m_mainWindow) {

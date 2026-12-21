@@ -378,7 +378,9 @@ Hidden=pin
 ShowPosition=true
 ```
 
-`Order` lists the buttons from left to right and `Hidden` the ones left out. They are kept apart so a button added in a later version shows up for everyone: `completeOrder()` drops names it does not know and puts a missing one after its neighbour in the default order. `ShowPosition` is the file's position on the left, such as 21 / 32. Hiding a button only hides it; its shortcut keeps working, and Search and Copy still depend on the file. To add a button, add its name to `TitleBarSettings::defaultButtonOrder()`, its label and icon to `TitleButtons.qml`, and a `TitleButton` to `Popup.qml`.
+`Order` lists the buttons from left to right and `Hidden` the ones left out. They are kept apart so a button added in a later version shows up for everyone: `completeOrder()` drops names it does not know and puts a missing one after its neighbour in the default order. `ShowPosition` is the file's position on the left, such as 21 / 32. Hiding a button only hides it; its shortcut keeps working, and Search and Copy still depend on the file. Right-clicking the title bar opens `TitleMenu.qml`, which changes the same values at once, without Apply. It sets `popupType: Popup.Item` so it is drawn inside the popup: a menu with its own window would take the focus, and the popup closes when it loses it. Its rows are `TitleMenuRow`, a `CheckBox`, because a `MenuItem` closes the menu when clicked and these should stay open for the next tick. It is loaded on the first right click and unloaded when the popup hides. "Configure buttons…" calls `Controller::openSettings()`.
+
+To add a button, add its name to `TitleBarSettings::defaultButtonOrder()`, its label, icon and shortcut to `TitleButtons.qml`, and a `TitleButton` to `Popup.qml`.
 
 `TextSettings` stores the line number and word wrap settings in `[Text]`:
 
@@ -425,6 +427,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Space or Esc | Close the popup. |
 | Drag, double click, triple click | Select text, a word or a line in a text file, a PDF, a file's details or an error message. Shift + click extends the selection. |
 | Middle click | Close the popup, as Esc does. A `TapHandler` on the root of `Popup.qml` takes it anywhere in the popup. |
+| Right click on the title bar | Open the menu that chooses its buttons. Esc closes the menu first, then the popup. |
 
 **Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
 

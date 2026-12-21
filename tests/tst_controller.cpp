@@ -1036,6 +1036,99 @@ private Q_SLOTS:
         QCOMPARE(controller.state()["visible"_L1].toBool(), false);
     }
 
+    void rightClickingTheTitleBarChoosesTheButtons()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        const auto item = [window](const QString &name) {
+            return findItem(window->contentItem(), name);
+        };
+        const auto isShown = [item](const QString &name) {
+            const QQuickItem *found = item(name);
+            return found && found->isVisible();
+        };
+        const auto visible = [&controller] {
+            return controller.state()["visible"_L1].toBool();
+        };
+        const auto rightClick = [window](const QPointF &point) {
+            QTest::mouseClick(window, Qt::RightButton, {}, point.toPoint());
+        };
+        TitleBarSettings *settings = TitleBarSettings::instance();
+        settings->setButtonOrder({u"pin"_s, u"close"_s, u"search"_s, u"copy"_s});
+        const QPointF title = item(u"titleBar"_s)->mapToScene(QPointF(200, 20));
+
+        rightClick(QPointF(200, 200));
+        QVERIFY(!isShown(u"menu-pin"_s));
+        rightClick(title);
+        QTRY_VERIFY(isShown(u"menu-pin"_s));
+        QVERIFY(item(u"menu-pin"_s)->mapToScene({}).y() < item(u"menu-search"_s)->mapToScene({}).y());
+        QVERIFY(QRectF(QPointF(), window->size()).contains(item(u"menu-configure"_s)->mapRectToScene(QRectF(0, 0, 1, 20))));
+
+        click(window, item(u"menu-pin"_s));
+        click(window, item(u"menu-close"_s));
+        click(window, item(u"menu-position"_s));
+        QCOMPARE(settings->hiddenButtons(), QStringList({u"pin"_s, u"close"_s}));
+        QVERIFY(!settings->showsPosition());
+        QVERIFY(!isShown(u"pin"_s));
+        QVERIFY(isShown(u"menu-pin"_s));
+        QVERIFY(!item(u"menu-pin"_s)->property("checked").toBool());
+        click(window, item(u"menu-pin"_s));
+        QVERIFY(isShown(u"pin"_s));
+        QVERIFY(visible());
+
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!isShown(u"menu-pin"_s));
+        QVERIFY(visible());
+
+        rightClick(item(u"pin"_s)->mapToScene(QPointF(10, 10)));
+        QTRY_VERIFY(isShown(u"menu-pin"_s));
+        QTest::keyClick(window, Qt::Key_Down);
+        QTest::keyClick(window, Qt::Key_Space);
+        QCOMPARE(settings->hiddenButtons(), QStringList({u"pin"_s, u"close"_s}));
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(settings->hiddenButtons(), QStringList{u"close"_s});
+        QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(window->width() / 2, window->height() - 40));
+        QTRY_VERIFY(!isShown(u"menu-pin"_s));
+        QVERIFY(visible());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QVERIFY(!visible());
+
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QVERIFY(!isShown(u"menu-pin"_s));
+        rightClick(title);
+        QTRY_VERIFY(isShown(u"menu-pin"_s));
+        controller.hide();
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QVERIFY(!isShown(u"menu-pin"_s));
+        QTest::keyClick(window, Qt::Key_Space);
+        QVERIFY(!visible());
+    }
+
+    void configureButtonsOpensTheSettingsTab()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *settingsWindow = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(settingsWindow));
+        auto *list = findItem(settingsWindow->contentItem(), u"titleButtonList"_s);
+        click(settingsWindow, settingsWindow->contentItem()->findChild<QQuickItem *>(u"keysTab"_s));
+        QTRY_VERIFY(!list->isVisible());
+
+        QVERIFY(showAndActivate(controller, fileA()));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        QTest::mouseClick(window, Qt::RightButton, {}, QPoint(200, 20));
+        const QQuickItem *configure = nullptr;
+        QTRY_VERIFY((configure = findItem(window->contentItem(), u"menu-configure"_s)) && configure->isVisible());
+        click(window, configure);
+        QTRY_VERIFY(list->isVisible());
+        QTRY_VERIFY(settingsWindow->isActive());
+        QTRY_VERIFY(!controller.state()["visible"_L1].toBool());
+    }
+
     void titleButtonsAreReorderedInTheSettings()
     {
         Controller controller;

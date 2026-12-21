@@ -21,6 +21,7 @@ public:
     QQuickWindow *quickWindow() const;
 
     void show(const QString &activationToken);
+    void showSettings();
     void close();
 
     bool isVisible() const;

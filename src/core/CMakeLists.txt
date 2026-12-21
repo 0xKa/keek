@@ -39,6 +39,8 @@ qt_add_qml_module(keekcore
         TitleButton.qml
         TitleButtonList.qml
         TitleButtons.qml
+        TitleMenu.qml
+        TitleMenuRow.qml
         VideoView.qml
     SOURCES
         archiveinfo.cpp

@@ -395,6 +395,31 @@ Rectangle {
                 }
             }
         }
+
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            gesturePolicy: TapHandler.WithinBounds
+            onTapped: eventPoint => {
+                titleMenu.active = true;
+                (titleMenu.item as TitleMenu).popup(titleBar, eventPoint.position.x, titleBar.height);
+            }
+        }
+
+        Loader {
+            id: titleMenu
+
+            function close() {
+                if (titleMenu.item !== null) {
+                    (titleMenu.item as TitleMenu).close();
+                    titleMenu.active = false;
+                }
+            }
+
+            active: false
+            sourceComponent: TitleMenu {
+                onConfigureRequested: root.controller.openSettings()
+            }
+        }
     }
 
     Text {
@@ -648,6 +673,7 @@ Rectangle {
 
         function onShowingChanged() {
             if (!root.controller.showing) {
+                titleMenu.close();
                 copyNotice.dismiss();
                 copiedTimer.stop();
                 root.textCopied = false;

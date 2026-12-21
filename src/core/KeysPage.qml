@@ -84,6 +84,11 @@ Item {
                     text: qsTr("Close the popup")
                 }
 
+                Label {
+                    Kirigami.FormData.label: qsTr("Right click")
+                    text: qsTr("On the title bar, choose the buttons it shows")
+                }
+
                 Item {
                     Kirigami.FormData.isSection: true
                     Kirigami.FormData.label: qsTr("Zoom in images, PDFs and text")

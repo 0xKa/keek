@@ -5,6 +5,10 @@ import QtQuick.Layouts
 Page {
     id: root
 
+    function showSettings() {
+        tabs.currentIndex = 0;
+    }
+
     header: TabBar {
         id: tabs
 

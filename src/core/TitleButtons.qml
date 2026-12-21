@@ -30,6 +30,18 @@ QtObject {
         return "";
     }
 
+    function shortcut(name: string): string {
+        switch (name) {
+        case "search":
+            return qsTr("Ctrl+F");
+        case "pin":
+            return qsTr("P");
+        case "close":
+            return qsTr("Esc");
+        }
+        return "";
+    }
+
     function hiddenWith(hidden: list<string>, name: string, shown: bool): list<string> {
         const others = hidden.filter(other => other !== name);
         return shown ? others : others.concat(name);

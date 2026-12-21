@@ -73,6 +73,11 @@ void MainWindow::show(const QString &activationToken)
     KWindowSystem::activateWindow(m_view.get());
 }
 
+void MainWindow::showSettings()
+{
+    QMetaObject::invokeMethod(m_view->rootObject(), "showSettings");
+}
+
 void MainWindow::close()
 {
     m_view->close();
