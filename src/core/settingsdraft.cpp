@@ -151,6 +151,11 @@ void SettingsDraft::setHiddenButtons(const QStringList &names)
     setField(&SettingsDraft::m_hiddenButtons, TitleBarSettings::knownButtons(names), &SettingsDraft::hiddenButtonsChanged);
 }
 
+void SettingsDraft::setButtonShown(const QString &name, bool shown)
+{
+    setHiddenButtons(TitleBarSettings::withButton(m_hiddenButtons, name, shown));
+}
+
 bool SettingsDraft::showsPosition() const
 {
     return m_showPosition;

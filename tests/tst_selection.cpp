@@ -211,7 +211,7 @@ class SelectionTest : public QObject
 private Q_SLOTS:
     void init()
     {
-        QTest::failOnWarning(QRegularExpression(u"TypeError|RangeError|Binding loop"_s));
+        QTest::failOnWarning(QRegularExpression(u"Error:|Binding loop"_s));
     }
 
     void cleanup()

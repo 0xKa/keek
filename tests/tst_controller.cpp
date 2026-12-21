@@ -115,7 +115,7 @@ private:
 private Q_SLOTS:
     void init()
     {
-        QTest::failOnWarning(QRegularExpression(u"TypeError|RangeError|Binding loop"_s));
+        QTest::failOnWarning(QRegularExpression(u"Error:|Binding loop"_s));
     }
 
     void initTestCase()
@@ -1089,6 +1089,11 @@ private Q_SLOTS:
         QCOMPARE(settings->hiddenButtons(), QStringList({u"pin"_s, u"close"_s}));
         QTest::keyClick(window, Qt::Key_Return);
         QCOMPARE(settings->hiddenButtons(), QStringList{u"close"_s});
+        click(window, item(u"menu-close"_s));
+        QCOMPARE(settings->hiddenButtons(), QStringList());
+        QVERIFY(isShown(u"close"_s));
+        click(window, item(u"menu-close"_s));
+        QCOMPARE(settings->hiddenButtons(), QStringList{u"close"_s});
         QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(window->width() / 2, window->height() - 40));
         QTRY_VERIFY(!isShown(u"menu-pin"_s));
         QVERIFY(visible());
@@ -1187,6 +1192,13 @@ private Q_SLOTS:
 
         click(window, apply);
         QCOMPARE(settings->buttonOrder(), closeFirst);
+        QCOMPARE(settings->hiddenButtons(), QStringList{u"pin"_s});
+        click(window, partOf(u"pin"_s, u"shown"_s));
+        QVERIFY(apply->isEnabled());
+        click(window, apply);
+        QCOMPARE(settings->hiddenButtons(), QStringList());
+        click(window, partOf(u"pin"_s, u"shown"_s));
+        click(window, apply);
         QCOMPARE(settings->hiddenButtons(), QStringList{u"pin"_s});
         click(window, defaults);
         QTRY_COMPARE(rowOrder(), TitleBarSettings::defaultButtonOrder());

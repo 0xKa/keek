@@ -152,7 +152,7 @@ class ZoomTest : public QObject
 private Q_SLOTS:
     void init()
     {
-        QTest::failOnWarning(QRegularExpression(u"TypeError|RangeError|ReferenceError|Binding loop"_s));
+        QTest::failOnWarning(QRegularExpression(u"Error:|Binding loop"_s));
     }
 
     void cleanup()

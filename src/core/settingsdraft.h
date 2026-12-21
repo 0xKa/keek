@@ -45,6 +45,7 @@ public:
     void setButtonOrder(const QStringList &names);
     QStringList hiddenButtons() const;
     void setHiddenButtons(const QStringList &names);
+    Q_INVOKABLE void setButtonShown(const QString &name, bool shown);
     bool showsPosition() const;
     void setShowPosition(bool show);
     TextSettings::LineNumbers lineNumbers() const;

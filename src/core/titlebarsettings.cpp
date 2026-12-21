@@ -61,6 +61,15 @@ QStringList TitleBarSettings::knownButtons(const QStringList &names)
     return known;
 }
 
+QStringList TitleBarSettings::withButton(QStringList hidden, const QString &name, bool shown)
+{
+    hidden.removeAll(name);
+    if (!shown) {
+        hidden.append(name);
+    }
+    return hidden;
+}
+
 TitleBarSettings *TitleBarSettings::instance()
 {
     static TitleBarSettings settings;
@@ -104,6 +113,11 @@ void TitleBarSettings::setHiddenButtons(const QStringList &names)
     write("Hidden", hidden);
     Q_EMIT hiddenButtonsChanged();
     Q_EMIT changed();
+}
+
+void TitleBarSettings::setButtonShown(const QString &name, bool shown)
+{
+    setHiddenButtons(withButton(hiddenButtons(), name, shown));
 }
 
 bool TitleBarSettings::showsPosition() const

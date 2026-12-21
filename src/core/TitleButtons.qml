@@ -41,9 +41,4 @@ QtObject {
         }
         return "";
     }
-
-    function hiddenWith(hidden: list<string>, name: string, shown: bool): list<string> {
-        const others = hidden.filter(other => other !== name);
-        return shown ? others : others.concat(name);
-    }
 }

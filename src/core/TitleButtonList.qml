@@ -128,7 +128,7 @@ Frame {
                             Layout.fillWidth: true
                             text: TitleButtons.label(slot.name)
                             icon.name: TitleButtons.iconName(slot.name)
-                            onToggled: list.settings.hiddenButtons = TitleButtons.hiddenWith(list.settings.hiddenButtons, slot.name, shown.checked)
+                            onToggled: list.settings.setButtonShown(slot.name, shown.checked)
 
                             Binding on checked {
                                 value: !list.settings.hiddenButtons.includes(slot.name)

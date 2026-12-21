@@ -26,7 +26,7 @@ Menu {
             text: TitleButtons.label(row.name)
             icon.name: TitleButtons.iconName(row.name)
             shortcut: TitleButtons.shortcut(row.name)
-            onChosen: shown => TitleBarSettings.hiddenButtons = TitleButtons.hiddenWith(TitleBarSettings.hiddenButtons, row.name, shown)
+            onChosen: shown => TitleBarSettings.setButtonShown(row.name, shown)
 
             Binding on checked {
                 value: !TitleBarSettings.hiddenButtons.includes(row.name)
