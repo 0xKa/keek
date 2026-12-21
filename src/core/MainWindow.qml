@@ -21,6 +21,18 @@ Page {
         group: root.currentPage.settingsGroup
     }
 
+    DolphinShortcut {
+        id: dolphinShortcut
+    }
+
+    Connections {
+        target: root.Window.window
+
+        function onActiveChanged() {
+            dolphinShortcut.refresh();
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: 0
@@ -36,8 +48,12 @@ Page {
                 id: sidebar
 
                 objectName: "sidebar"
-                anchors.fill: parent
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: spaceStatus.top
                 anchors.margins: Kirigami.Units.smallSpacing
+                clip: true
                 focus: true
                 activeFocusOnTab: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -71,6 +87,18 @@ Page {
                     }
                 }
             }
+
+            SpaceStatus {
+                id: spaceStatus
+
+                objectName: "spaceInDolphin"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: Kirigami.Units.smallSpacing
+                shortcut: dolphinShortcut
+                onClicked: sidebar.currentIndex = root.pages.indexOf(generalPage)
+            }
         }
 
         Kirigami.Separator {
@@ -87,6 +115,7 @@ Page {
                     id: generalPage
 
                     objectName: "generalPage"
+                    spaceKey: dolphinShortcut
                     draft: settings
                 }
 

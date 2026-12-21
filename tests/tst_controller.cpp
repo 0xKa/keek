@@ -1037,6 +1037,25 @@ private Q_SLOTS:
         QVERIFY(!notice->isVisible());
     }
 
+    void theSidebarAlwaysSaysWhetherSpaceIsOn()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const QQuickItem *status = findItem(window->contentItem(), u"spaceInDolphin"_s);
+        QVERIFY(status);
+        QTRY_COMPARE(noticeTitle(window), u"Use Space to preview files?"_s);
+        QCOMPARE(status->property("text").toString(), u"Space in Dolphin: off"_s);
+        click(window, findItem(window->contentItem(), u"useSpace"_s));
+        QTRY_COMPARE(status->property("text").toString(), u"Space in Dolphin: on"_s);
+
+        QVERIFY(openPage(window, u"aboutPage"_s));
+        QVERIFY(status->isVisible());
+        click(window, status);
+        QTRY_VERIFY(findItem(window->contentItem(), u"generalPage"_s)->isVisible());
+    }
+
     void theSpaceNoticeStaysAwayAfterNotNow()
     {
         Controller controller;

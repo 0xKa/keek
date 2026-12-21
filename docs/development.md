@@ -358,7 +358,8 @@ Running `keek` with no command, or choosing Keek in the application menu, opens 
 A package cannot bind Space, because the shortcut is in each user's own files. So the General page offers it: a notice at the top asks once, and the "Space key" section below it changes it at any time.
 
 - **`DolphinShortcut`** runs the installed `keek-dolphin-shortcut` script for `status`, `bind` and `unbind`, and turns its exit code into a `notice`. `SpaceNotice.qml` draws the notice on top of the general-purpose `Notice.qml`. What the script does is in [dolphin-shortcut.md](dolphin-shortcut.md).
-- **Both act at once,** without Apply, because they change Dolphin's file and not Keek's.
+- **The sidebar always shows the state** at its bottom, on every page: `SpaceStatus.qml` says "Space in Dolphin: on" or "off", and clicking it opens the General page. `MainWindow.qml` owns the one `DolphinShortcut` that it and the General page share.
+- **The notice and the section act at once,** without Apply, because they change Dolphin's file and not Keek's.
 
 | Notice | When |
 |---|---|
@@ -369,7 +370,7 @@ A package cannot bind Space, because the shortcut is in each user's own files. S
 
 - **"Not now" and giving Space back are remembered** as `SpaceNoticeDismissed=true` under `[Dolphin]` in `keekrc`. It is not a setting, so it is not in `SettingsDraft` and Defaults does not reset it.
 - **The state is read again whenever the window gains or loses focus,** so a change made in Dolphin or by `install.sh` shows up.
-- **`KEEK_SHORTCUT_SCRIPT` names another script.** The tests and the screenshot page use it to run the one in the repository. When there is no script, as with a build that was never installed, the page leaves both out.
+- **`KEEK_SHORTCUT_SCRIPT` names another script.** The tests and the screenshot page use it to run the one in the repository. When there is no script, as with a build that was never installed, the window leaves all three out.
 
 ### Settings
 

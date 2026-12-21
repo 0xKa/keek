@@ -40,6 +40,7 @@ qt_add_qml_module(keekcore
         SelectionArea.qml
         SettingDescription.qml
         SpaceNotice.qml
+        SpaceStatus.qml
         TextChunk.qml
         TextSettingsPage.qml
         TextView.qml

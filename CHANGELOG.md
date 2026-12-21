@@ -10,7 +10,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 - `keek search <text>`, `keek search --next`, `keek search --previous` and `keek search --close` search from the command line, and `keek state` prints the search.
 - A "Title bar" page in the Keek window chooses which buttons the popup's title bar shows and in what order, and whether it shows the file's position, such as 21 / 32. A hidden button's shortcut keeps working.
 - Right-clicking the popup's title bar opens a menu that shows or hides each button and the file's position at once, with a "Configure buttons…" entry that opens the Title bar page. A button the file cannot use says "Not for this file".
-- The Keek window offers to use Space for previews when Dolphin does not do so yet, and a "Space key" setting on its General page takes Space or gives it back to Dolphin at any time. Dolphin has to be closed while the change is made.
+- The Keek window offers to use Space for previews when Dolphin does not do so yet, and a "Space key" setting on its General page takes Space or gives it back to Dolphin at any time. Dolphin has to be closed while the change is made. The bottom of the sidebar always shows whether Space is on.
 - An About page in the Keek window shows the version and links to the source code, the changes in each version and the place to report a problem.
 
 ### Changed

@@ -7,53 +7,42 @@ WindowPage {
     id: page
 
     required property SettingsDraft draft
+    required property DolphinShortcut spaceKey
 
     title: qsTr("General")
     iconName: "configure"
     settingsGroup: SettingsDraft.Group.General
 
-    DolphinShortcut {
-        id: spaceKey
-    }
-
-    Connections {
-        target: page.Window.window
-
-        function onActiveChanged() {
-            spaceKey.refresh();
-        }
-    }
-
     SpaceNotice {
         objectName: "spaceNotice"
         Layout.fillWidth: true
         Layout.bottomMargin: Kirigami.Units.largeSpacing
-        shortcut: spaceKey
+        shortcut: page.spaceKey
     }
 
     PageSection {
         label: qsTr("Space key")
-        visible: spaceKey.known
+        visible: page.spaceKey.known
 
         RowLayout {
-            visible: spaceKey.notice === DolphinShortcut.Notice.None || spaceKey.notice === DolphinShortcut.Notice.Ready
+            visible: page.spaceKey.notice === DolphinShortcut.Notice.None || page.spaceKey.notice === DolphinShortcut.Notice.Ready
             spacing: Kirigami.Units.smallSpacing
 
             Button {
                 objectName: "changeSpace"
-                enabled: !spaceKey.busy
-                text: spaceKey.bound ? qsTr("Give Space back to Dolphin") : qsTr("Use Space for previews")
-                onClicked: spaceKey.bound ? spaceKey.unbind() : spaceKey.bind()
+                enabled: !page.spaceKey.busy
+                text: page.spaceKey.bound ? qsTr("Give Space back to Dolphin") : qsTr("Use Space for previews")
+                onClicked: page.spaceKey.bound ? page.spaceKey.unbind() : page.spaceKey.bind()
             }
 
             Kirigami.ContextualHelpButton {
-                toolTipText: spaceKey.bound ? qsTr("The Space key is saved in your personal Dolphin settings, so uninstalling Keek may not change it back. This button does: Space turns on selection mode again.") : qsTr("In Dolphin, Space normally turns on selection mode, for picking several files. This button changes only the Space key, and you can give it back here at any time.")
+                toolTipText: page.spaceKey.bound ? qsTr("The Space key is saved in your personal Dolphin settings, so uninstalling Keek may not change it back. This button does: Space turns on selection mode again.") : qsTr("In Dolphin, Space normally turns on selection mode, for picking several files. This button changes only the Space key, and you can give it back here at any time.")
             }
         }
 
         SettingDescription {
             objectName: "spaceStatus"
-            text: spaceKey.bound ? qsTr("Space previews files with Keek. Give it back before you uninstall Keek.") : qsTr("Space does not open previews in Dolphin.")
+            text: page.spaceKey.bound ? qsTr("Space previews files with Keek. Give it back before you uninstall Keek.") : qsTr("Space does not open previews in Dolphin.")
         }
     }
 
