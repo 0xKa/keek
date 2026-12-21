@@ -147,13 +147,17 @@ Rectangle {
         BarButton {
             tint: bar.palette.windowText
             objectName: "searchMatchCase"
-            display: AbstractButton.TextOnly
             checked: bar.matchCase
-            text: qsTr("Aa")
-            palette.buttonText: bar.palette.windowText
+            text: qsTr("Match case")
             hint: qsTr("Match case (Alt+C)")
-            Accessible.name: qsTr("Match case")
             onClicked: bar.matchCaseToggled()
+
+            Text {
+                anchors.centerIn: parent
+                color: bar.palette.windowText
+                font.pointSize: Metrics.detailFontSize
+                text: qsTr("Aa")
+            }
         }
 
         BarButton {
