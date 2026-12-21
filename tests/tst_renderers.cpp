@@ -92,7 +92,7 @@ private Q_SLOTS:
         QTest::newRow("c++") << fixture("text-code.cpp") << u"text"_s;
         QTest::newRow("python") << fixture("text-script.py") << u"text"_s;
         QTest::newRow("json") << fixture("text-data.json") << u"text"_s;
-        QTest::newRow("markdown") << fixture("text-notes.md") << u"text"_s;
+        QTest::newRow("markdown") << fixture("text-notes.md") << u"markdown"_s;
         QTest::newRow("ini, by content") << fixture("text-settings.ini") << u"text"_s;
         QTest::newRow("arabic") << fixture("text-arabic.txt") << u"text"_s;
         QTest::newRow("arabic first") << fixture("text-arabic-first.txt") << u"text"_s;

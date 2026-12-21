@@ -9,12 +9,12 @@ MatchHighlights::MatchHighlights(QQuickItem *parent)
 {
 }
 
-TextSearch *MatchHighlights::search() const
+SearchResults *MatchHighlights::search() const
 {
     return m_search;
 }
 
-void MatchHighlights::setSearch(TextSearch *search)
+void MatchHighlights::setSearch(SearchResults *search)
 {
     if (m_search == search) {
         return;

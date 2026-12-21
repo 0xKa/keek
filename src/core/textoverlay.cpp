@@ -4,8 +4,10 @@
 #include <QGuiApplication>
 #include <QPainter>
 #include <QQuickWindow>
+#include <QTextCursor>
 #include <QTextDocument>
 #include <QTextLayout>
+#include <QTextTable>
 
 #include <algorithm>
 #include <cmath>
@@ -206,6 +208,9 @@ void TextOverlay::forVisibleLines(const std::function<bool(const VisibleLine &)>
                 continue;
             }
             if (blockRect.top() > visibleBottom) {
+                if (QTextCursor(block).currentTable()) {
+                    continue;
+                }
                 break;
             }
             const QTextLayout *layout = block.layout();
@@ -213,13 +218,13 @@ void TextOverlay::forVisibleLines(const std::function<bool(const VisibleLine &)>
                 continue;
             }
 
-            const QPointF blockOrigin(origin.x() + layout->position().x(), origin.y() + blockRect.top());
+            const QPointF blockOrigin(origin.x() + blockRect.x(), origin.y() + blockRect.top());
             for (int row = firstVisibleLine(layout, blockRect.top(), visibleTop); wanted && row < layout->lineCount(); ++row) {
                 const QTextLine line = layout->lineAt(row);
                 if (blockRect.top() + line.y() > visibleBottom) {
                     break;
                 }
-                wanted = visit({it.key(), piece.firstLineNumber, block, line, row, blockOrigin});
+                wanted = visit({it.key(), piece.firstLineNumber, block, line, row, blockOrigin, blockRect.translated(origin)});
             }
         }
     }

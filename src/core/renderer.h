@@ -13,6 +13,7 @@ struct Renderer {
 
 Renderer imageRenderer();
 Renderer pdfRenderer();
+Renderer markdownRenderer();
 Renderer textRenderer();
 Renderer audioRenderer();
 Renderer videoRenderer();

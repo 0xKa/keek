@@ -5,6 +5,7 @@
 #include "generalsettings.h"
 #include "logging.h"
 #include "mainwindow.h"
+#include "markdowndocument.h"
 #include "memory.h"
 #include "popupwindow.h"
 
@@ -26,6 +27,11 @@ namespace
 constexpr std::chrono::seconds releaseDelay(2);
 constexpr std::chrono::seconds startupGrace(5);
 constexpr std::chrono::milliseconds heldPreviewDelay(150);
+
+bool isTooLargeToFormat(const Renderer &renderer, const QFileInfo &file)
+{
+    return renderer.id == "markdown"_L1 && file.size() > MarkdownDocument::maxBytes;
+}
 
 void openWithDefaultApplication(const QString &file, const QString &activationToken, QObject *context, std::function<void()> finished)
 {
@@ -224,7 +230,7 @@ void Controller::selectCurrent()
         const RendererRegistry::Match match = m_registry.select(m_previewFile);
         m_mimeType = match.mimeType;
         if (info.isReadable()) {
-            m_renderer = match.renderer;
+            m_renderer = isTooLargeToFormat(*match.renderer, info) ? &m_registry.named(u"text") : match.renderer;
         } else {
             m_renderer = &m_registry.fallback();
             m_fileError = info.isDir() ? tr("You do not have permission to open this folder.") : tr("You do not have permission to read this file.");

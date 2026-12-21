@@ -1,9 +1,12 @@
 #include "rendererregistry.h"
 
+#include <algorithm>
+
 RendererRegistry::RendererRegistry()
 {
     m_renderers.push_back(imageRenderer());
     m_renderers.push_back(pdfRenderer());
+    m_renderers.push_back(markdownRenderer());
     m_renderers.push_back(textRenderer());
     m_renderers.push_back(audioRenderer());
     m_renderers.push_back(videoRenderer());
@@ -28,6 +31,12 @@ RendererRegistry::Match RendererRegistry::select(const QString &path) const
     const Renderer *chosen = &fallback();
     m_cache.insert(name, chosen);
     return {chosen, mimeType};
+}
+
+const Renderer &RendererRegistry::named(QStringView id) const
+{
+    const auto found = std::ranges::find(m_renderers, id, &Renderer::id);
+    return found == m_renderers.cend() ? fallback() : *found;
 }
 
 const Renderer &RendererRegistry::fallback() const

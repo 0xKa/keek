@@ -19,6 +19,7 @@ public:
 
     Match select(const QString &path) const;
     const Renderer &fallback() const;
+    const Renderer &named(QStringView id) const;
 
 private:
     std::vector<Renderer> m_renderers;

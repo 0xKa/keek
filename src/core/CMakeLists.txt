@@ -24,6 +24,7 @@ qt_add_qml_module(keekcore
         KeysPage.qml
         LineSelection.qml
         MainWindow.qml
+        MarkdownView.qml
         MediaSettingsPage.qml
         MediaView.qml
         Metrics.qml
@@ -89,6 +90,15 @@ qt_add_qml_module(keekcore
         logging.h
         mainwindow.cpp
         mainwindow.h
+        markdowndecoration.cpp
+        markdowndecoration.h
+        markdowndocument.cpp
+        markdowndocument.h
+        markdownhtml.cpp
+        markdownhtml.h
+        markdownrenderer.cpp
+        markdownsearch.cpp
+        markdownsearch.h
         mediarenderers.cpp
         mediasettings.cpp
         mediasettings.h
@@ -112,6 +122,8 @@ qt_add_qml_module(keekcore
         searchresults.h
         settingsdraft.cpp
         settingsdraft.h
+        syntaxrepository.cpp
+        syntaxrepository.h
         textfile.cpp
         textfile.h
         texthighlighter.cpp
@@ -133,3 +145,4 @@ set_target_properties(keekcore PROPERTIES QT_QMLCACHEGEN_ARGUMENTS --only-byteco
 
 target_include_directories(keekcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(keekcore PUBLIC Qt6::Quick Qt6::DBus KF6::WindowSystem KF6::KIOGui KF6::CoreAddons KF6::ConfigCore KF6::SyntaxHighlighting KF6::Archive Qt6::Concurrent Qt6::Pdf keekconfig)
+target_link_libraries(keekcore PRIVATE md4c::md4c-html)

@@ -31,7 +31,7 @@ jobs:
           qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtpdf-devel qt6-qtmultimedia-devel
           kf6-kwindowsystem-devel kf6-kio-devel kf6-syntax-highlighting-devel
           kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-karchive-devel
-          kf6-kirigami
+          kf6-kirigami md4c-devel
           qt6-qtimageformats
           clang-tools-extra dbus-daemon procps-ng diffutils
 
@@ -47,7 +47,7 @@ jobs:
         run: ctest --preset dev -L unit
 
       - name: Run the controller, selection and command-line tests
-        run: ctest --preset dev -R '^(controller|selection|search|zoom|cli)$'
+        run: ctest --preset dev -R '^(controller|selection|search|markdown|zoom|cli)$'
 
       - name: Lint the QML
         run: cmake --build --preset dev --target all_qmllint
@@ -87,6 +87,7 @@ jobs:
             qt6-pdf-dev qt6-multimedia-dev qt6-image-formats-plugins \
             libkf6windowsystem-dev libkf6kio-dev libkf6syntaxhighlighting-dev \
             libkf6coreaddons-dev libkf6dbusaddons-dev libkf6archive-dev libkf6config-dev \
+            libmd4c-dev libmd4c-html0-dev \
             qml6-module-org-kde-kirigami qml6-module-org-kde-breeze \
             qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
             qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript \
@@ -105,7 +106,7 @@ jobs:
         run: ctest --preset dev -L unit
 
       - name: Run the controller, selection and command-line tests
-        run: ctest --preset dev -R '^(controller|selection|search|zoom|cli)$'
+        run: ctest --preset dev -R '^(controller|selection|search|markdown|zoom|cli)$'
 
       - name: Lint the QML
         run: cmake --build --preset dev --target all_qmllint

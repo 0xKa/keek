@@ -1,9 +1,10 @@
 #include "texthighlighter.h"
 
+#include "syntaxrepository.h"
+
 #include <KSyntaxHighlighting/AbstractHighlighter>
 #include <KSyntaxHighlighting/Definition>
 #include <KSyntaxHighlighting/Format>
-#include <KSyntaxHighlighting/Repository>
 #include <KSyntaxHighlighting/State>
 #include <KSyntaxHighlighting/Theme>
 
@@ -21,8 +22,6 @@
 
 namespace
 {
-Q_GLOBAL_STATIC(KSyntaxHighlighting::Repository, repository)
-
 class BlockStateData : public QTextBlockUserData
 {
 public:
@@ -276,7 +275,7 @@ void TextHighlighter::setChunkIndex(int chunkIndex)
 
 bool TextHighlighter::hasDefinitionForFileName(const QString &fileName)
 {
-    return repository->definitionForFileName(fileName).isValid();
+    return definitionForFile(fileName).isValid();
 }
 
 bool TextHighlighter::hasRightToLeftScript(QStringView text)
@@ -314,10 +313,10 @@ void TextHighlighter::apply()
     document->setPlainText(text);
     setLineDirections(document, text);
 
-    const KSyntaxHighlighting::Definition definition = repository->definitionForFileName(m_file->fileName());
+    const KSyntaxHighlighting::Definition definition = definitionForFile(m_file->fileName());
     if (definition.isValid()) {
         m_highlighter->setDefinition(definition);
-        m_highlighter->setTheme(repository->defaultTheme(m_dark ? KSyntaxHighlighting::Repository::DarkTheme : KSyntaxHighlighting::Repository::LightTheme));
+        m_highlighter->setTheme(syntaxTheme(m_dark));
         m_highlighter->resetFormatCache();
         m_highlighter->setInitialState(m_chunkIndex >= 0 ? chunkStartState(m_file, definition, m_chunkIndex) : KSyntaxHighlighting::State());
         m_highlighter->setDocument(document);

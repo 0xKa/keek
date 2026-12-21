@@ -64,6 +64,14 @@ QtObject {
     readonly property int selectionScrollInterval: 16
     readonly property int selectionScrollMaximumStep: 40
 
+    readonly property int markdownPadding: 28
+    readonly property int markdownColumns: 95
+    readonly property int quoteIndent: 18
+    readonly property int quoteBarWidth: 3
+    readonly property int codePadding: 12
+    readonly property real codeOpacity: 0.07
+    readonly property real borderOpacity: 0.25
+
     readonly property int searchBarHeight: metrics.titleHeight + 4
     readonly property int searchFieldHeight: metrics.titleButtonSize
     readonly property int searchFieldRadius: 5

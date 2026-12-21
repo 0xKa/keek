@@ -124,7 +124,8 @@ private Q_SLOTS:
         row("text-code.cpp", "text", "ready");
         row("text-script.py", "text", "ready");
         row("text-data.json", "text", "ready");
-        row("text-notes.md", "text", "ready");
+        row("text-notes.md", "markdown", "ready");
+        row("markdown-readme.md", "markdown", "ready");
         row("text-settings.ini", "text", "ready");
         row("text-long.txt", "text", "ready");
         row("text-arabic.txt", "text", "ready");

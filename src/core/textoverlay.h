@@ -18,7 +18,7 @@ class TextOverlay : public QQuickPaintedItem
 {
     Q_OBJECT
     QML_ELEMENT
-    QML_UNCREATABLE("Use LineNumberGutter or MatchHighlights")
+    QML_UNCREATABLE("Use LineNumberGutter, MatchHighlights or MarkdownDecoration")
     Q_PROPERTY(qreal scrollX READ scrollX WRITE setScrollX NOTIFY scrollXChanged FINAL)
     Q_PROPERTY(qreal scrollY READ scrollY WRITE setScrollY NOTIFY scrollYChanged FINAL)
 
@@ -50,6 +50,7 @@ protected:
         QTextLine line;
         int row = 0;
         QPointF origin;
+        QRectF blockRect;
     };
 
     virtual bool collect() = 0;

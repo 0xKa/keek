@@ -18,7 +18,7 @@ Fedora:
 sudo dnf install cmake ninja-build extra-cmake-modules \
   qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtpdf-devel qt6-qtmultimedia-devel \
   kf6-kwindowsystem-devel kf6-kio-devel kf6-syntax-highlighting-devel \
-  kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-karchive-devel kf6-kirigami
+  kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-karchive-devel kf6-kirigami md4c-devel
 ```
 
 Ubuntu 26.04, with Qt 6.10 and KDE Frameworks 6.24. CI builds and tests with these packages, but nobody has tried Keek in Dolphin on a Kubuntu desktop yet.
@@ -29,6 +29,7 @@ sudo apt install cmake ninja-build extra-cmake-modules \
   qt6-pdf-dev qt6-multimedia-dev qt6-image-formats-plugins \
   libkf6windowsystem-dev libkf6kio-dev libkf6syntaxhighlighting-dev \
   libkf6coreaddons-dev libkf6dbusaddons-dev libkf6archive-dev libkf6config-dev \
+  libmd4c-dev libmd4c-html0-dev \
   qml6-module-org-kde-kirigami qml6-module-org-kde-breeze \
   qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
   qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript \
@@ -143,6 +144,7 @@ A renderer is a `Renderer` value: an ID, the name of a QML view, and a function 
 |---|---|---|---|
 | `image` | `ImageView.qml` | Every type Qt's image reader can decode on this system, except PDF. | Shown at natural size, and shrunk only when larger than the popup. Vector images are scaled to fit. |
 | `pdf` | `PdfView.qml` | PDF documents. | Every page in one scrolling list, as wide as the popup allows but never above 100% (72 points to 96 pixels) unless zoomed. Pages are drawn on white paper in both themes. Text can be selected and copied; see "Selecting in a PDF" below. |
+| `markdown` | `MarkdownView.qml` | Markdown files (`text/markdown`). | Shown formatted through `md4c` and Qt's text document, with headings, lists, task lists, tables, block quotes, local images, right-to-left text, theme colours and syntax-highlighted code blocks. Front matter, `<style>` and `<script>` tags are stripped, and remote images show their alt text without touching the network. Files larger than 256 KiB open in `text` instead. Text can be selected, searched and zoomed; the copy button copies the Markdown source when nothing is selected. |
 | `text` | `TextView.qml` | Every type that inherits `text/plain`. | Text can be selected and copied; see "Selecting text" below. Shows line numbers on the left and wraps long lines by default; see "Line numbers" and "Word wrap" below. Highlighted by file name through `TextHighlighter`, which sets the text and the highlighting together. Each line is laid out right to left or left to right by its first letter that has a direction, so Arabic and Hebrew lines sit on the right. Only the first 512 KiB is loaded, and only the lines in view are drawn. A file with NUL bytes is reported as not text. |
 | `audio` | `AudioView.qml` | Every `audio/*` type that is not text. | Qt Multimedia. Shows the cover from Dolphin's thumbnailer or the icon, with the title, artist and album when Qt can read them. Starts playing with sound. |
 | `video` | `VideoView.qml` | Every `video/*` type. | Qt Multimedia. Starts playing without sound. Clicking the picture plays or pauses. |
@@ -165,6 +167,7 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 |---|---|
 | Image | The image at its natural size, shrunk to fit the space available. A vector image is drawn with its longer side at 512 pixels. |
 | PDF | The first page whole, at up to 100% zoom. |
+| Markdown | 95 columns wide plus margins, and as tall as the formatted document. |
 | Text | As wide as the longest line, up to 100 columns, plus the line number column when shown, and as tall as the text (one row per line when wrapping is off). |
 | Video | The video's resolution, shrunk to fit, plus the control bar. |
 | Audio, folder, fallback | Their summary block plus the margins. |
@@ -577,7 +580,7 @@ Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain 
 | `files` | Every file passed to the last `show`. |
 | `index` | The position of `file` in the list the arrows move through, from 0, or `null`. |
 | `count` | How many files that list holds. |
-| `renderer` | The renderer for `file`: `image`, `pdf`, `text`, `audio`, `video`, `folder` or `fallback`, or `null`. |
+| `renderer` | The renderer for `file`: `image`, `pdf`, `markdown`, `text`, `audio`, `video`, `folder`, `archive` or `fallback`, or `null`. |
 | `mimeType` | The MIME type of `file`, or `null`. |
 | `notice` | Why the fallback view is showing a file another renderer gave up on, such as a video that cannot be played, or `null`. |
 | `zoom` | The zoom in percent, or `null` when the popup is hidden or the preview does not zoom. |
@@ -636,6 +639,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, dragging the scroll bar, line numbers (alignment, wrapped arrows, chunk boundaries, selection highlighting, number-column dragging and visibility settings), word wrap (sideways scrolling with Shift + wheel, touchpad and edge dragging, horizontal scroll marker, chunked range stability and right-to-left wrapping), the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
 | `search` | `offscreen` | Searching text files and PDFs: match positions, case, where a search starts, the keys and buttons of the search bar, moving to another file while searching, scrolling to a match down and sideways, highlights on wrapped and right-to-left lines, and in PDFs phrases across lines, a long file and scrolling to a match on another page. Runs on a private bus. |
+| `markdown` | `offscreen` | Formatted Markdown previews: front matter stripping, HTML cleaning, blocking remote images without touching the network, code block and quote decorations, oversized file fallback to text, selection, copying, searching and zooming. Runs on a private bus. |
 | `zoom` | `offscreen` | Zooming images, PDFs and text with the keys, the wheel, a pinch and a double click: the point under the pointer stays still, the popup keeps its size, pictures are drawn again sharply, a photo too large to decode in full keeps its smaller version, panning, the text size kept between files, and previews that do not zoom. It sends made-up gesture events, so it does not show whether the compositor sends real ones. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
