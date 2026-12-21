@@ -110,11 +110,11 @@ void DolphinShortcut::change(const QString &command)
             m_notice = Notice::DolphinOpen;
         } else if (exitCode != 0) {
             m_notice = Notice::Failed;
-        } else if (command == "bind"_L1) {
-            m_notice = Notice::Ready;
         } else {
             m_notice = Notice::None;
-            rememberDismissal();
+            if (command == "unbind"_L1) {
+                rememberDismissal();
+            }
         }
         qCInfo(lcKeek).noquote() << command << "Space in Dolphin, exit code" << exitCode;
         readStatus();

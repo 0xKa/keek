@@ -48,12 +48,8 @@ Page {
                 id: sidebar
 
                 objectName: "sidebar"
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: spaceStatus.top
+                anchors.fill: parent
                 anchors.margins: Kirigami.Units.smallSpacing
-                clip: true
                 focus: true
                 activeFocusOnTab: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -86,18 +82,6 @@ Page {
                         }
                     }
                 }
-            }
-
-            SpaceStatus {
-                id: spaceStatus
-
-                objectName: "spaceInDolphin"
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.margins: Kirigami.Units.smallSpacing
-                shortcut: dolphinShortcut
-                onClicked: sidebar.currentIndex = root.pages.indexOf(generalPage)
             }
         }
 
@@ -144,6 +128,8 @@ Page {
                     id: keysPage
 
                     objectName: "keysPage"
+                    spaceKey: dolphinShortcut
+                    onGeneralRequested: sidebar.currentIndex = root.pages.indexOf(generalPage)
                 }
 
                 AboutPage {

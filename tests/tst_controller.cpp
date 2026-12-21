@@ -1021,15 +1021,13 @@ private Q_SLOTS:
         QVERIFY(!QFile::exists(dolphinShortcuts()));
 
         click(window, findItem(window->contentItem(), u"useSpace"_s));
-        QTRY_COMPARE(noticeTitle(window), u"Space is ready"_s);
+        QTRY_VERIFY(!notice->isVisible());
         QFile file(dolphinShortcuts());
         QVERIFY(file.open(QIODevice::ReadOnly));
         QVERIFY(file.readAll().contains("name=\"servicemenu_keek.desktop::preview\" shortcut=\"Space\""));
         QTRY_COMPARE(change->property("text").toString(), u"Give Space back to Dolphin"_s);
 
-        click(window, findItem(window->contentItem(), u"dismissSpace"_s));
-        QVERIFY(!notice->isVisible());
-        QTRY_VERIFY(change->isEnabled());
+        QTRY_VERIFY(change->isVisible() && change->isEnabled());
         QTRY_VERIFY(change->mapToScene(QPointF()).y() < 200);
         click(window, change);
         QTRY_COMPARE(change->property("text").toString(), u"Use Space for previews"_s);
@@ -1037,23 +1035,31 @@ private Q_SLOTS:
         QVERIFY(!notice->isVisible());
     }
 
-    void theSidebarAlwaysSaysWhetherSpaceIsOn()
+    void theWindowSaysWhetherSpaceIsOn()
     {
         Controller controller;
         QVERIFY(controller.openWindow());
         QQuickWindow *window = controller.mainWindow()->quickWindow();
         QVERIFY(QTest::qWaitForWindowExposed(window));
-        const QQuickItem *status = findItem(window->contentItem(), u"spaceInDolphin"_s);
-        QVERIFY(status);
-        QTRY_COMPARE(noticeTitle(window), u"Use Space to preview files?"_s);
-        QCOMPARE(status->property("text").toString(), u"Space in Dolphin: off"_s);
-        click(window, findItem(window->contentItem(), u"useSpace"_s));
-        QTRY_COMPARE(status->property("text").toString(), u"Space in Dolphin: on"_s);
+        const QQuickItem *status = findItem(window->contentItem(), u"spaceStatus"_s);
+        const QQuickItem *keyOn = findItem(window->contentItem(), u"spaceOn"_s);
+        const QQuickItem *keyOff = findItem(window->contentItem(), u"spaceOff"_s);
+        QVERIFY(status && keyOn && keyOff);
+        QTRY_VERIFY(status->isVisible());
+        QVERIFY(status->property("text").toString().startsWith(u"Off."_s));
 
-        QVERIFY(openPage(window, u"aboutPage"_s));
-        QVERIFY(status->isVisible());
-        click(window, status);
+        QVERIFY(openPage(window, u"keysPage"_s));
+        QVERIFY(keyOff->isVisible());
+        QVERIFY(!keyOn->isVisible());
+        click(window, findItem(window->contentItem(), u"setUpSpace"_s));
         QTRY_VERIFY(findItem(window->contentItem(), u"generalPage"_s)->isVisible());
+
+        click(window, findItem(window->contentItem(), u"useSpace"_s));
+        QTRY_VERIFY(status->property("text").toString().startsWith(u"On."_s));
+        QVERIFY(status->isVisible());
+        QVERIFY(openPage(window, u"keysPage"_s));
+        QVERIFY(keyOn->isVisible());
+        QVERIFY(!keyOff->isVisible());
     }
 
     void theSpaceNoticeStaysAwayAfterNotNow()
@@ -1105,7 +1111,7 @@ private Q_SLOTS:
         const QQuickItem *retry = findItem(window->contentItem(), u"retrySpace"_s);
         QTRY_VERIFY(retry->isVisible() && retry->isEnabled());
         click(window, retry);
-        QTRY_COMPARE(noticeTitle(window), u"Space is ready"_s);
+        QTRY_COMPARE(noticeTitle(window), QString());
         QVERIFY(QFile::exists(dolphinShortcuts()));
     }
 

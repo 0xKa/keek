@@ -25,7 +25,7 @@ WindowPage {
         visible: page.spaceKey.known
 
         RowLayout {
-            visible: page.spaceKey.notice === DolphinShortcut.Notice.None || page.spaceKey.notice === DolphinShortcut.Notice.Ready
+            visible: page.spaceKey.notice === DolphinShortcut.Notice.None
             spacing: Kirigami.Units.smallSpacing
 
             Button {
@@ -36,13 +36,14 @@ WindowPage {
             }
 
             Kirigami.ContextualHelpButton {
-                toolTipText: page.spaceKey.bound ? qsTr("The Space key is saved in your personal Dolphin settings, so uninstalling Keek may not change it back. This button does: Space turns on selection mode again.") : qsTr("In Dolphin, Space normally turns on selection mode, for picking several files. This button changes only the Space key, and you can give it back here at any time.")
+                toolTipText: page.spaceKey.bound ? qsTr("The Space key is saved in your personal Dolphin settings, so uninstalling Keek may not change it back. Use this button before you uninstall Keek: Space then turns on selection mode again.") : qsTr("In Dolphin, Space normally turns on selection mode, for picking several files. This button changes only the Space key, and you can give it back here at any time.")
             }
         }
 
-        SettingDescription {
+        SpaceStatus {
             objectName: "spaceStatus"
-            text: page.spaceKey.bound ? qsTr("Space previews files with Keek. Give it back before you uninstall Keek.") : qsTr("Space does not open previews in Dolphin.")
+            Layout.fillWidth: true
+            shortcut: page.spaceKey
         }
     }
 

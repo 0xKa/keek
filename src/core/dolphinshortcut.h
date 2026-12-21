@@ -20,7 +20,6 @@ public:
         None,
         Offer,
         DolphinOpen,
-        Ready,
         Failed,
     };
     Q_ENUM(Notice)

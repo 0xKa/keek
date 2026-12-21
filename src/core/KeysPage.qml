@@ -4,6 +4,13 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 WindowPage {
+    id: page
+
+    required property DolphinShortcut spaceKey
+    readonly property bool spaceIsOff: page.spaceKey.known && !page.spaceKey.bound
+
+    signal generalRequested
+
     title: qsTr("Keys")
     iconName: "input-keyboard"
 
@@ -12,6 +19,7 @@ WindowPage {
 
         required property string keys
         required property string action
+        property bool fillsRow: true
 
         Layout.fillWidth: true
         spacing: Kirigami.Units.largeSpacing
@@ -25,7 +33,7 @@ WindowPage {
         }
 
         Label {
-            Layout.fillWidth: true
+            Layout.fillWidth: row.fillsRow
             text: row.action
             wrapMode: Text.WordWrap
         }
@@ -35,8 +43,28 @@ WindowPage {
         label: qsTr("In Dolphin")
 
         KeyRow {
+            objectName: "spaceOn"
+            visible: !page.spaceIsOff
             keys: qsTr("Space")
             action: qsTr("Preview the selected files")
+        }
+
+        KeyRow {
+            objectName: "spaceOff"
+            visible: page.spaceIsOff
+            fillsRow: false
+            keys: qsTr("Space")
+            action: qsTr("Not set up yet.")
+
+            Kirigami.LinkButton {
+                objectName: "setUpSpace"
+                text: qsTr("Set up in General")
+                onClicked: page.generalRequested()
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
         }
     }
 

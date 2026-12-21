@@ -358,19 +358,19 @@ Running `keek` with no command, or choosing Keek in the application menu, opens 
 A package cannot bind Space, because the shortcut is in each user's own files. So the General page offers it: a notice at the top asks once, and the "Space key" section below it changes it at any time.
 
 - **`DolphinShortcut`** runs the installed `keek-dolphin-shortcut` script for `status`, `bind` and `unbind`, and turns its exit code into a `notice`. `SpaceNotice.qml` draws the notice on top of the general-purpose `Notice.qml`. What the script does is in [dolphin-shortcut.md](dolphin-shortcut.md).
-- **The sidebar always shows the state** at its bottom, on every page: `SpaceStatus.qml` says "Space in Dolphin: on" or "off", and clicking it opens the General page. `MainWindow.qml` owns the one `DolphinShortcut` that it and the General page share.
+- **The section always shows the state:** `SpaceStatus.qml` says "On" or "Off" under the button, and "On" also says how to use it. The Keys page reads the same `DolphinShortcut`, which `MainWindow.qml` owns: while Space is off, its Space row says "Not set up yet" and links to the General page instead of listing a key that does nothing. It has no button of its own, because a refused change needs the notice on the General page.
 - **The notice and the section act at once,** without Apply, because they change Dolphin's file and not Keek's.
 
 | Notice | When |
 |---|---|
 | `Offer` | Space is not bound to Keek and the notice was never dismissed. The section below hides its button meanwhile. |
 | `DolphinOpen` | The script refused because a Dolphin window is open. "Try again" repeats the last change. |
-| `Ready` | Space was just bound. |
 | `Failed` | The script failed in another way. Its message is in the log. |
 
+- **There is no notice for success.** The notice goes away and the state turns to "On".
 - **"Not now" and giving Space back are remembered** as `SpaceNoticeDismissed=true` under `[Dolphin]` in `keekrc`. It is not a setting, so it is not in `SettingsDraft` and Defaults does not reset it.
 - **The state is read again whenever the window gains or loses focus,** so a change made in Dolphin or by `install.sh` shows up.
-- **`KEEK_SHORTCUT_SCRIPT` names another script.** The tests and the screenshot page use it to run the one in the repository. When there is no script, as with a build that was never installed, the window leaves all three out.
+- **`KEEK_SHORTCUT_SCRIPT` names another script.** The tests and the screenshot page use it to run the one in the repository. When there is no script, as with a build that was never installed, the window leaves the notice and the section out.
 
 ### Settings
 
