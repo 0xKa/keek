@@ -190,13 +190,14 @@ QtObject {
         const area = scroller.flickable;
         const canScrollX = area.flickableDirection !== Flickable.VerticalFlick && area.contentWidth + area.leftMargin + area.rightMargin > area.width;
         const canScrollY = area.contentHeight + area.topMargin + area.bottomMargin > area.height;
+        const isTouchpad = wheel.phase !== Qt.NoScrollPhase || (wheel.device !== null && wheel.device.type === InputDevice.TouchPad);
         if ((wheel.modifiers & Qt.ShiftModifier) !== 0) {
             if (!canScrollX) {
                 return false;
             }
             const pixels = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.pixelDelta.y;
             const angle = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : wheel.angleDelta.y;
-            if (pixels !== 0) {
+            if (isTouchpad && pixels !== 0) {
                 scroller.scrollByX(-pixels * Metrics.touchpadScrollFactor);
             } else if (angle !== 0) {
                 scroller.smoothScrollByX(scroller.acceleratedStep(angle));
@@ -215,7 +216,7 @@ QtObject {
             scroller.releaseTouchpad(canScrollX, canScrollY);
             return true;
         }
-        if (wheel.pixelDelta.x !== 0 || wheel.pixelDelta.y !== 0) {
+        if (isTouchpad && (wheel.pixelDelta.x !== 0 || wheel.pixelDelta.y !== 0)) {
             const dx = canScrollX ? wheel.pixelDelta.x * Metrics.touchpadScrollFactor : 0;
             const dy = canScrollY ? wheel.pixelDelta.y * Metrics.touchpadScrollFactor : 0;
             if (wheel.phase === Qt.ScrollMomentum) {

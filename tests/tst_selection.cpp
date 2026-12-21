@@ -1452,7 +1452,7 @@ private Q_SLOTS:
 
         const QPointF centre(window->width() / 2.0, window->height() / 2.0);
         const qreal expectedNotch = 60.0 * std::max(1, QGuiApplication::styleHints()->wheelScrollLines());
-        QWheelEvent notch(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QWheelEvent notch(centre, window->mapToGlobal(centre), QPoint(0, -15), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QCoreApplication::sendEvent(window, &notch);
         QTRY_VERIFY(std::abs(flickable->property("contentY").toReal() - expectedNotch) <= 1.0);
 
