@@ -6,6 +6,9 @@ Item {
     required property Controller controller
     property size available: Qt.size(0, 0)
     property bool current: false
+    property bool searching: false
+    property string searchText
+    property bool searchMatchCase: false
     property url source
     property string fileError
     property string notice
@@ -69,6 +72,27 @@ Item {
         target: slot.view
         property: "current"
         value: slot.current
+        when: slot.view !== null
+    }
+
+    Binding {
+        target: slot.view
+        property: "searching"
+        value: slot.searching
+        when: slot.view !== null
+    }
+
+    Binding {
+        target: slot.view
+        property: "searchMatchCase"
+        value: slot.searchMatchCase
+        when: slot.view !== null
+    }
+
+    Binding {
+        target: slot.view
+        property: "searchText"
+        value: slot.searchText
         when: slot.view !== null
     }
 

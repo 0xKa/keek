@@ -29,6 +29,15 @@ Rectangle {
     property real keptZoom: 0
     readonly property bool zoomable: root.view !== null && root.view.zoomable && !root.failed
     readonly property int zoomPercent: root.zoomable ? Math.round(root.view.zoomLevel * 100) : 0
+    readonly property bool searchable: root.view !== null && root.view.searchable && !root.failed
+    property bool searchOpen: false
+    property string searchText
+    property bool searchMatchCase: false
+    readonly property bool searchShown: root.searchOpen && root.searchable
+    readonly property real searchHeight: root.searchShown ? Metrics.searchBarHeight : 0
+    readonly property int matchCount: root.searchShown ? root.view.matchCount : 0
+    readonly property int matchIndex: root.searchShown ? root.view.matchIndex : -1
+    readonly property bool searchRunning: root.searchShown && root.view.searchRunning
     readonly property size minimumSize: Qt.size(Metrics.popupMinimumWidth, Metrics.popupMinimumHeight)
 
     signal moveRequested
@@ -102,6 +111,97 @@ Rectangle {
         root.frontIndex = 0;
         root.revealProgress = 0;
         root.keptZoom = 0;
+        root.closeSearch();
+        searchBar.query = "";
+        root.searchMatchCase = false;
+    }
+
+    function openSearch() {
+        if (!root.searchable) {
+            return;
+        }
+        const selected = root.view.matchIndex < 0 ? root.view.selectedText().replace(/[\r\n]+$/, "") : "";
+        if (selected !== "" && !/[\r\n\u2029]/.test(selected)) {
+            searchBar.query = selected;
+        }
+        root.searchOpen = true;
+        root.searchText = searchBar.query;
+        searchBar.focusField();
+        searchBar.selectQuery();
+    }
+
+    function closeSearch() {
+        root.searchOpen = false;
+        root.searchText = "";
+    }
+
+    function searchFor(text: string, matchCase: bool) {
+        if (!root.searchable) {
+            return;
+        }
+        root.searchMatchCase = matchCase;
+        searchBar.query = text;
+        root.searchOpen = true;
+        root.searchText = text;
+    }
+
+    function nextMatch() {
+        if (root.searchShown) {
+            root.view.nextMatch();
+        }
+    }
+
+    function previousMatch() {
+        if (root.searchShown) {
+            root.view.previousMatch();
+        }
+    }
+
+    function handleSearchKey(event: KeyEvent): bool {
+        const modifiers = event.modifiers & ~Qt.KeypadModifier;
+        if (event.key === Qt.Key_F && modifiers === Qt.ControlModifier) {
+            if (!event.isAutoRepeat) {
+                root.openSearch();
+            }
+            return true;
+        }
+        if (!root.searchShown) {
+            return false;
+        }
+        if (event.key === Qt.Key_C && modifiers === Qt.AltModifier) {
+            if (!event.isAutoRepeat) {
+                root.searchMatchCase = !root.searchMatchCase;
+            }
+            return true;
+        }
+        if ((modifiers & ~Qt.ShiftModifier) !== Qt.NoModifier) {
+            return false;
+        }
+        switch (event.key) {
+        case Qt.Key_Escape:
+            if (!event.isAutoRepeat) {
+                root.closeSearch();
+            }
+            return true;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+        case Qt.Key_F3:
+            if (modifiers === Qt.ShiftModifier) {
+                root.previousMatch();
+            } else {
+                root.nextMatch();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    onSearchShownChanged: {
+        if (root.searchShown) {
+            searchBar.focusField();
+        } else {
+            root.forceActiveFocus();
+        }
     }
 
     function zoomBy(steps: real) {
@@ -181,6 +281,10 @@ Rectangle {
     }
 
     Keys.onPressed: event => {
+        if (root.handleSearchKey(event)) {
+            event.accepted = true;
+            return;
+        }
         const modifiers = event.modifiers & ~Qt.KeypadModifier;
         if (event.key === Qt.Key_C && modifiers === (Qt.ControlModifier | Qt.ShiftModifier)) {
             if (!event.isAutoRepeat) {
@@ -201,6 +305,10 @@ Rectangle {
             return;
         }
         if (modifiers !== Qt.NoModifier) {
+            return;
+        }
+        if (root.searchShown && event.key !== Qt.Key_Up && event.key !== Qt.Key_Down) {
+            event.accepted = true;
             return;
         }
         switch (event.key) {
@@ -327,6 +435,31 @@ Rectangle {
         z: 5
 
         ToolButton {
+            objectName: "search"
+            width: Metrics.titleButtonSize
+            height: Metrics.titleButtonSize
+            visible: root.searchable
+            focusPolicy: Qt.NoFocus
+            display: AbstractButton.IconOnly
+            checked: root.searchShown
+            text: qsTr("Search")
+            icon.name: "edit-find"
+            icon.width: Metrics.titleIconSize
+            icon.height: Metrics.titleIconSize
+            icon.color: root.palette.windowText
+            ToolTip.visible: hovered
+            ToolTip.delay: Metrics.toolTipDelay
+            ToolTip.text: qsTr("Search (Ctrl+F)")
+            onClicked: {
+                if (root.searchShown) {
+                    root.closeSearch();
+                } else {
+                    root.openSearch();
+                }
+            }
+        }
+
+        ToolButton {
             objectName: "copy"
             width: Metrics.titleButtonSize
             height: Metrics.titleButtonSize
@@ -386,7 +519,7 @@ Rectangle {
         anchors.top: title.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.bottom: searchBar.top
         clip: true
 
         PreviewSlot {
@@ -395,10 +528,13 @@ Rectangle {
             x: Math.round((content.width - slotA.width) / 2)
             y: Math.round((content.height - slotA.height) / 2)
             width: slotA.frozen ? slotA.frozenSize.width : root.layoutSize.width
-            height: slotA.frozen ? slotA.frozenSize.height : root.layoutSize.height - Metrics.titleHeight
+            height: slotA.frozen ? slotA.frozenSize.height : root.layoutSize.height - Metrics.titleHeight - root.searchHeight
             controller: root.controller
             available: root.contentAvailable
             current: root.frontIndex === 0
+            searching: root.searchOpen
+            searchText: root.searchText
+            searchMatchCase: root.searchMatchCase
             z: root.frontIndex === 0 ? 1 : 0
             opacity: root.frontIndex === 0 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 - root.revealProgress : 0
         }
@@ -409,10 +545,13 @@ Rectangle {
             x: Math.round((content.width - slotB.width) / 2)
             y: Math.round((content.height - slotB.height) / 2)
             width: slotB.frozen ? slotB.frozenSize.width : root.layoutSize.width
-            height: slotB.frozen ? slotB.frozenSize.height : root.layoutSize.height - Metrics.titleHeight
+            height: slotB.frozen ? slotB.frozenSize.height : root.layoutSize.height - Metrics.titleHeight - root.searchHeight
             controller: root.controller
             available: root.contentAvailable
             current: root.frontIndex === 1
+            searching: root.searchOpen
+            searchText: root.searchText
+            searchMatchCase: root.searchMatchCase
             z: root.frontIndex === 1 ? 1 : 0
             opacity: root.frontIndex === 1 ? (root.failed ? 0 : root.revealProgress) : root.leaving ? 1 - root.revealProgress : 0
         }
@@ -455,6 +594,35 @@ Rectangle {
                 }
             }
         }
+    }
+
+    SearchBar {
+        id: searchBar
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: root.searchHeight
+        visible: root.searchShown
+        count: root.matchCount
+        current: root.matchIndex
+        running: root.searchRunning
+        matchCase: root.searchMatchCase
+        onQueryEdited: query => root.searchText = query
+        onKeyPressed: event => {
+            if (event.matches(StandardKey.Copy) && searchBar.selectedQuery === "") {
+                if (!event.isAutoRepeat) {
+                    root.copy(false);
+                }
+                event.accepted = true;
+                return;
+            }
+            event.accepted = root.handleSearchKey(event);
+        }
+        onMatchCaseToggled: root.searchMatchCase = !root.searchMatchCase
+        onPreviousRequested: root.previousMatch()
+        onNextRequested: root.nextMatch()
+        onCloseRequested: root.closeSearch()
     }
 
     Timer {

@@ -2,6 +2,7 @@
 
 #include <KConfigWatcher>
 
+#include <QColor>
 #include <QObject>
 #include <QtQmlIntegration/qqmlintegration.h>
 
@@ -13,6 +14,7 @@ class DesktopSettings : public QObject
     Q_PROPERTY(double animationFactor READ animationFactor NOTIFY animationFactorChanged FINAL)
     Q_PROPERTY(int doubleClickInterval READ doubleClickInterval NOTIFY doubleClickIntervalChanged FINAL)
     Q_PROPERTY(int dragDistance READ dragDistance NOTIFY dragDistanceChanged FINAL)
+    Q_PROPERTY(QColor matchColor READ matchColor NOTIFY matchColorChanged FINAL)
 
 public:
     explicit DesktopSettings(QObject *parent = nullptr);
@@ -20,11 +22,13 @@ public:
     double animationFactor() const;
     int doubleClickInterval() const;
     int dragDistance() const;
+    QColor matchColor() const;
 
 Q_SIGNALS:
     void animationFactorChanged();
     void doubleClickIntervalChanged();
     void dragDistanceChanged();
+    void matchColorChanged();
 
 private:
     void read();
@@ -32,4 +36,5 @@ private:
     KSharedConfig::Ptr m_config;
     KConfigWatcher::Ptr m_watcher;
     double m_animationFactor = 1.0;
+    QColor m_matchColor;
 };

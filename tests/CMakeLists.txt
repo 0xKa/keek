@@ -61,6 +61,11 @@ add_test(NAME zoom COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_zoom>)
 keek_test_environment(zoom)
 set_tests_properties(zoom PROPERTIES LABELS offscreen)
 
+keek_add_test(search keekcore keekcoreplugin)
+add_test(NAME search COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_search>)
+keek_test_environment(search)
+set_tests_properties(search PROPERTIES LABELS offscreen)
+
 keek_add_test(dolphinselection keekcore keekcoreplugin Qt6::DBus)
 add_test(NAME dolphinselection COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_dolphinselection>)
 keek_test_environment(dolphinselection KEEK_TEST_PRIVATE_BUS=1)

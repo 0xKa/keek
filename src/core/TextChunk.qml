@@ -6,6 +6,7 @@ Item {
     required property int index
     required property TextFile textFile
     required property LineNumberGutter gutter
+    required property MatchHighlights highlights
     required property bool dark
     required property bool wrapLines
     required property real tabStopDistance
@@ -16,8 +17,15 @@ Item {
 
     height: chunkText.implicitHeight
 
-    Component.onCompleted: chunk.gutter.registerPiece(chunk.index, chunkText, chunkText.textDocument, chunk.index * chunk.textFile.chunkSize + 1)
-    Component.onDestruction: chunk.gutter.unregisterPiece(chunk.index, chunkText)
+    Component.onCompleted: {
+        const firstLine = chunk.index * chunk.textFile.chunkSize + 1;
+        chunk.gutter.registerPiece(chunk.index, chunkText, chunkText.textDocument, firstLine);
+        chunk.highlights.registerPiece(chunk.index, chunkText, chunkText.textDocument, firstLine);
+    }
+    Component.onDestruction: {
+        chunk.gutter.unregisterPiece(chunk.index, chunkText);
+        chunk.highlights.unregisterPiece(chunk.index, chunkText);
+    }
 
     TextEdit {
         id: chunkText
@@ -44,6 +52,7 @@ Item {
             onApplied: {
                 chunk.textReplaced();
                 chunk.gutter.invalidate();
+                chunk.highlights.invalidate();
             }
         }
     }

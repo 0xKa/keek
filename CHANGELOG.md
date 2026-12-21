@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Added
+
+- Text files can be searched: Ctrl+F, or the search button in the title, opens a search bar at the bottom of the popup. Matches light up as you type, Enter and Shift+Enter, or F3 and Shift+F3, move between them, and Esc closes the bar. The `Aa` button, or Alt+C, matches upper and lower case. The search stays open while you move to other files with ↑ and ↓.
+
 ### Changed
 
 - The scroll bar in the popup can be dragged, for text files, PDFs and zoomed images. Clicking above or below it jumps there, and it stands out more under the pointer. Dragging it no longer selects the text underneath.

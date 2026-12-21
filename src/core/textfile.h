@@ -70,6 +70,7 @@ public:
     Q_INVOKABLE QString chunkText(int index) const;
     QStringView chunkView(int index) const;
     int pieceCount() const;
+    QStringView pieceView(int piece) const;
     Q_INVOKABLE int pieceLength(int piece) const;
     Q_INVOKABLE QString textBetween(int startPiece, int startPosition, int endPiece, int endPosition) const;
     Q_INVOKABLE QPoint lineAt(int piece, int position) const;
@@ -86,7 +87,6 @@ private:
     void load();
     void measure();
     void indexChunks();
-    QStringView pieceView(int piece) const;
     qsizetype pieceStart(int piece) const;
 
     QUrl m_source;

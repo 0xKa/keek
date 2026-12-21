@@ -130,6 +130,26 @@ Item {
                 }
 
                 Label {
+                    Kirigami.FormData.label: qsTr("Ctrl+F")
+                    text: qsTr("Search in a text file")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Enter or Shift+Enter")
+                    text: qsTr("While searching, go to the next or the previous match. F3 and Shift+F3 do the same")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Alt+C")
+                    text: qsTr("While searching, match upper and lower case")
+                }
+
+                Label {
+                    Kirigami.FormData.label: qsTr("Esc")
+                    text: qsTr("Close the search bar")
+                }
+
+                Label {
                     Kirigami.FormData.label: qsTr("Page Up or Page Down")
                     text: qsTr("Scroll one page")
                 }

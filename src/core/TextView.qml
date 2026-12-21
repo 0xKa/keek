@@ -21,6 +21,7 @@ PreviewView {
     property int cursorPiece: -1
     property int cursorPosition: 0
     property bool selectedAll: false
+    property point revealedAt: Qt.point(0, 0)
     readonly property bool anchorFirst: view.anchorPiece < view.cursorPiece || (view.anchorPiece === view.cursorPiece && view.anchorPosition <= view.cursorPosition)
     readonly property int startPiece: view.anchorFirst ? view.anchorPiece : view.cursorPiece
     readonly property int startPosition: view.anchorFirst ? view.anchorPosition : view.cursorPosition
@@ -31,8 +32,10 @@ PreviewView {
     function syncMainPiece() {
         if (file.ready && !file.chunked) {
             numberGutter.registerPiece(0, textEdit, textEdit.textDocument, 1);
+            matchHighlights.registerPiece(0, textEdit, textEdit.textDocument, 1);
         } else {
             numberGutter.unregisterPiece(0, textEdit);
+            matchHighlights.unregisterPiece(0, textEdit);
         }
     }
 
@@ -57,6 +60,7 @@ PreviewView {
         view.cursorPiece = last;
         view.cursorPosition = file.pieceLength(last);
         view.selectedAll = true;
+        textSearch.startFrom(0, 0);
     }
 
     function pieceAt(y: real): int {
@@ -94,6 +98,7 @@ PreviewView {
             view.anchorPiece = view.cursorPiece;
             view.anchorPosition = view.cursorPosition;
         }
+        textSearch.startFrom(view.startPiece, view.startPosition);
         return true;
     }
 
@@ -124,6 +129,79 @@ PreviewView {
         keyScroller.scrollBy(zoomed.mapToItem(view, 0, after.y + down * after.height + outside).y - y);
         if (!view.wrapLines) {
             keyScroller.scrollByX(columns * metrics.averageCharacterWidth - Math.max(0, x - view.textLeft) - view.activeFlickable.contentX);
+        }
+    }
+
+    function clearSelection() {
+        view.anchorPiece = -1;
+        view.cursorPiece = -1;
+        view.selectedAll = false;
+    }
+
+    function nextMatch() {
+        textSearch.next();
+    }
+
+    function previousMatch() {
+        textSearch.previous();
+    }
+
+    function startSearchHere() {
+        if (view.hasSelection) {
+            textSearch.startFrom(view.startPiece, view.startPosition);
+            return;
+        }
+        const piece = view.pieceAt(0);
+        const edit = view.editFor(piece);
+        if (edit !== null) {
+            textSearch.startFrom(piece, edit.positionAt(0, edit.mapFromItem(view, 0, 0).y));
+        }
+    }
+
+    function selectMatch() {
+        view.anchorPiece = textSearch.currentPiece;
+        view.anchorPosition = textSearch.currentStart;
+        view.cursorPiece = textSearch.currentPiece;
+        view.cursorPosition = textSearch.currentEnd;
+        view.selectedAll = false;
+        view.revealMatch();
+    }
+
+    function revealMatch() {
+        const piece = textSearch.currentPiece;
+        const area = view.activeFlickable;
+        if (piece < 0 || area.height <= 0) {
+            return;
+        }
+        if (view.editFor(piece) === null) {
+            chunkList.positionViewAtIndex(piece, ListView.Beginning);
+            chunkList.forceLayout();
+        }
+        const edit = view.editFor(piece);
+        if (edit === null) {
+            return;
+        }
+        const start = edit.mapToItem(view, edit.positionToRectangle(textSearch.currentStart));
+        if (start.y < 0 || start.y + start.height > area.height) {
+            keyScroller.scrollBy(start.y - area.height * Metrics.matchRevealFraction);
+        }
+        if (!view.wrapLines) {
+            const end = edit.mapToItem(view, edit.positionToRectangle(textSearch.currentEnd));
+            const left = view.textLeft;
+            const right = view.width - Metrics.margin;
+            if (start.x < left) {
+                keyScroller.scrollByX(start.x - left - (right - left) * Metrics.matchRevealFraction);
+            } else if (end.x > right) {
+                keyScroller.scrollByX(Math.min(start.x - left, end.x - right + (right - left) * Metrics.matchRevealFraction));
+            }
+        }
+        view.revealedAt = Qt.point(area.contentX, area.contentY);
+    }
+
+    function keepMatchInView() {
+        const area = view.activeFlickable;
+        if (textSearch.current >= 0 && area.contentX === view.revealedAt.x && area.contentY === view.revealedAt.y) {
+            view.revealMatch();
         }
     }
 
@@ -183,6 +261,20 @@ PreviewView {
         numberGutter.invalidate();
     }
 
+    onSearchTextChanged: {
+        if (view.searchText === "" && view.searching) {
+            view.clearSelection();
+        } else if (textSearch.query === "") {
+            view.startSearchHere();
+        }
+        textSearch.query = view.searchText;
+    }
+    onWidthChanged: Qt.callLater(view.keepMatchInView)
+    onHeightChanged: Qt.callLater(view.keepMatchInView)
+
+    searchable: file.ready && file.pieceCount > 0
+    matchCount: textSearch.count
+    matchIndex: textSearch.current
     ready: file.ready
     error: file.error
     copiesText: file.ready
@@ -229,6 +321,15 @@ PreviewView {
         }
     }
 
+    TextSearch {
+        id: textSearch
+
+        textFile: file
+        matchCase: view.searchMatchCase
+        onMatchChosen: view.selectMatch()
+        onMatchLost: view.clearSelection()
+    }
+
     FontMetrics {
         id: metrics
 
@@ -247,6 +348,19 @@ PreviewView {
         color: view.palette.base
     }
 
+    MatchHighlights {
+        id: matchHighlights
+
+        objectName: "matchHighlights"
+        width: parent.width
+        height: view.activeFlickable.height
+        search: textSearch
+        color: Qt.alpha(DesktopSettings.matchColor, Metrics.matchOpacity)
+        cornerRadius: Metrics.matchRadius
+        scrollX: view.activeFlickable.contentX
+        scrollY: view.activeFlickable.contentY
+    }
+
     Flickable {
         id: flickable
 
@@ -263,6 +377,7 @@ PreviewView {
         TextEdit {
             id: textEdit
 
+            objectName: "textEdit"
             readonly property point selectionRange: view.selectionIn(0)
 
             x: view.textLeft
@@ -306,6 +421,7 @@ PreviewView {
             width: chunkList.contentWidth
             textFile: file
             gutter: numberGutter
+            highlights: matchHighlights
             dark: view.dark
             wrapLines: view.wrapLines
             tabStopDistance: metrics.averageCharacterWidth * Metrics.tabWidthInCharacters
@@ -385,7 +501,7 @@ PreviewView {
         Text {
             anchors.centerIn: parent
             color: view.palette.windowText
-            text: qsTr("Only the first part of this file is shown")
+            text: view.searchText !== "" ? qsTr("Only the first part of this file is shown and searched") : qsTr("Only the first part of this file is shown")
         }
     }
 
@@ -396,6 +512,7 @@ PreviewView {
         onApplied: {
             view.showSelection(textEdit, textEdit.selectionRange);
             numberGutter.invalidate();
+            matchHighlights.invalidate();
         }
     }
 }

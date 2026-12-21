@@ -17,6 +17,14 @@ Item {
 
     property bool copiesText: false
 
+    property bool searchable: false
+    property bool searching: false
+    property string searchText
+    property bool searchMatchCase: false
+    property int matchCount: 0
+    property int matchIndex: -1
+    property bool searchRunning: false
+
     property bool zoomable: false
     property bool zoomed: false
     property bool keepsZoom: false
@@ -41,6 +49,12 @@ Item {
     }
 
     function copyText() {
+    }
+
+    function nextMatch() {
+    }
+
+    function previousMatch() {
     }
 
     function applyZoom(level: real, x: real, y: real) {

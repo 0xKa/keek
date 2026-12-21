@@ -1,17 +1,12 @@
 #pragma once
 
+#include "textoverlay.h"
+
 #include <QColor>
 #include <QFont>
-#include <QImage>
 #include <QList>
-#include <QMap>
-#include <QMetaObject>
-#include <QPointer>
-#include <QQuickPaintedItem>
-#include <QQuickTextDocument>
-#include <QtQmlIntegration/qqmlintegration.h>
 
-class LineNumberGutter : public QQuickPaintedItem
+class LineNumberGutter : public TextOverlay
 {
     Q_OBJECT
     QML_ELEMENT
@@ -27,7 +22,6 @@ class LineNumberGutter : public QQuickPaintedItem
     Q_PROPERTY(int endPosition READ endPosition WRITE setEndPosition NOTIFY selectionChanged FINAL)
     Q_PROPERTY(bool hasSelection READ hasSelection WRITE setHasSelection NOTIFY selectionChanged FINAL)
     Q_PROPERTY(bool allSelected READ isAllSelected WRITE setAllSelected NOTIFY selectionChanged FINAL)
-    Q_PROPERTY(qreal scrollY READ scrollY WRITE setScrollY NOTIFY scrollYChanged FINAL)
 
 public:
     struct Row {
@@ -40,7 +34,6 @@ public:
     };
 
     explicit LineNumberGutter(QQuickItem *parent = nullptr);
-    ~LineNumberGutter() override;
 
     QFont font() const;
     void setFont(const QFont &font);
@@ -78,16 +71,7 @@ public:
     bool isAllSelected() const;
     void setAllSelected(bool allSelected);
 
-    qreal scrollY() const;
-    void setScrollY(qreal y);
-
-    Q_INVOKABLE void registerPiece(int piece, QQuickItem *edit, QQuickTextDocument *document, int firstLineNumber);
-    Q_INVOKABLE void unregisterPiece(int piece, QQuickItem *edit = nullptr);
-    Q_INVOKABLE void invalidate();
-
     const QList<Row> &rows() const;
-
-    void paint(QPainter *painter) override;
 
 Q_SIGNALS:
     void fontChanged();
@@ -97,25 +81,12 @@ Q_SIGNALS:
     void arrowOpacityChanged();
     void totalLineCountChanged();
     void selectionChanged();
-    void scrollYChanged();
 
 protected:
-    void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
-    void itemChange(ItemChange change, const ItemChangeData &value) override;
-    void updatePolish() override;
+    bool collect() override;
+    void draw(QPainter &painter) override;
 
 private:
-    struct Piece {
-        QPointer<QQuickItem> edit;
-        QPointer<QQuickTextDocument> document;
-        int firstLineNumber = 1;
-        QList<QMetaObject::Connection> connections;
-    };
-
-    void clearPieceConnections(Piece &piece);
-    void collectRows();
-    void render();
-
     QFont m_font;
     QColor m_textColor;
     QColor m_highlightColor;
@@ -128,8 +99,5 @@ private:
     int m_endPosition = 0;
     bool m_hasSelection = false;
     bool m_allSelected = false;
-    qreal m_scrollY = 0;
-    QMap<int, Piece> m_pieces;
     QList<Row> m_rows;
-    QImage m_image;
 };

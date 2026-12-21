@@ -29,6 +29,7 @@ qt_add_qml_module(keekcore
         PreviewSlot.qml
         PreviewView.qml
         ScrollMarker.qml
+        SearchBar.qml
         SelectableLine.qml
         SelectionArea.qml
         SettingDescription.qml
@@ -72,6 +73,8 @@ qt_add_qml_module(keekcore
         mediarenderers.cpp
         mediasettings.cpp
         mediasettings.h
+        matchhighlights.cpp
+        matchhighlights.h
         memory.cpp
         memory.h
         pdfrenderer.cpp
@@ -82,13 +85,19 @@ qt_add_qml_module(keekcore
         renderer.h
         rendererregistry.cpp
         rendererregistry.h
+        searchresults.cpp
+        searchresults.h
         settingsdraft.cpp
         settingsdraft.h
         textfile.cpp
         textfile.h
         texthighlighter.cpp
         texthighlighter.h
+        textoverlay.cpp
+        textoverlay.h
         textrenderer.cpp
+        textsearch.cpp
+        textsearch.h
         textsettings.cpp
         textsettings.h
         thumbnail.cpp

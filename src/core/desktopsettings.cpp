@@ -9,13 +9,19 @@
 
 using namespace Qt::StringLiterals;
 
+namespace
+{
+constexpr auto colorGroup = "Colors:View"_L1;
+constexpr QColor breezeNeutral(246, 116, 0);
+}
+
 DesktopSettings::DesktopSettings(QObject *parent)
     : QObject(parent)
     , m_config(KSharedConfig::openConfig(u"kdeglobals"_s, KConfig::NoGlobals))
     , m_watcher(KConfigWatcher::create(m_config))
 {
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
-        if (group.name() == "KDE"_L1) {
+        if (group.name() == "KDE"_L1 || group.name() == colorGroup) {
             read();
         }
     });
@@ -39,9 +45,19 @@ int DesktopSettings::dragDistance() const
     return QGuiApplication::styleHints()->startDragDistance();
 }
 
+QColor DesktopSettings::matchColor() const
+{
+    return m_matchColor;
+}
+
 void DesktopSettings::read()
 {
     m_config->reparseConfiguration();
+    const QColor color = m_config->group(colorGroup).readEntry("ForegroundNeutral", breezeNeutral);
+    if (color != m_matchColor) {
+        m_matchColor = color;
+        Q_EMIT matchColorChanged();
+    }
     const double factor = std::max(0.0, m_config->group(u"KDE"_s).readEntry("AnimationDurationFactor", 1.0));
     if (qFuzzyCompare(factor + 1.0, m_animationFactor + 1.0)) {
         return;

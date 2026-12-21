@@ -298,6 +298,18 @@ A text file's or a PDF's preview can be selected with the mouse, and Ctrl + C co
 - **A shortened name copies in full.** A `TextEdit` cannot elide, so `SelectableLine` shows `TextMetrics.elidedText` when `elided` is set and keeps the whole name in `content`. `selectedContent()` maps the selection back to `content`, so a selection that includes the "…" copies the characters it stands for.
 - **The copy button.** A text preview sets `copiesText` on `PreviewView`, and `Popup.qml` then shows a copy button in the title bar next to pin, drawn like pin and close. A click calls the view's `copyText()`, which copies the selection, or the whole file when nothing is selected. `TextFile::wholeText()` reads the whole file from disk when the preview holds only its first 512 KiB, up to `TextFile::maxCopyBytes` (10 MiB); a larger file is cut at the last line end before that, and the message says "Only the first 10 MiB". The view emits `copyRequested(text, detail)`, and `Popup.qml` copies the text, shows "Text copied" and turns the icon into a check for as long as the message shows. The button never takes focus, so the keys keep working.
 
+### Searching
+
+Ctrl + F, or the search button in the title bar, opens `SearchBar.qml` below the preview. The popup keeps its size and the preview gets shorter, so the text does not move.
+
+- **`Popup.qml` owns the bar, the view owns the matches.** The popup keeps whether the search is open, its text and whether it matches case, and `PreviewSlot` hands them to the view as `searching`, `searchText` and `searchMatchCase`. A view that can be searched sets `searchable`, reports `matchCount`, `matchIndex` and `searchRunning`, and overrides `nextMatch()` and `previousMatch()`. `searchText` is empty while the bar is closed.
+- **`SearchResults` holds the matches and the current one.** `TextSearch` is the subclass that fills it. A match is a piece, a start and an end, in the same positions the selection uses. A search picks the first match at or after its starting place, which is the selection, or the top of the view when nothing is selected. Typing more searches from the same place again, and a click or a drag moves it.
+- **The current match is the selection**, so Ctrl + C copies it and it stays selected when the bar closes.
+- **Every other match is drawn behind the text** by `MatchHighlights`, in the colour scheme's neutral colour, orange in Breeze (`DesktopSettings.matchColor`). It shares `TextOverlay` with `LineNumberGutter`: an item as big as the view that walks only the rows in view, so highlighting never lays the text out again.
+- **The field takes the focus, the one control in the popup that does.** It is a plain `TextInput`, because a style's `TextField` brings a context menu that can open as its own window, which would close the popup. It hands each key to `Popup.qml` first, so Esc, Enter, F3 and Alt + C work, and Ctrl + C copies from the preview when nothing in the field is selected. Keys the field does not use, such as ↑, ↓ and Page Down, reach the popup and the view as usual. `Popup.qml` drops ← and → at the ends of the text, so they never change the file.
+- **Moving to another file searches it for the same text.** On a preview that cannot be searched the bar hides and the popup's own keys come back, until the next one that can. Closing the popup forgets the search.
+- **Only the loaded part is searched.** For a text file over 512 KiB the notice at the bottom says so.
+
 ### Selecting in a PDF
 
 `PdfView` keeps its selection the same way, as an anchor and a cursor that are each a page and a character index, and uses the same `SelectionArea`. Each page is drawn by `PdfPage.qml`, which draws the selected text's boxes over the page image in the highlight colour at `Metrics.pdfSelectionOpacity`.
@@ -375,7 +387,11 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 | Double click on an image | Zoom to 100%, or to 200% when the image already opened at 100%, and back. |
 | Drag on an image | Move around it when it is larger than the popup. |
 | Drag the scroll bar | Scroll a text file, a PDF or a zoomed image. Clicking the bar's track jumps there. |
-| Ctrl + A | Select all the text in a text file or a PDF. |
+| Ctrl + A | Select all the text in a text file or a PDF, or in the search field while it is open. |
+| Ctrl + F | Search in a text file, starting with the selected text if it is on one line. |
+| Enter or F3, Shift + Enter or Shift + F3 | While searching, go to the next or the previous match. |
+| Alt + C | While searching, match upper and lower case, or stop matching it. |
+| Esc | While searching, close the search bar. |
 | K | Play or pause audio or video. |
 | M | Mute or unmute audio or video. |
 | Shift + ← or → | Go back or forward 5 seconds in audio or video. |
@@ -558,6 +574,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, dragging the scroll bar, line numbers (alignment, wrapped arrows, chunk boundaries, selection highlighting, number-column dragging and visibility settings), word wrap (sideways scrolling with Shift + wheel, touchpad and edge dragging, horizontal scroll marker, chunked range stability and right-to-left wrapping), the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
+| `search` | `offscreen` | Searching text files: match positions, case, where a search starts, the keys and buttons of the search bar, moving to another file while searching, scrolling to a match down and sideways, and highlights on wrapped and right-to-left lines. Runs on a private bus. |
 | `zoom` | `offscreen` | Zooming images, PDFs and text with the keys, the wheel, a pinch and a double click: the point under the pointer stays still, the popup keeps its size, pictures are drawn again sharply, a photo too large to decode in full keeps its smaller version, panning, the text size kept between files, and previews that do not zoom. It sends made-up gesture events, so it does not show whether the compositor sends real ones. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
@@ -577,7 +594,7 @@ The `fedora` job runs in a `fedora:45` container. It installs the build packages
 
 1. Builds with `cmake --workflow --preset build`.
 2. Runs the `unit` tests.
-3. Runs the `controller`, `selection`, `zoom` and `cli` tests.
+3. Runs the `controller`, `selection`, `search`, `zoom` and `cli` tests.
 4. Runs the QML linter.
 5. Runs the `clang-format` target and fails if it changed any file.
 6. Renders the screenshot page and attaches it to the run as the `screenshots` artifact. Download it from the run's summary page to see how a change looks before merging it.

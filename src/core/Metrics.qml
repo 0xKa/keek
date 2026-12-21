@@ -64,6 +64,17 @@ QtObject {
     readonly property int selectionScrollInterval: 16
     readonly property int selectionScrollMaximumStep: 40
 
+    readonly property int searchBarHeight: metrics.titleHeight + 4
+    readonly property int searchFieldHeight: metrics.titleButtonSize
+    readonly property int searchFieldRadius: 5
+    readonly property real searchFieldOutlineOpacity: 0.3
+    readonly property int searchBarPadding: 10
+    readonly property int searchBarSpacing: 10
+    readonly property real placeholderOpacity: 0.5
+    readonly property real matchOpacity: 0.42
+    readonly property int matchRadius: 2
+    readonly property real matchRevealFraction: 0.33
+
     readonly property int controlBarHeight: 48
     readonly property int timeLabelWidth: 56
     readonly property int seekStepMs: 5000

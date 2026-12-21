@@ -1,19 +1,13 @@
 #include "linenumbergutter.h"
 
-#include <QAbstractTextDocumentLayout>
 #include <QFontMetricsF>
-#include <QGuiApplication>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
-#include <QQuickWindow>
 #include <QTextBlock>
 #include <QTextDocument>
-#include <QTextLayout>
-#include <QTextLine>
 
 #include <algorithm>
-#include <cmath>
 
 namespace
 {
@@ -44,35 +38,11 @@ void drawWrapArrow(QPainter &painter, qreal rightEdge, qreal baseline, const QFo
     painter.drawPath(path);
     painter.restore();
 }
-
-int firstVisibleLine(const QTextLayout *layout, qreal blockTop, qreal visibleTop)
-{
-    int low = 0;
-    int high = layout->lineCount();
-    while (low < high) {
-        const int mid = low + (high - low) / 2;
-        const QTextLine line = layout->lineAt(mid);
-        if (blockTop + line.y() + line.height() < visibleTop) {
-            low = mid + 1;
-        } else {
-            high = mid;
-        }
-    }
-    return low;
-}
 }
 
 LineNumberGutter::LineNumberGutter(QQuickItem *parent)
-    : QQuickPaintedItem(parent)
+    : TextOverlay(parent)
 {
-    connect(this, &QQuickItem::visibleChanged, this, &QQuickItem::polish);
-}
-
-LineNumberGutter::~LineNumberGutter()
-{
-    for (Piece &piece : m_pieces) {
-        clearPieceConnections(piece);
-    }
 }
 
 QFont LineNumberGutter::font() const
@@ -255,248 +225,58 @@ void LineNumberGutter::setAllSelected(bool allSelected)
     polish();
 }
 
-qreal LineNumberGutter::scrollY() const
-{
-    return m_scrollY;
-}
-
-void LineNumberGutter::setScrollY(qreal y)
-{
-    if (qFuzzyCompare(m_scrollY + 1.0, y + 1.0)) {
-        return;
-    }
-    m_scrollY = y;
-    Q_EMIT scrollYChanged();
-    polish();
-}
-
-void LineNumberGutter::clearPieceConnections(Piece &piece)
-{
-    for (const QMetaObject::Connection &connection : std::as_const(piece.connections)) {
-        disconnect(connection);
-    }
-    piece.connections.clear();
-}
-
-void LineNumberGutter::registerPiece(int pieceIndex, QQuickItem *edit, QQuickTextDocument *document, int firstLineNumber)
-{
-    if (!edit || !document) {
-        unregisterPiece(pieceIndex);
-        return;
-    }
-    if (auto it = m_pieces.find(pieceIndex); it != m_pieces.end()) {
-        clearPieceConnections(it.value());
-    }
-
-    Piece piece;
-    piece.edit = edit;
-    piece.document = document;
-    piece.firstLineNumber = firstLineNumber;
-    piece.connections.append(connect(edit, &QObject::destroyed, this, [this, pieceIndex, edit] {
-        unregisterPiece(pieceIndex, edit);
-    }));
-    piece.connections.append(connect(edit, &QQuickItem::yChanged, this, &QQuickItem::polish));
-    piece.connections.append(connect(edit, &QQuickItem::widthChanged, this, &QQuickItem::polish));
-    piece.connections.append(connect(edit, &QQuickItem::heightChanged, this, &QQuickItem::polish));
-    piece.connections.append(connect(edit, &QQuickItem::visibleChanged, this, &QQuickItem::polish));
-    if (QQuickItem *parentItem = edit->parentItem()) {
-        piece.connections.append(connect(parentItem, &QQuickItem::yChanged, this, &QQuickItem::polish));
-        piece.connections.append(connect(parentItem, &QQuickItem::heightChanged, this, &QQuickItem::polish));
-    }
-    if (QTextDocument *textDoc = document->textDocument()) {
-        if (QAbstractTextDocumentLayout *layout = textDoc->documentLayout()) {
-            piece.connections.append(connect(layout, &QAbstractTextDocumentLayout::documentSizeChanged, this, &QQuickItem::polish));
-            piece.connections.append(connect(layout, &QAbstractTextDocumentLayout::update, this, &QQuickItem::polish));
-        }
-    }
-
-    m_pieces.insert(pieceIndex, std::move(piece));
-    polish();
-}
-
-void LineNumberGutter::unregisterPiece(int pieceIndex, QQuickItem *edit)
-{
-    auto it = m_pieces.find(pieceIndex);
-    if (it == m_pieces.end() || (edit && it.value().edit != edit)) {
-        return;
-    }
-    clearPieceConnections(it.value());
-    m_pieces.erase(it);
-    polish();
-}
-
-void LineNumberGutter::invalidate()
-{
-    polish();
-}
-
 const QList<LineNumberGutter::Row> &LineNumberGutter::rows() const
 {
     return m_rows;
 }
 
-void LineNumberGutter::paint(QPainter *painter)
-{
-    if (m_image.isNull()) {
-        return;
-    }
-    painter->drawImage(QPointF(0, 0), m_image);
-}
-
-void LineNumberGutter::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
-{
-    QQuickPaintedItem::geometryChange(newGeometry, oldGeometry);
-    if (newGeometry.size() != oldGeometry.size()) {
-        polish();
-    }
-}
-
-void LineNumberGutter::itemChange(ItemChange change, const ItemChangeData &value)
-{
-    QQuickPaintedItem::itemChange(change, value);
-    if (change == ItemSceneChange || change == ItemDevicePixelRatioHasChanged) {
-        polish();
-    }
-}
-
-void LineNumberGutter::updatePolish()
-{
-    render();
-}
-
-void LineNumberGutter::collectRows()
+bool LineNumberGutter::collect()
 {
     m_rows.clear();
-    const qreal viewHeight = height();
-    if (viewHeight <= 0 || m_totalLineCount <= 0) {
-        return;
+    if (m_totalLineCount <= 0) {
+        return false;
     }
 
-    for (auto it = m_pieces.cbegin(); it != m_pieces.cend(); ++it) {
-        const int pieceIndex = it.key();
-        const Piece &piece = it.value();
-        if (!piece.edit || !piece.document || !piece.edit->isVisible()) {
-            continue;
-        }
-        QTextDocument *doc = piece.document->textDocument();
-        if (!doc) {
-            continue;
-        }
-        QAbstractTextDocumentLayout *docLayout = doc->documentLayout();
-        if (!docLayout) {
-            continue;
+    forVisibleLines([this](const VisibleLine &visible) {
+        const int lineNumber = visible.firstLineNumber + visible.block.blockNumber();
+        if (lineNumber > m_totalLineCount) {
+            return false;
         }
 
-        const qreal originY = piece.edit->mapToItem(this, QPointF(0, 0)).y();
-        const qreal editHeight = piece.edit->height();
-        if (originY + editHeight < 0 || originY > viewHeight) {
-            continue;
+        bool selected = false;
+        if (m_hasSelection && visible.piece >= m_startPiece && visible.piece <= m_endPiece) {
+            const int from = visible.piece == m_startPiece ? m_startPosition : 0;
+            const int to = visible.piece == m_endPiece && !m_allSelected ? m_endPosition : visible.block.document()->characterCount();
+            const int blockStart = visible.block.position();
+            const int blockEnd = blockStart + visible.block.length();
+            selected = from < to && std::max(from, blockStart) < std::min(to, blockEnd);
         }
 
-        bool pieceSelected = false;
-        int selFrom = 0;
-        int selTo = 0;
-        if (m_hasSelection && pieceIndex >= m_startPiece && pieceIndex <= m_endPiece) {
-            pieceSelected = true;
-            selFrom = pieceIndex == m_startPiece ? m_startPosition : 0;
-            const int docEnd = doc->characterCount();
-            if (m_allSelected) {
-                selTo = docEnd;
-            } else if (pieceIndex == m_endPiece) {
-                selTo = m_endPosition;
-            } else {
-                selTo = docEnd;
-            }
-        }
-
-        const qreal visibleTop = -originY;
-        const qreal visibleBottom = viewHeight - originY;
-
-        for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
-            const int lineNumber = piece.firstLineNumber + block.blockNumber();
-            if (lineNumber > m_totalLineCount) {
-                break;
-            }
-
-            const QRectF blockRect = docLayout->blockBoundingRect(block);
-            if (blockRect.bottom() < visibleTop) {
-                continue;
-            }
-            if (blockRect.top() > visibleBottom) {
-                break;
-            }
-
-            const QTextLayout *layout = block.layout();
-            if (!layout || layout->lineCount() == 0) {
-                continue;
-            }
-
-            const qreal blockTop = blockRect.top();
-            const int blockStart = block.position();
-            const int blockEnd = blockStart + block.length();
-            const bool selected = pieceSelected && selFrom < selTo && std::max(selFrom, blockStart) < std::min(selTo, blockEnd);
-
-            const int visualLines = layout->lineCount();
-            const int first = firstVisibleLine(layout, blockTop, visibleTop);
-            for (int row = first; row < visualLines; ++row) {
-                const QTextLine line = layout->lineAt(row);
-                const qreal rowTop = blockTop + line.y();
-                if (rowTop > visibleBottom) {
-                    break;
-                }
-                m_rows.append({
-                    originY + rowTop,
-                    originY + rowTop + line.ascent(),
-                    line.height(),
-                    lineNumber,
-                    row > 0,
-                    selected,
-                });
-            }
-        }
-    }
+        const qreal top = visible.origin.y() + visible.line.y();
+        m_rows.append({top, top + visible.line.ascent(), visible.line.height(), lineNumber, visible.row > 0, selected});
+        return true;
+    });
+    return true;
 }
 
-void LineNumberGutter::render()
+void LineNumberGutter::draw(QPainter &painter)
 {
-    if (!isVisible() || width() <= 0 || height() <= 0 || m_totalLineCount <= 0) {
-        m_rows.clear();
-        m_image = QImage();
-        update();
-        return;
-    }
+    painter.setRenderHint(QPainter::TextAntialiasing);
+    painter.setFont(m_font);
+    const QFontMetricsF numberMetrics(m_font);
 
-    collectRows();
+    QColor normalNumber = m_textColor;
+    normalNumber.setAlphaF(normalNumber.alphaF() * m_numberOpacity);
+    QColor normalArrow = m_textColor;
+    normalArrow.setAlphaF(normalArrow.alphaF() * m_arrowOpacity);
 
-    const qreal ratio = window() ? window()->effectiveDevicePixelRatio() : qApp->devicePixelRatio();
-    const QSize pixelSize(std::max(1, static_cast<int>(std::ceil(width() * ratio))), std::max(1, static_cast<int>(std::ceil(height() * ratio))));
-    QImage image(pixelSize, QImage::Format_ARGB32_Premultiplied);
-    image.setDevicePixelRatio(ratio);
-    image.fill(Qt::transparent);
-
-    if (!m_rows.isEmpty()) {
-        QPainter painter(&image);
-        painter.setRenderHint(QPainter::TextAntialiasing);
-        painter.setFont(m_font);
-
-        const QFontMetricsF numberMetrics(m_font);
-
-        QColor normalNumber = m_textColor;
-        normalNumber.setAlphaF(normalNumber.alphaF() * m_numberOpacity);
-        QColor normalArrow = m_textColor;
-        normalArrow.setAlphaF(normalArrow.alphaF() * m_arrowOpacity);
-
-        for (const Row &row : std::as_const(m_rows)) {
-            if (!row.wrapped) {
-                painter.setPen(row.selected ? m_highlightColor : normalNumber);
-                const QString label = QString::number(row.lineNumber);
-                painter.drawText(QPointF(width() - numberMetrics.horizontalAdvance(label), row.baseline), label);
-            } else {
-                drawWrapArrow(painter, width(), row.baseline, numberMetrics, row.selected ? m_highlightColor : normalArrow);
-            }
+    for (const Row &row : std::as_const(m_rows)) {
+        if (!row.wrapped) {
+            painter.setPen(row.selected ? m_highlightColor : normalNumber);
+            const QString label = QString::number(row.lineNumber);
+            painter.drawText(QPointF(width() - numberMetrics.horizontalAdvance(label), row.baseline), label);
+        } else {
+            drawWrapArrow(painter, width(), row.baseline, numberMetrics, row.selected ? m_highlightColor : normalArrow);
         }
     }
-
-    m_image = image;
-    update();
 }
