@@ -2,6 +2,8 @@
 #include "defaultsettings.h"
 #include "fixtures.h"
 #include "matchhighlights.h"
+#include "pdfpagematches.h"
+#include "pdfsearch.h"
 #include "popupwindow.h"
 #include "testenvironment.h"
 #include "textfile.h"
@@ -15,6 +17,8 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QJsonObject>
+#include <QPainter>
+#include <QPdfWriter>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
@@ -22,8 +26,11 @@
 #include <QStyleHints>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 
+#include <algorithm>
 #include <functional>
+#include <memory>
 
 using namespace Qt::StringLiterals;
 
@@ -120,6 +127,38 @@ QByteArray numberedLines(int count)
         content += "line " + QByteArray::number(i) + "\n";
     }
     return content;
+}
+
+QString writePdf(const QTemporaryDir &dir, const QString &name, const QList<QStringList> &pages)
+{
+    const QString path = dir.filePath(name);
+    QPdfWriter writer(path);
+    writer.setResolution(72);
+    QPainter painter(&writer);
+    painter.setFont(QFont(u"Noto Sans"_s, 10));
+    for (qsizetype page = 0; page < pages.size(); ++page) {
+        if (page > 0) {
+            writer.newPage();
+        }
+        for (qsizetype line = 0; line < pages.at(page).size(); ++line) {
+            painter.drawText(QPointF(20, 40 + 14 * line), pages.at(page).at(line));
+        }
+    }
+    return path;
+}
+
+QQuickItem *pdfPage(const Controller &controller, int index)
+{
+    return find(controller.window()->quickWindow()->contentItem(), [index](QQuickItem *item) {
+        return item->property("paper").value<QQuickItem *>() && item->property("index").toInt() == index;
+    });
+}
+
+QList<QRectF> matchBoxes(const Controller &controller, int index)
+{
+    const QQuickItem *page = pdfPage(controller, index);
+    const auto *matches = page ? page->findChild<PdfPageMatches *>(u"pdfPageMatches"_s) : nullptr;
+    return matches ? matches->boxes() : QList<QRectF>();
 }
 
 void saveOutput(const Controller &controller, const QString &name)
@@ -505,6 +544,142 @@ private Q_SLOTS:
         type(window, u"line 4000"_s);
         QVERIFY(notice(u"Only the first part of this file is shown and searched"_s));
         saveOutput(controller, u"search-truncated.png"_s);
+    }
+
+    void pdfSearchFindsPhrasesAcrossLinesAndPages()
+    {
+        QTemporaryDir dir;
+        const QString path = writePdf(dir, u"pages.pdf"_s, {{u"the quick brown"_s, u"fox and a Cat"_s}, {u"nothing here"_s}, {u"a cat, a brown  fox"_s}});
+        PdfSearch search;
+        search.setQuery(u"cat"_s);
+        search.setSource(QUrl::fromLocalFile(path));
+        QVERIFY(search.isRunning());
+        QTRY_VERIFY(!search.isRunning());
+        QCOMPARE(search.count(), 2);
+        QCOMPARE(search.current(), 0);
+        QCOMPARE(search.currentPiece(), 0);
+        search.next();
+        QCOMPARE(search.currentPiece(), 2);
+
+        search.setMatchCase(true);
+        QCOMPARE(search.count(), 1);
+        QCOMPARE(search.currentPiece(), 2);
+        search.setQuery(u"brown fox"_s);
+        QCOMPARE(search.count(), 2);
+        search.setQuery(u"(cat"_s);
+        QCOMPARE(search.count(), 0);
+        search.setQuery(u"cat,"_s);
+        QCOMPARE(search.count(), 1);
+        search.setSource({});
+        QCOMPARE(search.count(), 0);
+        QVERIFY(!search.isRunning());
+    }
+
+    void pdfSearchFindsWordsWhoseLettersAreOnTheirOwnLines()
+    {
+        QTemporaryDir dir;
+        const QString path = writePdf(dir, u"narrow.pdf"_s, {QStringList(50, u"the quick brown fox jumps over the lazy dog and keeps running"_s)});
+        PdfSearch search;
+        search.setSource(QUrl::fromLocalFile(path));
+        search.setQuery(u"lazy dog"_s);
+        QTRY_VERIFY(!search.isRunning());
+        QCOMPARE(search.count(), 50);
+        search.setQuery(u"Lazy"_s);
+        search.setMatchCase(true);
+        QCOMPARE(search.count(), 0);
+    }
+
+    void searchingALongPdfStartsWhileItIsStillRead()
+    {
+        QTemporaryDir dir;
+        const QString path = writePdf(
+            dir,
+            u"long.pdf"_s,
+            QList<QStringList>(150, QStringList(50, u"the quick brown fox jumps over the lazy dog and keeps running through the field all day long"_s)));
+        qint64 longest = 0;
+        QElapsedTimer timer;
+        QTimer ticker;
+        connect(&ticker, &QTimer::timeout, this, [&longest, &timer] {
+            longest = std::max(longest, timer.restart());
+        });
+        PdfSearch search;
+        search.setSource(QUrl::fromLocalFile(path));
+        timer.start();
+        ticker.start(0);
+        search.setQuery(u"dog"_s);
+        QTRY_VERIFY(search.current() == 0);
+        QVERIFY(search.isRunning());
+        QTRY_VERIFY_WITH_TIMEOUT(!search.isRunning(), 20000);
+        QCOMPARE(search.count(), 7500);
+        QCOMPARE(search.current(), 0);
+        QVERIFY2(longest < 300, qPrintable(QString::number(longest)));
+        qInfo() << "longest pause" << longest << "ms";
+
+        auto abandoned = std::make_unique<PdfSearch>();
+        abandoned->setSource(QUrl::fromLocalFile(path));
+        abandoned->setQuery(u"dog"_s);
+        abandoned.reset();
+    }
+
+    void ctrlFSearchesAPdfAndScrollsToTheMatch()
+    {
+        QTemporaryDir dir;
+        QList<QStringList> pages(6, {u"A page about dogs"_s});
+        pages[0] = {u"On the care of cats"_s, u"A cat will choose the warmest place in the room."_s, u"The cat waits."_s};
+        pages[4] = QStringList(40, u"filler"_s) << u"The last cat"_s;
+        Controller controller;
+        QVERIFY(showActive(controller, {writePdf(dir, u"cats.pdf"_s, pages)}));
+        QQuickWindow *window = controller.window()->quickWindow();
+        const QSize size = window->size();
+        QTest::keyClick(window, Qt::Key_F, Qt::ControlModifier);
+        type(window, u"cat"_s);
+        QTRY_COMPARE(result(controller), u"1 of 4"_s);
+        QTRY_COMPARE(matchBoxes(controller, 0).size(), 2);
+        QCOMPARE(copied(window), u"cat"_s);
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(result(controller), u"2 of 4"_s);
+        QTRY_COMPARE(matchBoxes(controller, 0).size(), 2);
+        saveOutput(controller, u"search-pdf.png"_s);
+
+        QTest::keyClick(window, Qt::Key_Return, Qt::ShiftModifier);
+        QTest::keyClick(window, Qt::Key_Return, Qt::ShiftModifier);
+        QCOMPARE(result(controller), u"4 of 4"_s);
+        const QQuickItem *page = pdfPage(controller, 4);
+        QVERIFY(page);
+        const auto highlights = page->property("highlights").value<QList<QRectF>>();
+        QCOMPARE(highlights.size(), 1);
+        const qreal zoom = page->property("zoom").toReal();
+        const QRectF box = page->property("paper").value<QQuickItem *>()->mapRectToScene(
+            QRectF(highlights.constFirst().topLeft() * zoom, highlights.constFirst().size() * zoom));
+        QVERIFY(box.top() >= 0);
+        QVERIFY(box.bottom() < named(controller, u"searchBar"_s)->mapToScene(QPointF(0, 0)).y());
+        QCOMPARE(window->size(), size);
+        QTRY_COMPARE(status(controller), u"ready"_s);
+
+        QTest::keyClick(window, Qt::Key_Escape);
+        QCOMPARE(result(controller), u"closed"_s);
+        QCOMPARE(copied(window), u"cat"_s);
+    }
+
+    void movingToAPdfScrollsToItsFirstMatch()
+    {
+        QTemporaryDir dir;
+        QList<QStringList> pages(12, {u"A page about dogs"_s});
+        pages[9] = {u"needle"_s};
+        Controller controller;
+        QVERIFY(showActive(controller, {write(dir, u"a.txt"_s, "needle\n"), writePdf(dir, u"b.pdf"_s, pages), fixture(u"pdf-password.pdf"_s)}));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QTest::keyClick(window, Qt::Key_F, Qt::ControlModifier);
+        type(window, u"needle"_s);
+        QTest::keyClick(window, Qt::Key_Down);
+        QTRY_COMPARE(result(controller), u"1 of 1"_s);
+        QTRY_VERIFY(pdfPage(controller, 9));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QTest::keyClick(window, Qt::Key_Down);
+        QTRY_COMPARE(status(controller), u"error"_s);
+        QCOMPARE(result(controller), u"closed"_s);
+        QTest::keyClick(window, Qt::Key_Space);
+        QTRY_VERIFY(!controller.window()->isVisible());
     }
 };
 

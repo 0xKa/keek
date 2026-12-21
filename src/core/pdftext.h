@@ -12,6 +12,9 @@
 #include <memory>
 
 class QPdfDocument;
+class QPdfSelection;
+
+QList<QRectF> joinedBoxes(const QPdfSelection &selection);
 
 class PdfText : public QObject
 {
@@ -50,10 +53,12 @@ private:
     struct Page {
         QString text;
         QList<Line> lines;
+        bool measured = false;
     };
 
     QPdfDocument *document();
     Page *page(int index);
+    Page *measuredPage(int index);
     QRectF characterBox(int pageIndex, Line &line, int index);
     int visibleCharacterNear(int pageIndex, Line &line, int index, int low, int high);
     bool isRightToLeft(int pageIndex, Line &line);

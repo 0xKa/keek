@@ -14,6 +14,7 @@ Item {
     required property real chosenZoom
     required property real settledZoom
     property list<rect> highlights
+    property PdfSearch search: null
     readonly property size points: page.document.pagePointSize(page.index)
     readonly property real zoom: page.chosenZoom > 0 ? page.chosenZoom * Metrics.pdfFullScale : page.fitted(page.pageWidth)
     readonly property real renderZoom: page.settledZoom > 0 ? page.settledZoom * Metrics.pdfFullScale : page.fitted(page.targetPageWidth)
@@ -29,6 +30,26 @@ Item {
     }
 
     height: Math.round(page.points.height * page.zoom)
+
+    component Mark: Rectangle {
+        id: mark
+
+        required property rect modelData
+        required property real factor
+
+        x: mark.modelData.x * mark.factor
+        y: mark.modelData.y * mark.factor
+        width: mark.modelData.width * mark.factor
+        height: mark.modelData.height * mark.factor
+    }
+
+    PdfPageMatches {
+        id: matches
+
+        objectName: "pdfPageMatches"
+        search: page.search
+        pageIndex: page.index
+    }
 
     Rectangle {
         id: sheet
@@ -58,17 +79,21 @@ Item {
         }
 
         Repeater {
+            model: matches.boxes
+
+            Mark {
+                factor: page.zoom
+                color: DesktopSettings.matchColor
+                opacity: Metrics.matchOpacity
+                radius: Metrics.matchRadius
+            }
+        }
+
+        Repeater {
             model: page.highlights
 
-            Rectangle {
-                id: highlight
-
-                required property rect modelData
-
-                x: highlight.modelData.x * page.zoom
-                y: highlight.modelData.y * page.zoom
-                width: highlight.modelData.width * page.zoom
-                height: highlight.modelData.height * page.zoom
+            Mark {
+                factor: page.zoom
                 color: page.palette.highlight
                 opacity: Metrics.pdfSelectionOpacity
             }

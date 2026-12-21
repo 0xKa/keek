@@ -9,6 +9,9 @@
 
 namespace
 {
+constexpr qreal sameLineOverlap = 0.5;
+constexpr qreal joinedGap = 0.5;
+
 bool isWordCharacter(QChar character)
 {
     return character.isLetterOrNumber() || character == u'_' || character.isMark();
@@ -24,6 +27,29 @@ qreal distanceOutside(qreal value, qreal low, qreal high)
     }
     return 0;
 }
+
+bool continuesLine(const QRectF &before, const QRectF &box)
+{
+    const qreal height = std::min(before.height(), box.height());
+    const qreal overlap = std::min(before.bottom(), box.bottom()) - std::max(before.top(), box.top());
+    const qreal gap = std::max(before.left(), box.left()) - std::min(before.right(), box.right());
+    return overlap > height * sameLineOverlap && gap < height * joinedGap;
+}
+}
+
+QList<QRectF> joinedBoxes(const QPdfSelection &selection)
+{
+    QList<QRectF> boxes;
+    const QList<QPolygonF> polygons = selection.bounds();
+    for (const QPolygonF &polygon : polygons) {
+        const QRectF box = polygon.boundingRect();
+        if (!boxes.isEmpty() && continuesLine(boxes.constLast(), box)) {
+            boxes.last() = boxes.constLast().united(box);
+        } else {
+            boxes.append(box);
+        }
+    }
+    return boxes;
 }
 
 PdfText::PdfText(QObject *parent)
@@ -77,25 +103,35 @@ PdfText::Page *PdfText::page(int index)
 
     Page page;
     page.text = pdf->getAllText(index).text();
-    const qsizetype size = page.text.size();
+    return &m_pages.insert(index, page).value();
+}
+
+PdfText::Page *PdfText::measuredPage(int index)
+{
+    Page *page = this->page(index);
+    if (!page || page->measured) {
+        return page;
+    }
+    page->measured = true;
+    const qsizetype size = page->text.size();
     qsizetype start = 0;
     while (start <= size) {
         qsizetype end = start;
-        while (end < size && page.text.at(end) != u'\r' && page.text.at(end) != u'\n') {
+        while (end < size && page->text.at(end) != u'\r' && page->text.at(end) != u'\n') {
             ++end;
         }
         qsizetype next = end;
         if (next < size) {
-            next += page.text.sliced(next).startsWith(u"\r\n") ? 2 : 1;
+            next += page->text.sliced(next).startsWith(u"\r\n") ? 2 : 1;
         }
         if (end > start) {
             Line line;
             line.start = int(start);
             line.end = int(end);
             line.next = int(next);
-            line.box = pdf->getSelectionAtIndex(index, line.start, line.end - line.start).boundingRectangle();
+            line.box = document()->getSelectionAtIndex(index, line.start, line.end - line.start).boundingRectangle();
             if (!line.box.isEmpty()) {
-                page.lines.append(line);
+                page->lines.append(line);
             }
         }
         if (next == end) {
@@ -103,7 +139,7 @@ PdfText::Page *PdfText::page(int index)
         }
         start = next;
     }
-    return &m_pages.insert(index, page).value();
+    return page;
 }
 
 QRectF PdfText::characterBox(int pageIndex, Line &line, int index)
@@ -155,7 +191,7 @@ int PdfText::length(int page)
 
 int PdfText::indexAt(int page, QPointF point)
 {
-    Page *found = this->page(page);
+    Page *found = measuredPage(page);
     if (!found || found->lines.isEmpty()) {
         return 0;
     }
@@ -223,7 +259,7 @@ QPoint PdfText::wordAt(int page, int index)
 
 QPoint PdfText::lineAt(int page, int index)
 {
-    const Page *found = this->page(page);
+    const Page *found = measuredPage(page);
     if (!found) {
         return {};
     }
@@ -259,11 +295,5 @@ QList<QRectF> PdfText::bounds(int page, int from, int to)
     if (end <= start) {
         return {};
     }
-    QList<QRectF> boxes;
-    const QList<QPolygonF> polygons = document()->getSelectionAtIndex(page, start, end - start).bounds();
-    boxes.reserve(polygons.size());
-    for (const QPolygonF &polygon : polygons) {
-        boxes.append(polygon.boundingRect());
-    }
-    return boxes;
+    return joinedBoxes(document()->getSelectionAtIndex(page, start, end - start));
 }

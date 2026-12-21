@@ -18,6 +18,7 @@ PreviewView {
     property int anchorIndex: 0
     property int cursorPage: -1
     property int cursorIndex: 0
+    property point revealedAt: Qt.point(0, 0)
     readonly property bool anchorFirst: view.anchorPage < view.cursorPage || (view.anchorPage === view.cursorPage && view.anchorIndex <= view.cursorIndex)
     readonly property int startPage: view.anchorFirst ? view.anchorPage : view.cursorPage
     readonly property int startIndex: view.anchorFirst ? view.anchorIndex : view.cursorIndex
@@ -61,6 +62,7 @@ PreviewView {
         view.anchorIndex = 0;
         view.cursorPage = last;
         view.cursorIndex = pdfText.length(last);
+        pdfSearch.startFrom(0, 0);
     }
 
     function pageAt(y: real): int {
@@ -88,7 +90,73 @@ PreviewView {
             view.anchorPage = view.cursorPage;
             view.anchorIndex = view.cursorIndex;
         }
+        pdfSearch.startFrom(view.startPage, view.startIndex);
         return true;
+    }
+
+    function clearSelection() {
+        view.anchorPage = -1;
+        view.cursorPage = -1;
+    }
+
+    function nextMatch() {
+        pdfSearch.next();
+    }
+
+    function previousMatch() {
+        pdfSearch.previous();
+    }
+
+    function startSearchHere() {
+        if (view.hasSelection) {
+            pdfSearch.startFrom(view.startPage, view.startIndex);
+            return;
+        }
+        const index = view.pageAt(0);
+        const page = list.itemAtIndex(index) as PdfPage;
+        const top = page !== null && page.zoom > 0 ? page.paper.mapFromItem(view, 0, 0).y / page.zoom : 0;
+        pdfSearch.startFrom(Math.max(0, index), top > 0 ? pdfText.indexAt(index, Qt.point(0, top)) : 0);
+    }
+
+    function selectMatch() {
+        view.anchorPage = pdfSearch.currentPiece;
+        view.anchorIndex = pdfSearch.currentStart;
+        view.cursorPage = pdfSearch.currentPiece;
+        view.cursorIndex = pdfSearch.currentEnd;
+        view.revealMatch();
+    }
+
+    function revealMatch() {
+        const index = pdfSearch.currentPiece;
+        if (index < 0 || !view.firstPageShown || list.height <= 0) {
+            return;
+        }
+        const boxes = pdfText.bounds(index, pdfSearch.currentStart, pdfSearch.currentEnd);
+        if (boxes.length === 0) {
+            return;
+        }
+        if (list.itemAtIndex(index) === null) {
+            list.positionViewAtIndex(index, ListView.Beginning);
+            list.forceLayout();
+        }
+        const page = list.itemAtIndex(index) as PdfPage;
+        if (page === null) {
+            return;
+        }
+        const box = page.paper.mapToItem(view, Qt.rect(boxes[0].x * page.zoom, boxes[0].y * page.zoom, boxes[0].width * page.zoom, boxes[0].height * page.zoom));
+        if (box.y < 0 || box.y + box.height > list.height) {
+            keyScroller.scrollBy(box.y - list.height * Metrics.matchRevealFraction);
+        }
+        if (view.scrollsSideways && (box.x < 0 || box.x + box.width > list.width)) {
+            keyScroller.scrollByX(box.x - list.width * Metrics.matchRevealFraction);
+        }
+        view.revealedAt = Qt.point(list.contentX, list.contentY);
+    }
+
+    function keepMatchInView() {
+        if (pdfSearch.current >= 0 && list.contentX === view.revealedAt.x && list.contentY === view.revealedAt.y) {
+            view.revealMatch();
+        }
     }
 
     function applyZoom(level: real, x: real, y: real) {
@@ -133,6 +201,22 @@ PreviewView {
         view.cursorIndex = line.y;
     }
 
+    onSearchTextChanged: {
+        if (view.searchText === "" && view.searching) {
+            view.clearSelection();
+        } else if (pdfSearch.query === "") {
+            view.startSearchHere();
+        }
+        pdfSearch.query = view.searchText;
+    }
+    onWidthChanged: followTimer.restart()
+    onHeightChanged: followTimer.restart()
+    onFirstPageShownChanged: revealTimer.restart()
+
+    searchable: pdfDocument.status === PdfDocument.Ready && pdfDocument.pageCount > 0
+    matchCount: pdfSearch.count
+    matchIndex: pdfSearch.current
+    searchRunning: pdfSearch.running
     presentable: pdfDocument.status === PdfDocument.Ready && (pdfDocument.pageCount === 0 || view.firstPageShown)
     ready: view.presentable && view.loadingPages === 0 && !view.zoomSettling
     zoomable: view.firstPageShown && view.pageWidth > 0
@@ -151,6 +235,20 @@ PreviewView {
             return;
         }
         event.accepted = keyScroller.handle(event);
+    }
+
+    Timer {
+        id: followTimer
+
+        interval: 0
+        onTriggered: view.keepMatchInView()
+    }
+
+    Timer {
+        id: revealTimer
+
+        interval: 0
+        onTriggered: view.revealMatch()
     }
 
     KeyScroller {
@@ -179,6 +277,15 @@ PreviewView {
         source: view.locked ? "" : view.source
     }
 
+    PdfSearch {
+        id: pdfSearch
+
+        source: view.locked ? "" : view.source
+        matchCase: view.searchMatchCase
+        onMatchChosen: view.selectMatch()
+        onMatchLost: view.clearSelection()
+    }
+
     ListView {
         id: list
 
@@ -202,6 +309,7 @@ PreviewView {
             chosenZoom: view.chosenZoom
             settledZoom: view.settledZoom
             highlights: view.highlightsIn(page.index)
+            search: pdfSearch
             onLoadingChanged: view.loadingPages += page.loading ? 1 : -1
             Component.onDestruction: {
                 if (page.loading) {

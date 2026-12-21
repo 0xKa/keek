@@ -269,8 +269,8 @@ PreviewView {
         }
         textSearch.query = view.searchText;
     }
-    onWidthChanged: Qt.callLater(view.keepMatchInView)
-    onHeightChanged: Qt.callLater(view.keepMatchInView)
+    onWidthChanged: followTimer.restart()
+    onHeightChanged: followTimer.restart()
 
     searchable: file.ready && file.pieceCount > 0
     matchCount: textSearch.count
@@ -297,6 +297,13 @@ PreviewView {
             return;
         }
         event.accepted = keyScroller.handle(event);
+    }
+
+    Timer {
+        id: followTimer
+
+        interval: 0
+        onTriggered: view.keepMatchInView()
     }
 
     KeyScroller {

@@ -77,7 +77,11 @@ qt_add_qml_module(keekcore
         matchhighlights.h
         memory.cpp
         memory.h
+        pdfpagematches.cpp
+        pdfpagematches.h
         pdfrenderer.cpp
+        pdfsearch.cpp
+        pdfsearch.h
         pdftext.cpp
         pdftext.h
         popupwindow.cpp

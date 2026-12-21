@@ -131,7 +131,7 @@ Item {
 
                 Label {
                     Kirigami.FormData.label: qsTr("Ctrl+F")
-                    text: qsTr("Search in a text file")
+                    text: qsTr("Search in a text file or a PDF")
                 }
 
                 Label {

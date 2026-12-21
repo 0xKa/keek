@@ -46,6 +46,7 @@ Rectangle {
         id: button
 
         required property string hint
+        required property color tint
 
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: Metrics.titleButtonSize
@@ -54,7 +55,7 @@ Rectangle {
         display: AbstractButton.IconOnly
         icon.width: Metrics.titleIconSize
         icon.height: Metrics.titleIconSize
-        icon.color: bar.palette.windowText
+        icon.color: button.tint
         ToolTip.visible: button.hovered
         ToolTip.delay: Metrics.toolTipDelay
         ToolTip.text: button.hint
@@ -144,6 +145,7 @@ Rectangle {
         }
 
         BarButton {
+            tint: bar.palette.windowText
             objectName: "searchMatchCase"
             display: AbstractButton.TextOnly
             checked: bar.matchCase
@@ -155,6 +157,7 @@ Rectangle {
         }
 
         BarButton {
+            tint: bar.palette.windowText
             objectName: "searchPrevious"
             enabled: bar.count > 0
             text: qsTr("Previous match")
@@ -164,6 +167,7 @@ Rectangle {
         }
 
         BarButton {
+            tint: bar.palette.windowText
             objectName: "searchNext"
             enabled: bar.count > 0
             text: qsTr("Next match")
@@ -173,6 +177,7 @@ Rectangle {
         }
 
         BarButton {
+            tint: bar.palette.windowText
             objectName: "searchClose"
             text: qsTr("Close the search")
             icon.name: "window-close"

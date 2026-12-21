@@ -33,6 +33,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | QML types | Register with `QML_ELEMENT` in the header and list the files in `src/core/CMakeLists.txt`. Add `QML_UNCREATABLE` when QML must not create the type. |
 | Errors | A function that can fail returns `bool` and fills a `QString *error`. No exceptions. |
 | Translation | Text shown in the popup goes through `tr()`. Command-line output, D-Bus error replies and log messages stay in plain English, so scripts and agents can match them. |
+| A new `QFutureWatcher` for each run | A watcher that is reused can still deliver the `finished` of the future it had before. `PdfSearch` took that for its own and gave up early. Keep it in a `std::unique_ptr` and make a new one. |
 | Formatting | `.clang-format` holds the style. Run `cmake --build --preset dev --target clang-format` before committing C++ changes. |
 | Logging | `qCInfo(lcKeek)` and `qCWarning(lcKeek)`. Never `qDebug()` or `std::cout` in the daemon; they break the JSON log. |
 | File-local helpers | Put them in an anonymous namespace, not `static`. |
@@ -58,6 +59,7 @@ It lists only what is specific to Keek or has already caused a bug here. When an
 | Centre `ListView` delegates from inside | A `ListView` places its delegates at x = 0. Make the delegate as wide as the list and centre the content inside it. |
 | Anchor a `Repeater`'s delegates by `id` | Write `summary.horizontalCenter`, not `parent.horizontalCenter`. A delegate loses its parent before it is destroyed, and the `parent` binding then runs once more and logs a TypeError, which fails the tests. |
 | No stale content | Set `cache: false` on an `Image`. `Popup.qml` unloads both preview slots when the popup hides, and every move loads a fresh view instead of changing the `source` of an existing one. |
+| Delay work with a `Timer`, not `Qt.callLater` | In a view, `Qt.callLater(view.method)` can run while the view is being destroyed and logs a TypeError. A `Timer` with `interval: 0` goes away with the view. |
 | Text for the user | Wrap it in `qsTr()`. |
 | Window scroll areas reach the edge | In the Keek window, a page's `ScrollView` fills the page without margins and sets `ScrollBar.vertical.policy: ScrollBar.AlwaysOn`. Put the margins inside, around the content. Breeze then docks the scrollbar at the window's edge and hides it when everything fits. The default policy draws a transient bar over the content that shows only on hover. |
 | Popup controls never take focus | In the popup's views, give every `Button`, `ToolButton` and `Slider` `focusPolicy: Qt.NoFocus`. A focused control would swallow Space and the arrows. The search field is the one exception. Controls in the Keek window keep their focus, so it works from the keyboard. |
