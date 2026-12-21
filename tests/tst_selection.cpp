@@ -1451,15 +1451,25 @@ private Q_SLOTS:
         QCOMPARE(flickable->property("contentY").toReal(), 0.0);
 
         const QPointF centre(window->width() / 2.0, window->height() / 2.0);
-        const qreal expectedNotch = 40.0 * std::max(1, QGuiApplication::styleHints()->wheelScrollLines());
+        const qreal expectedNotch = 60.0 * std::max(1, QGuiApplication::styleHints()->wheelScrollLines());
         QWheelEvent notch(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QCoreApplication::sendEvent(window, &notch);
         QTRY_VERIFY(std::abs(flickable->property("contentY").toReal() - expectedNotch) <= 1.0);
 
         const qreal beforePad = flickable->property("contentY").toReal();
-        QWheelEvent pad(centre, window->mapToGlobal(centre), QPoint(0, -50), QPoint(0, -100), Qt::NoButton, Qt::NoModifier, Qt::ScrollUpdate, false);
-        QCoreApplication::sendEvent(window, &pad);
-        QVERIFY(std::abs(flickable->property("contentY").toReal() - (beforePad + 90.0)) <= 1.0);
+        QWheelEvent begin(centre, window->mapToGlobal(centre), QPoint(), QPoint(), Qt::NoButton, Qt::NoModifier, Qt::ScrollBegin, false);
+        QCoreApplication::sendEvent(window, &begin);
+        for (int i = 0; i < 4; ++i) {
+            QWheelEvent pad(centre, window->mapToGlobal(centre), QPoint(0, -25), QPoint(0, -50), Qt::NoButton, Qt::NoModifier, Qt::ScrollUpdate, false);
+            QCoreApplication::sendEvent(window, &pad);
+            QTest::qWait(10);
+        }
+        const qreal atRelease = flickable->property("contentY").toReal();
+        QVERIFY(atRelease > beforePad + 200.0);
+        QWheelEvent end(centre, window->mapToGlobal(centre), QPoint(), QPoint(), Qt::NoButton, Qt::NoModifier, Qt::ScrollEnd, false);
+        QCoreApplication::sendEvent(window, &end);
+        QTRY_VERIFY(flickable->property("contentY").toReal() > atRelease + 50.0);
+        QTRY_VERIFY(!flickable->property("moving").toBool());
     }
 };
 
