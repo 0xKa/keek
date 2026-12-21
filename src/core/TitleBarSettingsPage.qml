@@ -36,7 +36,7 @@ WindowPage {
         }
 
         SettingDescription {
-            text: qsTr("Hiding a button does not turn off its shortcut. Search and Copy show only for files that support them. You can also right-click the popup's title bar.")
+            text: qsTr("Hiding a button does not turn off its shortcut. Search, Source and Copy show only for files that support them. You can also right-click the popup's title bar.")
         }
     }
 }

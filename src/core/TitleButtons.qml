@@ -6,6 +6,8 @@ QtObject {
         switch (name) {
         case "search":
             return qsTr("Search");
+        case "source":
+            return qsTr("Source");
         case "copy":
             return qsTr("Copy");
         case "pin":
@@ -20,6 +22,8 @@ QtObject {
         switch (name) {
         case "search":
             return "edit-find";
+        case "source":
+            return "format-text-code";
         case "copy":
             return "edit-copy";
         case "pin":
@@ -34,6 +38,8 @@ QtObject {
         switch (name) {
         case "search":
             return qsTr("Ctrl+F");
+        case "source":
+            return qsTr("Ctrl+U");
         case "pin":
             return qsTr("P");
         case "close":

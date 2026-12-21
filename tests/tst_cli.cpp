@@ -127,6 +127,9 @@ private Q_SLOTS:
         QTest::newRow("hide with argument") << QStringList{u"hide"_s, u"x"_s};
         QTest::newRow("next with argument") << QStringList{u"next"_s, u"x"_s};
         QTest::newRow("pin with an unknown mode") << QStringList{u"pin"_s, u"x"_s};
+        QTest::newRow("pin with two modes") << QStringList{u"pin"_s, u"on"_s, u"off"_s};
+        QTest::newRow("source with an unknown mode") << QStringList{u"source"_s, u"x"_s};
+        QTest::newRow("source with two modes") << QStringList{u"source"_s, u"on"_s, u"off"_s};
         QTest::newRow("search without a text") << QStringList{u"search"_s};
         QTest::newRow("search with an empty text") << QStringList{u"search"_s, QString()};
         QTest::newRow("search with two texts") << QStringList{u"search"_s, u"a"_s, u"b"_s};
@@ -135,7 +138,6 @@ private Q_SLOTS:
         QTest::newRow("zoom without a level") << QStringList{u"zoom"_s};
         QTest::newRow("zoom with an unknown level") << QStringList{u"zoom"_s, u"big"_s};
         QTest::newRow("zoom with a negative level") << QStringList{u"zoom"_s, u"-50"_s};
-        QTest::newRow("pin with two modes") << QStringList{u"pin"_s, u"on"_s, u"off"_s};
     }
 
     void usageErrors()
@@ -348,6 +350,35 @@ private Q_SLOTS:
         QCOMPARE(keek({u"show"_s, m_fileA}).exitCode, 0);
     }
 
+    void sourceShowsInTheState()
+    {
+        const QString path = m_dir.filePath(u"readme.md"_s);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("# Hello\n");
+        file.close();
+        QCOMPARE(keek({u"show"_s, path}).exitCode, 0);
+        QTRY_COMPARE(state()["status"_L1].toString(), u"ready"_s);
+        QCOMPARE(state()["renderer"_L1].toString(), u"markdown"_s);
+        QCOMPARE(state()["source"_L1].toBool(), false);
+        QCOMPARE(keek({u"source"_s}).exitCode, 0);
+        QTRY_COMPARE(state()["renderer"_L1].toString(), u"text"_s);
+        QCOMPARE(state()["source"_L1].toBool(), true);
+        QCOMPARE(keek({u"source"_s, u"toggle"_s}).exitCode, 0);
+        QTRY_COMPARE(state()["renderer"_L1].toString(), u"markdown"_s);
+        QCOMPARE(state()["source"_L1].toBool(), false);
+        QCOMPARE(keek({u"source"_s, u"toggle"_s}).exitCode, 0);
+        QTRY_COMPARE(state()["renderer"_L1].toString(), u"text"_s);
+        QCOMPARE(keek({u"source"_s, u"off"_s}).exitCode, 0);
+        QTRY_COMPARE(state()["renderer"_L1].toString(), u"markdown"_s);
+        QCOMPARE(keek({u"show"_s, m_fileA}).exitCode, 0);
+        QTRY_COMPARE(state()["status"_L1].toString(), u"ready"_s);
+        QVERIFY(state()["source"_L1].isNull());
+        const Result unsupported = keek({u"source"_s});
+        QCOMPARE(unsupported.exitCode, 3);
+        QVERIFY(unsupported.err.contains("no source view"_L1));
+    }
+
     void screenshotWritesAnImage()
     {
         const QString file = m_dir.filePath(u"popup.png"_s);
@@ -391,6 +422,13 @@ private Q_SLOTS:
     void pinFailsWhenHidden()
     {
         const Result result = keek({u"pin"_s});
+        QCOMPARE(result.exitCode, 3);
+        QVERIFY(result.err.contains("not visible"_L1));
+    }
+
+    void sourceFailsWhenHidden()
+    {
+        const Result result = keek({u"source"_s});
         QCOMPARE(result.exitCode, 3);
         QVERIFY(result.err.contains("not visible"_L1));
     }

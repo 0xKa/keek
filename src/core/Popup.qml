@@ -300,6 +300,13 @@ Rectangle {
             event.accepted = true;
             return;
         }
+        if (event.key === Qt.Key_U && modifiers === Qt.ControlModifier) {
+            if (!event.isAutoRepeat && root.controller.canShowSource) {
+                root.controller.showingSource = !root.controller.showingSource;
+            }
+            event.accepted = true;
+            return;
+        }
         if ((modifiers & ~Qt.ShiftModifier) === Qt.ControlModifier && root.handleZoomKey(event.key)) {
             event.accepted = true;
             return;
@@ -346,7 +353,7 @@ Rectangle {
     readonly property bool showsPosition: TitleBarSettings.showPosition && root.controller.count > 1
     readonly property real titleInset: Math.max(Metrics.resizeEdgeSize + titleButtons.width, root.showsPosition ? Metrics.resizeEdgeSize + Metrics.titleSpacing + widestPosition.advanceWidth : 0) + Metrics.titleSpacing
     readonly property bool copiesText: root.view !== null && root.view.copiesText && !root.failed
-    readonly property list<string> unusableButtons: [root.searchable ? "" : "search", root.copiesText ? "" : "copy"].filter(name => name !== "")
+    readonly property list<string> unusableButtons: [root.searchable ? "" : "search", root.controller.canShowSource && !root.failed ? "" : "source", root.copiesText ? "" : "copy"].filter(name => name !== "")
     readonly property list<string> shownButtons: TitleBarSettings.buttonOrder.filter(name => !TitleBarSettings.hiddenButtons.includes(name) && !root.unusableButtons.includes(name))
     property bool textCopied: false
 
@@ -478,6 +485,16 @@ Rectangle {
                     root.openSearch();
                 }
             }
+        }
+
+        TitleButton {
+            name: "source"
+            shownButtons: root.shownButtons
+            checked: root.controller.showingSource
+            text: root.controller.showingSource ? qsTr("Formatted") : qsTr("Source")
+            icon.color: root.palette.windowText
+            ToolTip.text: root.controller.showingSource ? qsTr("Show it formatted (Ctrl+U)") : qsTr("Show the source (Ctrl+U)")
+            onClicked: root.controller.showingSource = !root.controller.showingSource
         }
 
         TitleButton {

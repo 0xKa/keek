@@ -1407,27 +1407,27 @@ private Q_SLOTS:
 
         QVERIFY(!partOf(u"search"_s, u"up"_s)->isEnabled());
         QVERIFY(!partOf(u"close"_s, u"down"_s)->isEnabled());
-        click(window, partOf(u"copy"_s, u"up"_s));
-        const QStringList copyFirst = {u"copy"_s, u"search"_s, u"pin"_s, u"close"_s};
-        QTRY_COMPARE(rowOrder(), copyFirst);
-        QVERIFY(!partOf(u"copy"_s, u"up"_s)->isEnabled());
-        QVERIFY(partOf(u"copy"_s, u"down"_s)->hasActiveFocus());
+        click(window, partOf(u"source"_s, u"up"_s));
+        const QStringList sourceFirst = {u"source"_s, u"search"_s, u"copy"_s, u"pin"_s, u"close"_s};
+        QTRY_COMPARE(rowOrder(), sourceFirst);
+        QVERIFY(!partOf(u"source"_s, u"up"_s)->isEnabled());
+        QVERIFY(partOf(u"source"_s, u"down"_s)->hasActiveFocus());
         QTest::keyClick(window, Qt::Key_Space);
         QTRY_COMPARE(rowOrder(), TitleBarSettings::defaultButtonOrder());
-        QVERIFY(partOf(u"copy"_s, u"down"_s)->hasActiveFocus());
+        QVERIFY(partOf(u"source"_s, u"down"_s)->hasActiveFocus());
         QVERIFY(!apply->isEnabled());
 
         const QQuickItem *handle = partOf(u"close"_s, u"drag"_s);
         QPoint point = handle->mapToScene(QPointF(handle->width() / 2, handle->height() / 2)).toPoint();
         const int rowHeight = qRound(rowOf(u"close"_s)->height());
         QTest::mousePress(window, Qt::LeftButton, {}, point);
-        for (int moved = 0; moved < 3 * rowHeight; moved += 6) {
+        for (int moved = 0; moved < 4 * rowHeight; moved += 6) {
             point.ry() -= 6;
             QTest::mouseMove(window, point);
             QTest::qWait(1);
         }
         QTest::mouseRelease(window, Qt::LeftButton, {}, point);
-        const QStringList closeFirst = {u"close"_s, u"search"_s, u"copy"_s, u"pin"_s};
+        const QStringList closeFirst = {u"close"_s, u"search"_s, u"source"_s, u"copy"_s, u"pin"_s};
         QTRY_COMPARE(rowOrder(), closeFirst);
         click(window, partOf(u"pin"_s, u"shown"_s));
         QVERIFY(apply->isEnabled());

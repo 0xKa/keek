@@ -30,7 +30,7 @@ TitleBarSettings::TitleBarSettings(QObject *parent)
 
 QStringList TitleBarSettings::defaultButtonOrder()
 {
-    return {u"search"_s, u"copy"_s, u"pin"_s, u"close"_s};
+    return {u"search"_s, u"source"_s, u"copy"_s, u"pin"_s, u"close"_s};
 }
 
 QStringList TitleBarSettings::completeOrder(const QStringList &names)

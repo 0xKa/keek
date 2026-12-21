@@ -203,6 +203,11 @@ WindowPage {
             keys: qsTr("Ctrl+A")
             action: qsTr("Select all the text in a text file or a PDF")
         }
+
+        KeyRow {
+            keys: qsTr("Ctrl+U")
+            action: qsTr("Switch a Markdown file between formatted and source")
+        }
     }
 
     PageSection {

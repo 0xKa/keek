@@ -408,7 +408,7 @@ The Dolphin checkbox on the General page, "Select the last file shown", is `Sele
 
 ```ini
 [TitleBar]
-Order=search,copy,pin,close
+Order=search,source,copy,pin,close
 Hidden=pin
 ShowPosition=true
 ```
@@ -448,6 +448,7 @@ The Audio and video page shows the two mute settings from `[Media]`. Pressing M 
 | Drag on an image | Move around it when it is larger than the popup. |
 | Drag the scroll bar | Scroll a text file, a PDF or a zoomed image. Clicking the bar's track jumps there. |
 | Ctrl + A | Select all the text in a text file or a PDF, or in the search field while it is open. |
+| Ctrl + U | Switch a Markdown file between formatted and source. |
 | Ctrl + F | Search in a text file or a PDF, starting with the selected text if it is on one line. |
 | Enter or F3, Shift + Enter or Shift + F3 | While searching, go to the next or the previous match. |
 | Alt + C | While searching, match upper and lower case, or stop matching it. |
@@ -536,6 +537,7 @@ Enter asks KWin for an activation token, so the application that opens gets focu
 | `keek next` | Show the next file, as ↓ does. It fails if the popup is hidden. |
 | `keek previous` | Show the previous file, as ↑ does. It fails if the popup is hidden. |
 | `keek pin [on\|off\|toggle]` | Pin the popup, unpin it, or switch, as P does. With no argument it pins. It fails if the popup is hidden. |
+| `keek source [on\|off\|toggle]` | Show a Markdown file as source or formatted, or switch, as Ctrl + U does. With no argument it shows source. It fails if the popup is hidden or the file has no source view. |
 | `keek zoom in\|out\|reset\|<percent>` | Zoom the image, PDF or text file, as Ctrl + +, - and 0 do, or to a percentage such as `150`. It fails if the popup is hidden or the preview does not zoom. |
 | `keek search [--match-case] <text>` | Search the text file or PDF, opening the search bar. Put `--` before a text that starts with `--`. It fails if the popup is hidden or the preview cannot be searched. |
 | `keek search --next\|--previous\|--close` | Go to the next or previous match, or close the search bar. It fails if no search is open. |
@@ -583,6 +585,7 @@ Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain 
 | `renderer` | The renderer for `file`: `image`, `pdf`, `markdown`, `text`, `audio`, `video`, `folder`, `archive` or `fallback`, or `null`. |
 | `mimeType` | The MIME type of `file`, or `null`. |
 | `notice` | Why the fallback view is showing a file another renderer gave up on, such as a video that cannot be played, or `null`. |
+| `source` | Whether a Markdown file is shown as source (`true`) or formatted (`false`), or `null` when hidden or not a Markdown file that can switch. |
 | `zoom` | The zoom in percent, or `null` when the popup is hidden or the preview does not zoom. |
 | `search` | The open search, or `null`: its `text`, `matchCase`, the `count` of matches, the `current` one from 0 or `null`, and `running` while a PDF is still being read. |
 | `width`, `height` | The popup's size. |
@@ -595,7 +598,7 @@ Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain 
 - **Service:** `io.github._0xKa.keek`
 - **Object:** `/Keek`
 - **Interface:** `io.github._0xKa.keek.Keek`
-- **Methods:** `Show(as paths, s activationToken)`, `Toggle(as paths, s activationToken)`, `Hide()`, `Next()`, `Previous()`, `SetPinned(b pinned)`, `TogglePinned()`, `ZoomIn()`, `ZoomOut()`, `SetZoom(i percent)` (0 resets it), `Search(s text, b matchCase)`, `NextMatch()`, `PreviousMatch()`, `CloseSearch()`, `State() → s`, `Screenshot(s file)`, `OpenWindow(s activationToken)`, `ScreenshotWindow(s file)`, `Quit()`
+- **Methods:** `Show(as paths, s activationToken)`, `Toggle(as paths, s activationToken)`, `Hide()`, `Next()`, `Previous()`, `SetPinned(b pinned)`, `TogglePinned()`, `SetSource(b source)`, `ToggleSource()`, `ZoomIn()`, `ZoomOut()`, `SetZoom(i percent)` (0 resets it), `Search(s text, b matchCase)`, `NextMatch()`, `PreviousMatch()`, `CloseSearch()`, `State() → s`, `Screenshot(s file)`, `OpenWindow(s activationToken)`, `ScreenshotWindow(s file)`, `Quit()`
 
 Only one `keekd` can own the service name. A second one logs "keekd is already running" and exits with code 1.
 

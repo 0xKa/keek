@@ -26,6 +26,8 @@ public Q_SLOTS:
     void Previous();
     void SetPinned(bool pinned);
     void TogglePinned();
+    void SetSource(bool source);
+    void ToggleSource();
     void ZoomIn();
     void ZoomOut();
     void SetZoom(int percent);

@@ -33,6 +33,8 @@ class Controller : public QObject
     Q_PROPERTY(QString rendererComponent READ rendererComponent NOTIFY previewChanged FINAL)
     Q_PROPERTY(bool showing READ isShowing NOTIFY showingChanged FINAL)
     Q_PROPERTY(bool pinned READ isPinned WRITE setPinned NOTIFY pinnedChanged FINAL)
+    Q_PROPERTY(bool canShowSource READ canShowSource NOTIFY previewChanged FINAL)
+    Q_PROPERTY(bool showingSource READ isShowingSource WRITE setShowingSource NOTIFY showingSourceChanged FINAL)
 
 public:
     using FileOpener = std::function<void(const QString &file, const QString &activationToken)>;
@@ -57,6 +59,9 @@ public:
     bool isShowing() const;
     bool isPinned() const;
     void setPinned(bool pinned);
+    bool canShowSource() const;
+    bool isShowingSource() const;
+    void setShowingSource(bool source);
 
     void show(const QStringList &paths, const QString &activationToken = {});
     void toggle(const QStringList &paths, const QString &activationToken = {});
@@ -73,6 +78,8 @@ public:
     void setDolphinSelector(DolphinSelector selector);
     bool zoomBy(int steps, QString *error = nullptr);
     bool zoomTo(int percent, QString *error = nullptr);
+    bool setSource(bool source, QString *error = nullptr);
+    bool toggleSource(QString *error = nullptr);
     bool search(const QString &text, bool matchCase = false, QString *error = nullptr);
     bool nextMatch(QString *error = nullptr);
     bool previousMatch(QString *error = nullptr);
@@ -88,6 +95,7 @@ Q_SIGNALS:
     void previewChanged();
     void showingChanged();
     void pinnedChanged();
+    void showingSourceChanged();
     void stopRequested();
 
 private:
@@ -123,6 +131,8 @@ private:
     bool m_hadActivationToken = false;
     bool m_showing = false;
     bool m_pinned = false;
+    bool m_canShowSource = false;
+    bool m_sourcePreferred = false;
     quint64 m_popupGeneration = 0;
     int m_openingFiles = 0;
     QTimer m_idleTimer;

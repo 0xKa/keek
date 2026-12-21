@@ -46,6 +46,8 @@ void printUsage(QTextStream &out)
            "  next                Show the next file\n"
            "  previous            Show the previous file\n"
            "  pin [on|off|toggle] Keep the popup open when it loses focus (default: on)\n"
+           "  source [on|off|toggle]\n"
+           "                      Show a Markdown file as source or formatted (default: on)\n"
            "  zoom <in|out|reset|percent>\n"
            "                      Zoom an image, a PDF or a text file, such as zoom 150\n"
            "  search [--match-case] <text>\n"
@@ -310,6 +312,17 @@ int main(int argc, char **argv)
             return call(u"TogglePinned"_s);
         }
         return call(u"SetPinned"_s, {mode == "on"_L1});
+    }
+
+    if (command == "source"_L1) {
+        const QString mode = arguments.value(0, u"on"_s);
+        if (arguments.size() > 1 || (mode != "on"_L1 && mode != "off"_L1 && mode != "toggle"_L1)) {
+            return usageError(u"source takes on, off or toggle"_s);
+        }
+        if (mode == "toggle"_L1) {
+            return call(u"ToggleSource"_s);
+        }
+        return call(u"SetSource"_s, {mode == "on"_L1});
     }
 
     if (command == "zoom"_L1) {

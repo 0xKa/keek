@@ -616,13 +616,13 @@ private Q_SLOTS:
     {
         TitleBarSettings *settings = TitleBarSettings::instance();
         restoreDefaultSettings();
-        const QStringList defaults = {u"search"_s, u"copy"_s, u"pin"_s, u"close"_s};
+        const QStringList defaults = {u"search"_s, u"source"_s, u"copy"_s, u"pin"_s, u"close"_s};
         QCOMPARE(settings->buttonOrder(), defaults);
         QCOMPARE(settings->hiddenButtons(), QStringList());
         QVERIFY(settings->showsPosition());
 
         QSignalSpy changed(settings, &TitleBarSettings::changed);
-        const QStringList order = {u"close"_s, u"pin"_s, u"search"_s, u"copy"_s};
+        const QStringList order = {u"close"_s, u"pin"_s, u"search"_s, u"source"_s, u"copy"_s};
         settings->setButtonOrder(order);
         settings->setHiddenButtons({u"pin"_s, u"copy"_s});
         settings->setShowPosition(false);
@@ -641,12 +641,13 @@ private Q_SLOTS:
     {
         QTest::addColumn<QStringList>("names");
         QTest::addColumn<QStringList>("order");
-        QTest::newRow("nothing saved") << QStringList() << QStringList{u"search"_s, u"copy"_s, u"pin"_s, u"close"_s};
-        QTest::newRow("unknown and repeated names") << QStringList{u"close"_s, u"gone"_s, u"close"_s, u"search"_s, u"copy"_s, u"pin"_s}
-                                                    << QStringList{u"close"_s, u"search"_s, u"copy"_s, u"pin"_s};
+        QTest::newRow("nothing saved") << QStringList() << QStringList{u"search"_s, u"source"_s, u"copy"_s, u"pin"_s, u"close"_s};
+        QTest::newRow("unknown and repeated names") << QStringList{u"close"_s, u"gone"_s, u"close"_s, u"search"_s, u"source"_s, u"copy"_s, u"pin"_s}
+                                                    << QStringList{u"close"_s, u"search"_s, u"source"_s, u"copy"_s, u"pin"_s};
         QTest::newRow("a new button follows its usual neighbour")
-            << QStringList{u"close"_s, u"search"_s, u"pin"_s} << QStringList{u"close"_s, u"search"_s, u"copy"_s, u"pin"_s};
-        QTest::newRow("a new first button") << QStringList{u"pin"_s, u"copy"_s, u"close"_s} << QStringList{u"search"_s, u"pin"_s, u"copy"_s, u"close"_s};
+            << QStringList{u"close"_s, u"search"_s, u"copy"_s, u"pin"_s} << QStringList{u"close"_s, u"search"_s, u"source"_s, u"copy"_s, u"pin"_s};
+        QTest::newRow("a new first button") << QStringList{u"pin"_s, u"source"_s, u"copy"_s, u"close"_s}
+                                            << QStringList{u"search"_s, u"pin"_s, u"source"_s, u"copy"_s, u"close"_s};
     }
 
     void titleBarSettingsAcceptAnyButtonNames()

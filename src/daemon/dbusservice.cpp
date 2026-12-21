@@ -81,6 +81,22 @@ void DBusService::TogglePinned()
     m_controller->setPinned(!m_controller->isPinned());
 }
 
+void DBusService::SetSource(bool source)
+{
+    QString error;
+    if (!m_controller->setSource(source, &error) && calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, error);
+    }
+}
+
+void DBusService::ToggleSource()
+{
+    QString error;
+    if (!m_controller->toggleSource(&error) && calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, error);
+    }
+}
+
 void DBusService::ZoomIn()
 {
     zoomBy(1);

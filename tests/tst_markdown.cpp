@@ -284,6 +284,69 @@ private Q_SLOTS:
         }));
         QVERIFY(edit->property("contentHeight").toReal() > beforeHeight);
     }
+
+    void switchesBetweenFormattedAndSource()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString first = writeFile(dir, u"a.md"_s, "# First\n\nBody.\n");
+        const QString second = writeFile(dir, u"b.md"_s, "# Second\n\nMore.\n");
+        const QString plain = writeFile(dir, u"c.txt"_s, "plain text\n");
+        QVERIFY(!first.isEmpty() && !second.isEmpty() && !plain.isEmpty());
+
+        Controller controller;
+        QVERIFY(showActive(controller, {first, second, plain}));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QCOMPARE(controller.state()["renderer"_L1].toString(), u"markdown"_s);
+        QCOMPARE(controller.state()["source"_L1].toBool(), false);
+        QQuickItem *sourceButton = named(controller, u"source"_s);
+        QVERIFY(sourceButton != nullptr);
+        QVERIFY(!sourceButton->property("checked").toBool());
+
+        QTest::keyClick(window, Qt::Key_U, Qt::ControlModifier);
+        QVERIFY(QTest::qWaitFor([&controller] {
+            return status(controller) == u"ready"_s && controller.state()["renderer"_L1].toString() == u"text"_s;
+        }));
+        QCOMPARE(controller.state()["source"_L1].toBool(), true);
+        QVERIFY(sourceButton->property("checked").toBool());
+
+        QVERIFY(controller.next());
+        QVERIFY(QTest::qWaitFor([&controller, &second] {
+            return status(controller) == u"ready"_s && controller.currentFile() == second;
+        }));
+        QCOMPARE(controller.state()["renderer"_L1].toString(), u"text"_s);
+        QCOMPARE(controller.state()["source"_L1].toBool(), true);
+
+        QVERIFY(controller.next());
+        QVERIFY(QTest::qWaitFor([&controller, &plain] {
+            return status(controller) == u"ready"_s && controller.currentFile() == plain;
+        }));
+        QCOMPARE(controller.state()["renderer"_L1].toString(), u"text"_s);
+        QVERIFY(controller.state()["source"_L1].isNull());
+        QVERIFY(named(controller, u"source"_s) == nullptr);
+
+        QVERIFY(controller.previous());
+        QVERIFY(QTest::qWaitFor([&controller, &second] {
+            return status(controller) == u"ready"_s && controller.currentFile() == second;
+        }));
+        QCOMPARE(controller.state()["renderer"_L1].toString(), u"text"_s);
+        QCOMPARE(controller.state()["source"_L1].toBool(), true);
+
+        click(window, named(controller, u"source"_s));
+        QVERIFY(QTest::qWaitFor([&controller] {
+            return status(controller) == u"ready"_s && controller.state()["renderer"_L1].toString() == u"markdown"_s;
+        }));
+        QCOMPARE(controller.state()["source"_L1].toBool(), false);
+
+        QTest::keyClick(window, Qt::Key_U, Qt::ControlModifier);
+        QVERIFY(QTest::qWaitFor([&controller] {
+            return status(controller) == u"ready"_s && controller.state()["source"_L1].toBool();
+        }));
+        controller.hide();
+        QVERIFY(showActive(controller, {first}));
+        QCOMPARE(controller.state()["renderer"_L1].toString(), u"markdown"_s);
+        QCOMPARE(controller.state()["source"_L1].toBool(), false);
+    }
 };
 
 QTEST_MAIN(MarkdownTest)

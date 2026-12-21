@@ -78,6 +78,13 @@ Controller::Controller(QObject *parent)
         } else {
             setShowing(false);
             setPinned(false);
+            if (m_sourcePreferred) {
+                const bool wasShowingSource = isShowingSource();
+                m_sourcePreferred = false;
+                if (wasShowingSource) {
+                    Q_EMIT showingSourceChanged();
+                }
+            }
             m_releaseTimer.start();
         }
         updateIdleTimer();
@@ -184,6 +191,49 @@ void Controller::setPinned(bool pinned)
     Q_EMIT pinnedChanged();
 }
 
+bool Controller::canShowSource() const
+{
+    return m_canShowSource;
+}
+
+bool Controller::isShowingSource() const
+{
+    return m_canShowSource && m_sourcePreferred;
+}
+
+void Controller::setShowingSource(bool source)
+{
+    if (!m_window->isVisible() || !m_canShowSource) {
+        return;
+    }
+    setSource(source);
+}
+
+bool Controller::setSource(bool source, QString *error)
+{
+    if (!m_window->isVisible()) {
+        return fail(u"The popup is not visible"_s, error);
+    }
+    if (!m_canShowSource) {
+        return fail(u"This preview has no source view"_s, error);
+    }
+    if (m_sourcePreferred == source) {
+        return true;
+    }
+    m_sourcePreferred = source;
+    m_notice.clear();
+    m_renderer = &m_registry.named(source ? u"text" : u"markdown");
+    qCInfo(lcKeek).noquote() << (source ? "source" : "formatted") << currentFile();
+    Q_EMIT showingSourceChanged();
+    Q_EMIT previewChanged();
+    return true;
+}
+
+bool Controller::toggleSource(QString *error)
+{
+    return setSource(!m_sourcePreferred, error);
+}
+
 void Controller::setShowing(bool showing)
 {
     if (m_showing == showing) {
@@ -217,10 +267,12 @@ void Controller::show(const QStringList &paths, const QString &activationToken)
 
 void Controller::selectCurrent()
 {
+    const bool wasShowingSource = isShowingSource();
     m_previewTimer.stop();
     m_previewFile = currentFile();
     m_fileError.clear();
     m_notice.clear();
+    m_canShowSource = false;
     const QFileInfo info(m_previewFile);
     if (!info.exists()) {
         m_renderer = &m_registry.fallback();
@@ -230,11 +282,23 @@ void Controller::selectCurrent()
         const RendererRegistry::Match match = m_registry.select(m_previewFile);
         m_mimeType = match.mimeType;
         if (info.isReadable()) {
-            m_renderer = isTooLargeToFormat(*match.renderer, info) ? &m_registry.named(u"text") : match.renderer;
+            if (match.renderer->id == "markdown"_L1) {
+                if (isTooLargeToFormat(*match.renderer, info)) {
+                    m_renderer = &m_registry.named(u"text");
+                } else {
+                    m_canShowSource = true;
+                    m_renderer = m_sourcePreferred ? &m_registry.named(u"text") : match.renderer;
+                }
+            } else {
+                m_renderer = match.renderer;
+            }
         } else {
             m_renderer = &m_registry.fallback();
             m_fileError = info.isDir() ? tr("You do not have permission to open this folder.") : tr("You do not have permission to read this file.");
         }
+    }
+    if (isShowingSource() != wasShowingSource) {
+        Q_EMIT showingSourceChanged();
     }
     Q_EMIT previewChanged();
 }
@@ -359,6 +423,13 @@ void Controller::closePopup()
     m_window->hide();
     setShowing(false);
     setPinned(false);
+    if (m_sourcePreferred) {
+        const bool wasShowingSource = isShowingSource();
+        m_sourcePreferred = false;
+        if (wasShowingSource) {
+            Q_EMIT showingSourceChanged();
+        }
+    }
     qCInfo(lcKeek) << "hide";
 }
 
@@ -601,6 +672,7 @@ QJsonObject Controller::state() const
         {u"renderer"_s, hasFile ? QJsonValue(m_renderer->id) : QJsonValue()},
         {u"mimeType"_s, m_mimeType.isValid() ? QJsonValue(m_mimeType.name()) : QJsonValue()},
         {u"notice"_s, m_notice.isEmpty() ? QJsonValue() : QJsonValue(m_notice)},
+        {u"source"_s, m_window->isVisible() && m_canShowSource ? QJsonValue(m_sourcePreferred) : QJsonValue()},
         {u"zoom"_s, zoom > 0 ? QJsonValue(zoom) : QJsonValue()},
         {u"search"_s, search.isEmpty() ? QJsonValue() : QJsonValue(search)},
         {u"width"_s, size.width()},
