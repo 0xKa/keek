@@ -34,6 +34,12 @@ constexpr QChar wordJoiner(0x2060);
 constexpr int htmlQuoteIndent = 40;
 constexpr qreal listIndent = 28;
 constexpr qreal tableMargin = 12;
+constexpr qreal alignedImageMaxPercent = 99;
+
+bool needsImageSpacer(const QTextBlock &block)
+{
+    return (block.blockFormat().alignment() & (Qt::AlignHCenter | Qt::AlignRight)) || block.textDirection() == Qt::RightToLeft;
+}
 
 class LocalDocument : public QTextDocument
 {
@@ -436,7 +442,6 @@ void MarkdownDocument::apply()
     m_cachedHref.clear();
     m_cachedActionable = false;
 
-    edit->setFlag(QQuickItem::ItemObservesViewport);
     m_document->setTextDocument(content);
     delete m_content;
     m_content = content;
@@ -453,7 +458,7 @@ void MarkdownDocument::alignImages(QTextDocument *document)
     QTextCursor cursor(document);
     cursor.beginEditBlock();
     for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
-        if (!(block.blockFormat().alignment() & (Qt::AlignHCenter | Qt::AlignRight)) && block.textDirection() != Qt::RightToLeft) {
+        if (!needsImageSpacer(block)) {
             continue;
         }
         const QString text = block.text();
@@ -524,7 +529,7 @@ void MarkdownDocument::formatBlocks(QTextDocument *document) const
             QTextCharFormat format;
             if (current.isImageFormat()) {
                 QTextImageFormat image = current.toImageFormat();
-                image.setMaximumWidth(QTextLength(QTextLength::PercentageLength, 100));
+                image.setMaximumWidth(QTextLength(QTextLength::PercentageLength, needsImageSpacer(block) ? alignedImageMaxPercent : 100));
                 format = image;
             } else {
                 if (isCode(current)) {

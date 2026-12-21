@@ -1,6 +1,7 @@
 #include "controller.h"
 #include "defaultsettings.h"
 #include "fixtures.h"
+#include "imagecompare.h"
 #include "markdowndecoration.h"
 #include "markdowndocument.h"
 #include "markdownhtml.h"
@@ -8,15 +9,19 @@
 #include "popupwindow.h"
 #include "testenvironment.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QClipboard>
 #include <QFile>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJsonObject>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextBlock>
 #include <QTextDocument>
+#include <QTextLayout>
 
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -484,6 +489,78 @@ private Q_SLOTS:
             return status(controller) == u"ready"_s && controller.state()["renderer"_L1].toString() == u"markdown"_s;
         }));
         QCOMPARE(controller.state()["source"_L1].toBool(), false);
+    }
+
+    void centredWideImagesDoNotLeaveEmptySpace()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QImage wide(1200, 800, QImage::Format_RGB32);
+        wide.fill(Qt::darkBlue);
+        QVERIFY(wide.save(dir.filePath(u"wide.png"_s)));
+        const QString file = writeFile(dir,
+                                       u"images.md"_s,
+                                       "<p align=\"center\"><img src=\"wide.png\"></p>\n"
+                                       "<p align=\"center\"><img src=\"wide.png\"></p>\n");
+        QVERIFY(!file.isEmpty());
+
+        Controller controller;
+        QVERIFY(showActive(controller, {file}));
+        QQuickItem *edit = named(controller, u"markdownText"_s);
+        QVERIFY(edit != nullptr);
+        const auto *doc = edit->property("textDocument").value<QQuickTextDocument *>()->textDocument();
+        int imageBlocks = 0;
+        for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+            if (!block.text().contains(QChar::ObjectReplacementCharacter)) {
+                continue;
+            }
+            ++imageBlocks;
+            QVERIFY(block.layout() != nullptr);
+            QCOMPARE(block.layout()->lineCount(), 1);
+            const QRectF rect = doc->documentLayout()->blockBoundingRect(block);
+            QVERIFY(rect.height() > 200 && rect.height() < 500);
+        }
+        QCOMPARE(imageBlocks, 2);
+    }
+
+    void scrollingPastTablesDoesNotLoseText()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QByteArray content = "# Top heading\n\n";
+        for (int i = 0; i < 12; ++i) {
+            content += "Paragraph before table number " + QByteArray::number(i) + ".\n\n";
+        }
+        content += "```text\nDolphin -> keek -> keekd -> popup\n```\n\n| Task | Command |\n|---|---|\n";
+        for (int i = 0; i < 18; ++i) {
+            content += "| Task " + QByteArray::number(i) + " | `cmd " + QByteArray::number(i) + "` |\n";
+        }
+        content += "\n";
+        for (int i = 0; i < 20; ++i) {
+            content += "Paragraph after table number " + QByteArray::number(i) + ".\n\n";
+        }
+        const QString file = writeFile(dir, u"tables.md"_s, content);
+        QVERIFY(!file.isEmpty());
+
+        Controller controller;
+        QVERIFY(showActive(controller, {file}));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *flickable = named(controller, u"markdownFlickable"_s);
+        QVERIFY(flickable != nullptr);
+        const qreal maxY = flickable->property("contentHeight").toReal() - flickable->height();
+        QVERIFY(maxY > 400);
+
+        const QImage before = window->grabWindow();
+        for (int step = 1; step <= 20; ++step) {
+            flickable->setProperty("contentY", maxY * step / 20.0);
+            window->grabWindow();
+        }
+        for (int step = 19; step >= 0; --step) {
+            flickable->setProperty("contentY", maxY * step / 20.0);
+            window->grabWindow();
+        }
+        const QImage after = window->grabWindow();
+        QVERIFY(looksTheSame(before, after));
     }
 };
 
