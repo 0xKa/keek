@@ -4,3 +4,4 @@
 #define KEEK_DBUS_SERVICE "@KEEK_APP_ID@"
 #define KEEK_DBUS_PATH "/Keek"
 #define KEEK_DBUS_INTERFACE "@KEEK_APP_ID@.Keek"
+#define KEEK_SHORTCUT_SCRIPT "@KDE_INSTALL_FULL_LIBEXECDIR@/keek-dolphin-shortcut"

@@ -87,7 +87,7 @@ scripts/uninstall.sh             # remove everything and give Space back
 `install.sh` does these steps in order:
 
 1. **Refuses to go on while a Dolphin window is open**, unless `--no-shortcut` is given. A running Dolphin can overwrite the shortcut change.
-2. **Runs `cmake --install build`**, which writes the seven files below.
+2. **Runs `cmake --install build`**, which writes the eight files below.
 3. **Asks D-Bus to reread its service files**, so the first `keek` call can start the new `keekd`, and stops a running daemon with `keek quit`. It also sends KDE's `iconChanged` signal, so a Plasma that was already running finds the Keek icon. Without it, the application menu shows a blank icon until the next login.
 4. **Binds Space** with `scripts/dolphin-shortcut.sh bind`. The details are in [dolphin-shortcut.md](dolphin-shortcut.md).
 5. **With `--autostart`, copies the autostart entry** to `~/.config/autostart/keekd.desktop`.
@@ -100,6 +100,7 @@ scripts/uninstall.sh             # remove everything and give Space back
 | `~/.local/share/applications/io.github._0xKa.keek.desktop` | The "Keek" entry in the application menu. It runs `keek`, which opens the Keek window. Its name matches the application ID, so Plasma shows the right name and icon for Keek's windows. |
 | `~/.local/share/icons/hicolor/scalable/apps/io.github._0xKa.keek.svg` | The Keek logo from `data/icons/keek.svg`, used by the application-menu entry and Keek's windows. |
 | `~/.local/share/dbus-1/services/io.github._0xKa.keek.service` | Lets D-Bus start `keekd` on the first call. |
+| `~/.local/lib64/libexec/keek-dolphin-shortcut` | `scripts/dolphin-shortcut.sh`, which the Keek window runs to give Space to Keek or back to Dolphin. The folder depends on the distribution. |
 | `~/.local/share/keek/keekd.desktop` | The autostart entry. Plasma reads only `~/.config/autostart/`, which is outside the install prefix, so `install.sh --autostart` copies it there. |
 
 - **Starting at login is optional.** Without it, D-Bus starts `keekd` on the first Space press, which makes that one press slower. If D-Bus has already started a daemon, the one from autostart logs "keekd is already running" and exits.
@@ -340,7 +341,7 @@ Running `keek` with no command, or choosing Keek in the application menu, opens 
 
 | Page | File | What it holds |
 |---|---|---|
-| General | `GeneralSettingsPage.qml` | Selecting the last file in Dolphin, and stopping Keek after the popup closes. |
+| General | `GeneralSettingsPage.qml` | The Space key in Dolphin, selecting the last file in Dolphin, and stopping Keek after the popup closes. |
 | Title bar | `TitleBarSettingsPage.qml` | The file's position, and the buttons and their order. "Configure buttons…" in the popup's title bar menu opens this page. |
 | Text files | `TextSettingsPage.qml` | Line numbers and long lines. |
 | Audio and video | `MediaSettingsPage.qml` | The two mute settings. |
@@ -351,6 +352,24 @@ Running `keek` with no command, or choosing Keek in the application menu, opens 
 - **Each setting sits in a `PageSection`** with a bold label. Keep its `SettingDescription` to a line or two and move longer details to a `Kirigami.ContextualHelpButton`.
 - **The window is destroyed when it closes,** so it costs nothing while closed.
 - **Ctrl + W closes it.**
+
+### The Space key
+
+A package cannot bind Space, because the shortcut is in each user's own files. So the General page offers it: a notice at the top asks once, and the "Space key" section below it changes it at any time.
+
+- **`DolphinShortcut`** runs the installed `keek-dolphin-shortcut` script for `status`, `bind` and `unbind`, and turns its exit code into a `notice`. `SpaceNotice.qml` draws the notice on top of the general-purpose `Notice.qml`. What the script does is in [dolphin-shortcut.md](dolphin-shortcut.md).
+- **Both act at once,** without Apply, because they change Dolphin's file and not Keek's.
+
+| Notice | When |
+|---|---|
+| `Offer` | Space is not bound to Keek and the notice was never dismissed. The section below hides its button meanwhile. |
+| `DolphinOpen` | The script refused because a Dolphin window is open. "Try again" repeats the last change. |
+| `Ready` | Space was just bound. |
+| `Failed` | The script failed in another way. Its message is in the log. |
+
+- **"Not now" and giving Space back are remembered** as `SpaceNoticeDismissed=true` under `[Dolphin]` in `keekrc`. It is not a setting, so it is not in `SettingsDraft` and Defaults does not reset it.
+- **The state is read again whenever the window gains or loses focus,** so a change made in Dolphin or by `install.sh` shows up.
+- **`KEEK_SHORTCUT_SCRIPT` names another script.** The tests and the screenshot page use it to run the one in the repository. When there is no script, as with a build that was never installed, the page leaves both out.
 
 ### Settings
 

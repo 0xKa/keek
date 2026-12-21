@@ -9,7 +9,11 @@
 #include "textsettings.h"
 #include "titlebarsettings.h"
 
+#include <KConfigGroup>
+#include <KSharedConfig>
+
 #include <QClipboard>
+#include <QDBusConnection>
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -23,6 +27,7 @@
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QWindow>
@@ -109,6 +114,18 @@ private:
         return QTest::qWaitFor([page] {
             return page && page->isVisible();
         });
+    }
+
+    static QString dolphinShortcuts()
+    {
+        return qEnvironmentVariable("XDG_DATA_HOME") + u"/kxmlgui5/dolphin/dolphinui.rc"_s;
+    }
+
+    static QString noticeTitle(QQuickWindow *window)
+    {
+        const QQuickItem *notice = findItem(window->contentItem(), u"spaceNotice"_s);
+        const QQuickItem *title = notice && notice->isVisible() ? findItem(window->contentItem(), u"noticeTitle"_s) : nullptr;
+        return title ? title->property("text").toString() : QString();
     }
 
     static void drag(QQuickWindow *window, QPoint from)
@@ -895,6 +912,8 @@ private Q_SLOTS:
     void cleanup()
     {
         restoreDefaultSettings();
+        QFile::remove(dolphinShortcuts());
+        KSharedConfig::openConfig(u"keekrc"_s, KConfig::SimpleConfig)->deleteGroup(u"Dolphin"_s);
     }
 
     void openWindowShowsTheMainWindow()
@@ -986,6 +1005,89 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(window));
         QVERIFY(openPage(window, u"aboutPage"_s));
         QCOMPARE(findItem(window->contentItem(), u"version"_s)->property("text").toString(), u"Version 9.8.7"_s);
+    }
+
+    void spaceIsTakenAndGivenBackInTheWindow()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const QQuickItem *notice = findItem(window->contentItem(), u"spaceNotice"_s);
+        const QQuickItem *change = findItem(window->contentItem(), u"changeSpace"_s);
+        QVERIFY(notice && change);
+        QTRY_COMPARE(noticeTitle(window), u"Use Space to preview files?"_s);
+        QVERIFY(!change->isVisible());
+        QVERIFY(!QFile::exists(dolphinShortcuts()));
+
+        click(window, findItem(window->contentItem(), u"useSpace"_s));
+        QTRY_COMPARE(noticeTitle(window), u"Space is ready"_s);
+        QFile file(dolphinShortcuts());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(file.readAll().contains("name=\"servicemenu_keek.desktop::preview\" shortcut=\"Space\""));
+        QTRY_COMPARE(change->property("text").toString(), u"Give Space back to Dolphin"_s);
+
+        click(window, findItem(window->contentItem(), u"dismissSpace"_s));
+        QVERIFY(!notice->isVisible());
+        QTRY_VERIFY(change->isEnabled());
+        QTRY_VERIFY(change->mapToScene(QPointF()).y() < 200);
+        click(window, change);
+        QTRY_COMPARE(change->property("text").toString(), u"Use Space for previews"_s);
+        QVERIFY(!QFile::exists(dolphinShortcuts()));
+        QVERIFY(!notice->isVisible());
+    }
+
+    void theSpaceNoticeStaysAwayAfterNotNow()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QTRY_COMPARE(noticeTitle(window), u"Use Space to preview files?"_s);
+        click(window, findItem(window->contentItem(), u"dismissSpace"_s));
+        QVERIFY(!findItem(window->contentItem(), u"spaceNotice"_s)->isVisible());
+        QVERIFY(closeMainWindow(controller));
+
+        QVERIFY(controller.openWindow());
+        window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const QQuickItem *change = findItem(window->contentItem(), u"changeSpace"_s);
+        QTRY_VERIFY(change->isVisible() && change->isEnabled());
+        QVERIFY(!findItem(window->contentItem(), u"spaceNotice"_s)->isVisible());
+        QVERIFY(!QFile::exists(dolphinShortcuts()));
+    }
+
+    void spaceIsNotTakenWhileDolphinIsOpen()
+    {
+        if (QStandardPaths::findExecutable(u"busctl"_s).isEmpty()) {
+            QSKIP("busctl is not installed");
+        }
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        QObject dolphin;
+        const QString service = u"org.kde.dolphin-1"_s;
+        const QString path = u"/dolphin/Dolphin_1"_s;
+        QVERIFY(bus.registerObject(path, &dolphin, QDBusConnection::ExportAllProperties));
+        QVERIFY(bus.registerService(service));
+        const auto closeDolphin = qScopeGuard([&bus, &service, &path] {
+            bus.unregisterService(service);
+            bus.unregisterObject(path);
+        });
+
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QTRY_COMPARE(noticeTitle(window), u"Use Space to preview files?"_s);
+        click(window, findItem(window->contentItem(), u"useSpace"_s));
+        QTRY_COMPARE(noticeTitle(window), u"Close Dolphin first"_s);
+        QVERIFY(!QFile::exists(dolphinShortcuts()));
+
+        QVERIFY(bus.unregisterService(service));
+        const QQuickItem *retry = findItem(window->contentItem(), u"retrySpace"_s);
+        QTRY_VERIFY(retry->isVisible() && retry->isEnabled());
+        click(window, retry);
+        QTRY_COMPARE(noticeTitle(window), u"Space is ready"_s);
+        QVERIFY(QFile::exists(dolphinShortcuts()));
     }
 
     void defaultsCoversOnlyTheOpenPage()

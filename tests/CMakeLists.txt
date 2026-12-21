@@ -11,6 +11,7 @@ function(keek_test_environment name)
         LC_ALL=C.UTF-8
         TZ=UTC
         KEEK_AUTOPLAY=0
+        KEEK_SHORTCUT_SCRIPT=${PROJECT_SOURCE_DIR}/scripts/dolphin-shortcut.sh
         XDG_CONFIG_HOME=${KEEK_TEST_HOME}/${name}/config
         XDG_DATA_HOME=${KEEK_TEST_HOME}/${name}/data
         XDG_CACHE_HOME=${KEEK_TEST_HOME}/${name}/cache

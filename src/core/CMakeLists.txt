@@ -27,6 +27,7 @@ qt_add_qml_module(keekcore
         MediaSettingsPage.qml
         MediaView.qml
         Metrics.qml
+        Notice.qml
         PageSection.qml
         Popup.qml
         PdfPage.qml
@@ -38,6 +39,7 @@ qt_add_qml_module(keekcore
         SelectableLine.qml
         SelectionArea.qml
         SettingDescription.qml
+        SpaceNotice.qml
         TextChunk.qml
         TextSettingsPage.qml
         TextView.qml
@@ -61,6 +63,8 @@ qt_add_qml_module(keekcore
         desktopsettings.h
         dolphinselection.cpp
         dolphinselection.h
+        dolphinshortcut.cpp
+        dolphinshortcut.h
         dolphinviewsettings.cpp
         dolphinviewsettings.h
         fallbackrenderer.cpp

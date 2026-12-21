@@ -95,6 +95,10 @@ Each takes an optional path to the file, which defaults to `~/.local/share/kxmlg
 - **Nothing is written when nothing would change**, so binding twice is harmless.
 - **A change is refused while Dolphin is open**, with exit code 4. A Dolphin window registers `org.kde.dolphin-<pid>` with a `/dolphin/Dolphin_1` object on the session bus. `dolphin --daemon` has no window and never writes the file, so it does not count.
 
+### From the Keek window
+
+The script is also installed, as `keek-dolphin-shortcut` in the libexec folder, and the General page of the Keek window runs it. This is how someone who installed a package gets Space, since a package must not edit files in a home folder. Removing the package does not undo it, so the page says to give Space back first. See "The Space key" in [development.md](development.md).
+
 ### Binding by hand
 
 `scripts/install.sh` does this unless it is given `--no-shortcut`. To do it in Dolphin instead:

@@ -14,7 +14,7 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-constexpr QSize defaultSize(720, 520);
+constexpr QSize defaultSize(720, 560);
 
 QSize implicitSize(const QQuickItem *item)
 {
