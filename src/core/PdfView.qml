@@ -19,6 +19,12 @@ PreviewView {
     property int cursorPage: -1
     property int cursorIndex: 0
     property point revealedAt: Qt.point(0, 0)
+    property bool pointerInside: false
+    property point pointerPosition: Qt.point(0, 0)
+    property bool pointerControl: false
+    readonly property bool linkModifier: view.controlHeld || view.pointerControl
+    property int hoveredLinkPage: -1
+    property list<rect> hoveredLinkBoxes: []
     readonly property bool anchorFirst: view.anchorPage < view.cursorPage || (view.anchorPage === view.cursorPage && view.anchorIndex <= view.cursorIndex)
     readonly property int startPage: view.anchorFirst ? view.anchorPage : view.cursorPage
     readonly property int startIndex: view.anchorFirst ? view.anchorIndex : view.cursorIndex
@@ -201,6 +207,75 @@ PreviewView {
         view.cursorIndex = line.y;
     }
 
+    function pageUnder(x: real, y: real): PdfPage {
+        const page = list.itemAt(list.contentX + x, list.contentY + y) as PdfPage;
+        if (page === null || page.zoom <= 0) {
+            return null;
+        }
+        const point = page.paper.mapFromItem(view, x, y);
+        if (point.x < 0 || point.y < 0 || point.x > page.paper.width || point.y > page.paper.height) {
+            return null;
+        }
+        return page;
+    }
+
+    function pointOnPage(page: PdfPage, x: real, y: real): point {
+        const mapped = page.paper.mapFromItem(view, x, y);
+        return Qt.point(mapped.x / page.zoom, mapped.y / page.zoom);
+    }
+
+    function clearHoverLink() {
+        view.hoveredLinkPage = -1;
+        view.hoveredLinkBoxes = [];
+    }
+
+    function refreshHoverLink() {
+        if (!view.pointerInside || !view.linkModifier) {
+            view.clearHoverLink();
+            return;
+        }
+        const page = view.pageUnder(view.pointerPosition.x, view.pointerPosition.y);
+        if (page === null) {
+            view.clearHoverLink();
+            return;
+        }
+        const boxes = pdfText.linkBoundsAt(page.index, view.pointOnPage(page, view.pointerPosition.x, view.pointerPosition.y));
+        view.hoveredLinkPage = boxes.length > 0 ? page.index : -1;
+        view.hoveredLinkBoxes = boxes;
+    }
+
+    function jumpToPage(targetPage: int, location: point) {
+        if (targetPage < 0 || targetPage >= list.count) {
+            return;
+        }
+        list.positionViewAtIndex(targetPage, ListView.Beginning);
+        list.forceLayout();
+        const page = list.itemAtIndex(targetPage) as PdfPage;
+        if (page !== null && location.y > 0) {
+            const top = page.paper.mapToItem(view, 0, location.y * page.zoom).y;
+            keyScroller.scrollBy(top);
+        }
+    }
+
+    function activateLinkAt(x: real, y: real) {
+        const page = view.pageUnder(x, y);
+        if (page === null) {
+            return;
+        }
+        const pt = view.pointOnPage(page, x, y);
+        const url = pdfText.linkUrlAt(page.index, pt);
+        if (url.toString() !== "") {
+            if (view.controller !== null) {
+                view.controller.openUrl(url);
+            }
+            return;
+        }
+        const targetPage = pdfText.linkPageAt(page.index, pt);
+        if (targetPage >= 0) {
+            view.jumpToPage(targetPage, pdfText.linkLocationAt(page.index, pt));
+        }
+    }
+
     onSearchTextChanged: {
         if (view.searchText === "" && view.searching) {
             view.clearSelection();
@@ -212,6 +287,7 @@ PreviewView {
     onWidthChanged: followTimer.restart()
     onHeightChanged: followTimer.restart()
     onFirstPageShownChanged: revealTimer.restart()
+    onLinkModifierChanged: view.refreshHoverLink()
 
     searchable: pdfDocument.status === PdfDocument.Ready && pdfDocument.pageCount > 0
     matchCount: pdfSearch.count
@@ -309,6 +385,7 @@ PreviewView {
             chosenZoom: view.chosenZoom
             settledZoom: view.settledZoom
             highlights: view.highlightsIn(page.index)
+            linkBoxes: page.index === view.hoveredLinkPage ? view.hoveredLinkBoxes : []
             search: pdfSearch
             onLoadingChanged: view.loadingPages += page.loading ? 1 : -1
             Component.onDestruction: {
@@ -325,13 +402,31 @@ PreviewView {
     }
 
     SelectionArea {
+        objectName: "pdfSelection"
         anchors.fill: parent
         scroller: keyScroller
         horizontalScroll: view.scrollsSideways
+        pointing: view.hoveredLinkBoxes.length > 0
         onSelectionStarted: (x, y, extend) => view.moveCursor(x, y, extend && view.anchorPage >= 0)
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)
         onLineRequested: (x, y) => view.selectLineAt(x, y)
+        onPointerMoved: (x, y, modifiers) => {
+            view.pointerInside = true;
+            view.pointerPosition = Qt.point(x, y);
+            view.pointerControl = (modifiers & Qt.ControlModifier) !== 0;
+            view.refreshHoverLink();
+        }
+        onPointerExited: {
+            view.pointerInside = false;
+            view.pointerControl = false;
+            view.clearHoverLink();
+        }
+        onPointerClicked: (x, y, modifiers) => {
+            if ((modifiers & Qt.ControlModifier) !== 0 || view.controlHeld) {
+                view.activateLinkAt(x, y);
+            }
+        }
     }
 
     ScrollMarker {

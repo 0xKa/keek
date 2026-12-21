@@ -350,12 +350,12 @@ PreviewView {
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)
         onLineRequested: (x, y) => view.selectLineAt(x, y)
-        onHovered: (x, y) => {
+        onPointerMoved: (x, y) => {
             const href = view.linkAt(x, y);
             view.hoveredLink = markdown.isActionableLink(href) ? href : "";
         }
-        onExited: view.hoveredLink = ""
-        onClicked: (x, y) => view.activateLinkAt(x, y)
+        onPointerExited: view.hoveredLink = ""
+        onPointerClicked: (x, y) => view.activateLinkAt(x, y)
     }
 
     ScrollMarker {

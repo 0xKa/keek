@@ -36,6 +36,10 @@ public:
     Q_INVOKABLE QPoint lineAt(int page, int index);
     Q_INVOKABLE QString text(int page, int from, int to);
     Q_INVOKABLE QList<QRectF> bounds(int page, int from, int to);
+    Q_INVOKABLE QUrl linkUrlAt(int page, QPointF point);
+    Q_INVOKABLE int linkPageAt(int page, QPointF point);
+    Q_INVOKABLE QPointF linkLocationAt(int page, QPointF point);
+    Q_INVOKABLE QList<QRectF> linkBoundsAt(int page, QPointF point);
 
 Q_SIGNALS:
     void sourceChanged();
@@ -50,15 +54,25 @@ private:
         int direction = 0;
     };
 
+    struct Link {
+        QList<QRectF> boxes;
+        QUrl url;
+        int targetPage = -1;
+        QPointF targetLocation;
+    };
+
     struct Page {
         QString text;
         QList<Line> lines;
+        QList<Link> links;
         bool measured = false;
+        bool linksLoaded = false;
     };
 
     QPdfDocument *document();
     Page *page(int index);
     Page *measuredPage(int index);
+    const Link *linkAt(int index, QPointF point);
     QRectF characterBox(int pageIndex, Line &line, int index);
     int visibleCharacterNear(int pageIndex, Line &line, int index, int low, int high);
     bool isRightToLeft(int pageIndex, Line &line);

@@ -519,18 +519,18 @@ PreviewView {
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)
         onLineRequested: (x, y) => view.selectLineAt(x, y)
-        onHovered: (x, y, modifiers) => {
+        onPointerMoved: (x, y, modifiers) => {
             view.pointerInside = true;
             view.pointerPosition = Qt.point(x, y);
             view.pointerControl = (modifiers & Qt.ControlModifier) !== 0;
             view.refreshHoverLink();
         }
-        onExited: {
+        onPointerExited: {
             view.pointerInside = false;
             view.pointerControl = false;
             links.clearHover();
         }
-        onClicked: (x, y, modifiers) => {
+        onPointerClicked: (x, y, modifiers) => {
             if ((modifiers & Qt.ControlModifier) !== 0 || view.controlHeld) {
                 view.activateLinkAt(x, y);
             }

@@ -14,6 +14,7 @@ Item {
     required property real chosenZoom
     required property real settledZoom
     property list<rect> highlights
+    property list<rect> linkBoxes
     property PdfSearch search: null
     readonly property size points: page.document.pagePointSize(page.index)
     readonly property real zoom: page.chosenZoom > 0 ? page.chosenZoom * Metrics.pdfFullScale : page.fitted(page.pageWidth)
@@ -96,6 +97,22 @@ Item {
                 factor: page.zoom
                 color: page.palette.highlight
                 opacity: Metrics.pdfSelectionOpacity
+            }
+        }
+
+        Repeater {
+            model: page.linkBoxes
+
+            Rectangle {
+                id: linkUnderline
+
+                required property rect modelData
+
+                x: linkUnderline.modelData.x * page.zoom
+                y: (linkUnderline.modelData.y + linkUnderline.modelData.height) * page.zoom
+                width: linkUnderline.modelData.width * page.zoom
+                height: Math.max(1.25, page.zoom)
+                color: page.palette.link
             }
         }
     }

@@ -16,12 +16,14 @@
 #include <QGuiApplication>
 #include <QJsonObject>
 #include <QMouseEvent>
+#include <QPdfWriter>
 #include <QPointer>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextDocument>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -1373,6 +1375,64 @@ private Q_SLOTS:
         QTest::mouseClick(window, Qt::LeftButton, Qt::ControlModifier, mailPoint);
         QTRY_COMPARE(opened.size(), 2);
         QCOMPARE(opened.constLast(), QUrl(u"mailto:cat@example.org"_s));
+        QTRY_COMPARE(controller.state()["visible"_L1].toBool(), false);
+    }
+
+    void controlClickOpensLinksInPdfs()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"links.pdf"_s);
+        {
+            QPdfWriter writer(path);
+            writer.setPageSize(QPageSize(QPageSize::A4));
+            QTextDocument doc;
+            doc.setHtml(u"<p style=\"font-size:18pt\">Visit <a href=\"https://example.org/pdf\">Keek PDF Link</a> now.</p>"_s);
+            doc.print(&writer);
+        }
+
+        PdfText pdfText;
+        pdfText.setSource(QUrl::fromLocalFile(path));
+        const QString allText = pdfText.text(0, 0, -1);
+        const int linkStart = allText.indexOf(u"Keek PDF Link"_s);
+        QVERIFY(linkStart >= 0);
+        const QList<QRectF> wordBoxes = pdfText.bounds(0, linkStart, linkStart + 4);
+        QVERIFY(!wordBoxes.isEmpty());
+        const QPointF linkPagePoint = wordBoxes.constFirst().center();
+        QCOMPARE(pdfText.linkUrlAt(0, linkPagePoint), QUrl(u"https://example.org/pdf"_s));
+        QVERIFY(!pdfText.linkBoundsAt(0, linkPagePoint).isEmpty());
+
+        Controller controller;
+        QList<QUrl> opened;
+        controller.setUrlOpener([&opened](const QUrl &url, const QString &) {
+            opened.append(url);
+        });
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *page = pdfPage(window, 0);
+        auto *selection = window->contentItem()->findChild<QQuickItem *>(u"pdfSelection"_s);
+        QVERIFY(page != nullptr && selection != nullptr);
+        const QPoint scenePoint = onPage(page, linkPagePoint);
+
+        QTest::mouseMove(window, scenePoint);
+        QVERIFY(!selection->property("pointing").toBool());
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, scenePoint);
+        QVERIFY(opened.isEmpty());
+
+        QTest::keyPress(window, Qt::Key_Control);
+        QTRY_VERIFY(selection->property("pointing").toBool());
+        QTest::keyRelease(window, Qt::Key_Control);
+        QTRY_VERIFY(!selection->property("pointing").toBool());
+
+        controller.setPinned(true);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::ControlModifier, scenePoint);
+        QTRY_COMPARE(opened.size(), 1);
+        QCOMPARE(opened.constFirst(), QUrl(u"https://example.org/pdf"_s));
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+
+        controller.setPinned(false);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::ControlModifier, scenePoint);
+        QTRY_COMPARE(opened.size(), 2);
         QTRY_COMPARE(controller.state()["visible"_L1].toBool(), false);
     }
 };

@@ -18,9 +18,9 @@ MouseArea {
     signal selectionMoved(real x, real y)
     signal wordRequested(real x, real y)
     signal lineRequested(real x, real y)
-    signal hovered(real x, real y, int modifiers)
-    signal exited
-    signal clicked(real x, real y, int modifiers)
+    signal pointerMoved(real x, real y, int modifiers)
+    signal pointerExited
+    signal pointerClicked(real x, real y, int modifiers)
 
     function near(x: real, y: real): bool {
         return Math.abs(x - area.pressPoint.x) + Math.abs(y - area.pressPoint.y) < DesktopSettings.dragDistance;
@@ -45,7 +45,7 @@ MouseArea {
     onPositionChanged: mouse => {
         area.pointer = Qt.point(mouse.x, mouse.y);
         if (!area.pressed) {
-            area.hovered(mouse.x, mouse.y, mouse.modifiers);
+            area.pointerMoved(mouse.x, mouse.y, mouse.modifiers);
             return;
         }
         if (!area.near(mouse.x, mouse.y)) {
@@ -59,10 +59,10 @@ MouseArea {
     }
     onReleased: mouse => {
         if (!area.holdingSelection && !area.dragged && (mouse.modifiers & Qt.ShiftModifier) === 0 && area.near(mouse.x, mouse.y)) {
-            area.clicked(mouse.x, mouse.y, mouse.modifiers);
+            area.pointerClicked(mouse.x, mouse.y, mouse.modifiers);
         }
     }
-    onExited: area.exited()
+    onExited: area.pointerExited()
     onDoubleClicked: mouse => {
         if (area.holdingSelection) {
             return;

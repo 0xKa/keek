@@ -1,14 +1,26 @@
 #include "pdftext.h"
 
 #include <QPdfDocument>
+#include <QPdfLink>
+#include <QPdfLinkModel>
 #include <QPdfSelection>
 #include <QPolygonF>
 
 #include <algorithm>
 #include <limits>
 
+using namespace Qt::StringLiterals;
+
 namespace
 {
+bool isAllowedPdfUrl(const QUrl &url)
+{
+    if (!url.isValid()) {
+        return false;
+    }
+    const QString scheme = url.scheme().toLower();
+    return scheme == "http"_L1 || scheme == "https"_L1 || scheme == "mailto"_L1;
+}
 constexpr qreal sameLineOverlap = 0.5;
 constexpr qreal joinedGap = 0.5;
 
@@ -296,4 +308,63 @@ QList<QRectF> PdfText::bounds(int page, int from, int to)
         return {};
     }
     return joinedBoxes(document()->getSelectionAtIndex(page, start, end - start));
+}
+
+const PdfText::Link *PdfText::linkAt(int index, QPointF point)
+{
+    Page *found = this->page(index);
+    QPdfDocument *pdf = document();
+    if (!found || !pdf) {
+        return nullptr;
+    }
+    if (!found->linksLoaded) {
+        found->linksLoaded = true;
+        QPdfLinkModel model;
+        model.setDocument(pdf);
+        model.setPage(index);
+        const int rows = model.rowCount(QModelIndex());
+        for (int row = 0; row < rows; ++row) {
+            const QPdfLink entry = model.data(model.index(row, 0), int(QPdfLinkModel::Role::Link)).value<QPdfLink>();
+            if (entry.rectangles().isEmpty()) {
+                continue;
+            }
+            if (isAllowedPdfUrl(entry.url())) {
+                found->links.append({entry.rectangles(), entry.url(), -1, {}});
+            } else if (!entry.url().isValid() && entry.page() >= 0 && entry.page() < pdf->pageCount()) {
+                found->links.append({entry.rectangles(), {}, entry.page(), entry.location()});
+            }
+        }
+    }
+    for (const Link &link : std::as_const(found->links)) {
+        for (const QRectF &box : link.boxes) {
+            if (box.contains(point)) {
+                return &link;
+            }
+        }
+    }
+    return nullptr;
+}
+
+QUrl PdfText::linkUrlAt(int page, QPointF point)
+{
+    const Link *link = linkAt(page, point);
+    return link ? link->url : QUrl();
+}
+
+int PdfText::linkPageAt(int page, QPointF point)
+{
+    const Link *link = linkAt(page, point);
+    return link ? link->targetPage : -1;
+}
+
+QPointF PdfText::linkLocationAt(int page, QPointF point)
+{
+    const Link *link = linkAt(page, point);
+    return link ? link->targetLocation : QPointF();
+}
+
+QList<QRectF> PdfText::linkBoundsAt(int page, QPointF point)
+{
+    const Link *link = linkAt(page, point);
+    return link ? link->boxes : QList<QRectF>();
 }

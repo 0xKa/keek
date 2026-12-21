@@ -216,7 +216,7 @@ WindowPage {
 
         KeyRow {
             keys: qsTr("Ctrl+click")
-            action: qsTr("Open a web or mail link in a text file")
+            action: qsTr("Open a link in a text file or a PDF")
         }
     }
 
