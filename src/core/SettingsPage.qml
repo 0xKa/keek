@@ -117,6 +117,32 @@ Item {
                         Kirigami.FormData.isSection: true
                     }
 
+                    CheckBox {
+                        id: showPosition
+
+                        Kirigami.FormData.label: qsTr("Title bar:")
+                        objectName: "showPosition"
+                        text: qsTr("Show the file's position, such as 21 / 32")
+                        onToggled: draft.showPosition = showPosition.checked
+
+                        Binding on checked {
+                            value: draft.showPosition
+                        }
+                    }
+
+                    TitleButtonList {
+                        objectName: "titleButtonList"
+                        settings: draft
+                    }
+
+                    SettingDescription {
+                        text: qsTr("Hiding a button does not turn off its shortcut. Search and Copy show only for files that support them.")
+                    }
+
+                    Item {
+                        Kirigami.FormData.isSection: true
+                    }
+
                     RowLayout {
                         Kirigami.FormData.label: qsTr("Line numbers:")
                         Kirigami.FormData.buddyFor: lineNumbers

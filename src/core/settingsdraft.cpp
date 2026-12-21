@@ -8,6 +8,7 @@ SettingsDraft::SettingsDraft(QObject *parent)
     GeneralSettings *general = GeneralSettings::instance();
     MediaSettings *media = MediaSettings::instance();
     TextSettings *text = TextSettings::instance();
+    TitleBarSettings *titleBar = TitleBarSettings::instance();
 
     addEntry(general,
              &GeneralSettings::whenClosed,
@@ -37,6 +38,27 @@ SettingsDraft::SettingsDraft(QObject *parent)
              GeneralSettings::defaultSelectInDolphin,
              &SettingsDraft::m_selectInDolphin,
              &SettingsDraft::selectInDolphinChanged);
+    addEntry(titleBar,
+             &TitleBarSettings::buttonOrder,
+             &TitleBarSettings::setButtonOrder,
+             &TitleBarSettings::buttonOrderChanged,
+             TitleBarSettings::defaultButtonOrder(),
+             &SettingsDraft::m_buttonOrder,
+             &SettingsDraft::buttonOrderChanged);
+    addEntry(titleBar,
+             &TitleBarSettings::hiddenButtons,
+             &TitleBarSettings::setHiddenButtons,
+             &TitleBarSettings::hiddenButtonsChanged,
+             QStringList(),
+             &SettingsDraft::m_hiddenButtons,
+             &SettingsDraft::hiddenButtonsChanged);
+    addEntry(titleBar,
+             &TitleBarSettings::showsPosition,
+             &TitleBarSettings::setShowPosition,
+             &TitleBarSettings::showPositionChanged,
+             TitleBarSettings::defaultShowPosition,
+             &SettingsDraft::m_showPosition,
+             &SettingsDraft::showPositionChanged);
     addEntry(text,
              &TextSettings::lineNumbers,
              &TextSettings::setLineNumbers,
@@ -107,6 +129,36 @@ bool SettingsDraft::selectsInDolphin() const
 void SettingsDraft::setSelectInDolphin(bool select)
 {
     setField(&SettingsDraft::m_selectInDolphin, select, &SettingsDraft::selectInDolphinChanged);
+}
+
+QStringList SettingsDraft::buttonOrder() const
+{
+    return m_buttonOrder;
+}
+
+void SettingsDraft::setButtonOrder(const QStringList &names)
+{
+    setField(&SettingsDraft::m_buttonOrder, TitleBarSettings::completeOrder(names), &SettingsDraft::buttonOrderChanged);
+}
+
+QStringList SettingsDraft::hiddenButtons() const
+{
+    return m_hiddenButtons;
+}
+
+void SettingsDraft::setHiddenButtons(const QStringList &names)
+{
+    setField(&SettingsDraft::m_hiddenButtons, TitleBarSettings::knownButtons(names), &SettingsDraft::hiddenButtonsChanged);
+}
+
+bool SettingsDraft::showsPosition() const
+{
+    return m_showPosition;
+}
+
+void SettingsDraft::setShowPosition(bool show)
+{
+    setField(&SettingsDraft::m_showPosition, show, &SettingsDraft::showPositionChanged);
 }
 
 TextSettings::LineNumbers SettingsDraft::lineNumbers() const
@@ -185,10 +237,10 @@ void SettingsDraft::setField(Value SettingsDraft::*field, Value value, void (Set
     updateState();
 }
 
-template<typename Owner, typename Value>
+template<typename Owner, typename Value, typename Argument>
 void SettingsDraft::addEntry(Owner *owner,
                              Value (Owner::*getter)() const,
-                             void (Owner::*setter)(Value),
+                             void (Owner::*setter)(Argument),
                              void (Owner::*ownerSignal)(),
                              Value defaultValue,
                              Value SettingsDraft::*field,

@@ -1,6 +1,6 @@
 qt_add_library(keekcore STATIC)
 
-set_source_files_properties(Metrics.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(Metrics.qml TitleButtons.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(keekcore
     URI Keek
@@ -36,6 +36,9 @@ qt_add_qml_module(keekcore
         SettingsPage.qml
         TextChunk.qml
         TextView.qml
+        TitleButton.qml
+        TitleButtonList.qml
+        TitleButtons.qml
         VideoView.qml
     SOURCES
         archiveinfo.cpp
@@ -106,6 +109,8 @@ qt_add_qml_module(keekcore
         textsettings.h
         thumbnail.cpp
         thumbnail.h
+        titlebarsettings.cpp
+        titlebarsettings.h
 )
 
 set_target_properties(keekcore PROPERTIES QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)

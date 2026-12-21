@@ -3,8 +3,10 @@
 #include "generalsettings.h"
 #include "mediasettings.h"
 #include "textsettings.h"
+#include "titlebarsettings.h"
 
 #include <QObject>
+#include <QStringList>
 #include <QtQmlIntegration/qqmlintegration.h>
 
 #include <functional>
@@ -18,6 +20,9 @@ class SettingsDraft : public QObject
     Q_PROPERTY(int stopAfter READ stopAfter WRITE setStopAfter NOTIFY stopAfterChanged FINAL)
     Q_PROPERTY(GeneralSettings::Unit stopAfterUnit READ stopAfterUnit WRITE setStopAfterUnit NOTIFY stopAfterUnitChanged FINAL)
     Q_PROPERTY(bool selectInDolphin READ selectsInDolphin WRITE setSelectInDolphin NOTIFY selectInDolphinChanged FINAL)
+    Q_PROPERTY(QStringList buttonOrder READ buttonOrder WRITE setButtonOrder NOTIFY buttonOrderChanged FINAL)
+    Q_PROPERTY(QStringList hiddenButtons READ hiddenButtons WRITE setHiddenButtons NOTIFY hiddenButtonsChanged FINAL)
+    Q_PROPERTY(bool showPosition READ showsPosition WRITE setShowPosition NOTIFY showPositionChanged FINAL)
     Q_PROPERTY(TextSettings::LineNumbers lineNumbers READ lineNumbers WRITE setLineNumbers NOTIFY lineNumbersChanged FINAL)
     Q_PROPERTY(bool wrapLines READ wrapsLines WRITE setWrapLines NOTIFY wrapLinesChanged FINAL)
     Q_PROPERTY(bool audioMuted READ isAudioMuted WRITE setAudioMuted NOTIFY audioMutedChanged FINAL)
@@ -36,6 +41,12 @@ public:
     void setStopAfterUnit(GeneralSettings::Unit unit);
     bool selectsInDolphin() const;
     void setSelectInDolphin(bool select);
+    QStringList buttonOrder() const;
+    void setButtonOrder(const QStringList &names);
+    QStringList hiddenButtons() const;
+    void setHiddenButtons(const QStringList &names);
+    bool showsPosition() const;
+    void setShowPosition(bool show);
     TextSettings::LineNumbers lineNumbers() const;
     void setLineNumbers(TextSettings::LineNumbers lineNumbers);
     bool wrapsLines() const;
@@ -56,6 +67,9 @@ Q_SIGNALS:
     void stopAfterChanged();
     void stopAfterUnitChanged();
     void selectInDolphinChanged();
+    void buttonOrderChanged();
+    void hiddenButtonsChanged();
+    void showPositionChanged();
     void lineNumbersChanged();
     void wrapLinesChanged();
     void audioMutedChanged();
@@ -74,10 +88,10 @@ private:
     template<typename Value>
     void setField(Value SettingsDraft::*field, Value value, void (SettingsDraft::*signal)());
 
-    template<typename Owner, typename Value>
+    template<typename Owner, typename Value, typename Argument>
     void addEntry(Owner *owner,
                   Value (Owner::*getter)() const,
-                  void (Owner::*setter)(Value),
+                  void (Owner::*setter)(Argument),
                   void (Owner::*ownerSignal)(),
                   Value defaultValue,
                   Value SettingsDraft::*field,
@@ -89,6 +103,9 @@ private:
     int m_stopAfter = GeneralSettings::defaultStopAfter;
     GeneralSettings::Unit m_stopAfterUnit = GeneralSettings::defaultStopAfterUnit;
     bool m_selectInDolphin = GeneralSettings::defaultSelectInDolphin;
+    QStringList m_buttonOrder = TitleBarSettings::defaultButtonOrder();
+    QStringList m_hiddenButtons;
+    bool m_showPosition = TitleBarSettings::defaultShowPosition;
     TextSettings::LineNumbers m_lineNumbers = TextSettings::defaultLineNumbers;
     bool m_wrapLines = TextSettings::defaultWrapLines;
     bool m_audioMuted = MediaSettings::defaultAudioMuted;

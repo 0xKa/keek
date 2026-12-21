@@ -3,6 +3,7 @@
 #include "generalsettings.h"
 #include "mediasettings.h"
 #include "textsettings.h"
+#include "titlebarsettings.h"
 
 inline void restoreDefaultSettings()
 {
@@ -17,4 +18,8 @@ inline void restoreDefaultSettings()
     TextSettings *text = TextSettings::instance();
     text->setLineNumbers(TextSettings::defaultLineNumbers);
     text->setWrapLines(TextSettings::defaultWrapLines);
+    TitleBarSettings *titleBar = TitleBarSettings::instance();
+    titleBar->setButtonOrder(TitleBarSettings::defaultButtonOrder());
+    titleBar->setHiddenButtons({});
+    titleBar->setShowPosition(TitleBarSettings::defaultShowPosition);
 }

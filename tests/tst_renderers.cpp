@@ -11,6 +11,7 @@
 #include "testenvironment.h"
 #include "textfile.h"
 #include "textsettings.h"
+#include "titlebarsettings.h"
 
 #include <KConfigGroup>
 #include <KSharedConfig>
@@ -36,8 +37,17 @@ QString writeFile(const QTemporaryDir &dir, const QString &name, const QByteArra
     return path;
 }
 
-QVariant otherValue(const QMetaProperty &property, int value)
+QVariant otherValue(const QMetaProperty &property, const QVariant &current)
 {
+    if (property.metaType() == QMetaType::fromType<QStringList>()) {
+        QStringList names = current.toStringList();
+        if (names.isEmpty()) {
+            return QStringList{u"pin"_s};
+        }
+        std::ranges::reverse(names);
+        return names;
+    }
+    const int value = current.toInt();
     if (property.isEnumType()) {
         const QMetaEnum values = property.enumerator();
         for (int i = 0; i < values.keyCount(); ++i) {
@@ -602,6 +612,51 @@ private Q_SLOTS:
         QCOMPARE(settings->wrapsLines(), true);
     }
 
+    void titleBarSettingsAreRemembered()
+    {
+        TitleBarSettings *settings = TitleBarSettings::instance();
+        restoreDefaultSettings();
+        const QStringList defaults = {u"search"_s, u"copy"_s, u"pin"_s, u"close"_s};
+        QCOMPARE(settings->buttonOrder(), defaults);
+        QCOMPARE(settings->hiddenButtons(), QStringList());
+        QVERIFY(settings->showsPosition());
+
+        QSignalSpy changed(settings, &TitleBarSettings::changed);
+        const QStringList order = {u"close"_s, u"pin"_s, u"search"_s, u"copy"_s};
+        settings->setButtonOrder(order);
+        settings->setHiddenButtons({u"pin"_s, u"copy"_s});
+        settings->setShowPosition(false);
+        QCOMPARE(changed.count(), 3);
+        QCOMPARE(settings->buttonOrder(), order);
+        QCOMPARE(settings->hiddenButtons(), QStringList({u"copy"_s, u"pin"_s}));
+        QVERIFY(!settings->showsPosition());
+
+        settings->setButtonOrder(order);
+        settings->setHiddenButtons({u"copy"_s, u"pin"_s});
+        settings->setShowPosition(false);
+        QCOMPARE(changed.count(), 3);
+    }
+
+    void titleBarSettingsAcceptAnyButtonNames_data()
+    {
+        QTest::addColumn<QStringList>("names");
+        QTest::addColumn<QStringList>("order");
+        QTest::newRow("nothing saved") << QStringList() << QStringList{u"search"_s, u"copy"_s, u"pin"_s, u"close"_s};
+        QTest::newRow("unknown and repeated names") << QStringList{u"close"_s, u"gone"_s, u"close"_s, u"search"_s, u"copy"_s, u"pin"_s}
+                                                    << QStringList{u"close"_s, u"search"_s, u"copy"_s, u"pin"_s};
+        QTest::newRow("a new button follows its usual neighbour")
+            << QStringList{u"close"_s, u"search"_s, u"pin"_s} << QStringList{u"close"_s, u"search"_s, u"copy"_s, u"pin"_s};
+        QTest::newRow("a new first button") << QStringList{u"pin"_s, u"copy"_s, u"close"_s} << QStringList{u"search"_s, u"pin"_s, u"copy"_s, u"close"_s};
+    }
+
+    void titleBarSettingsAcceptAnyButtonNames()
+    {
+        QFETCH(QStringList, names);
+        QFETCH(QStringList, order);
+        QCOMPARE(TitleBarSettings::completeOrder(names), order);
+        QCOMPARE(TitleBarSettings::knownButtons({u"gone"_s, u"pin"_s}), QStringList{u"pin"_s});
+    }
+
     void settingsDraftClampsAndFollowsExternalChanges()
     {
         GeneralSettings *general = GeneralSettings::instance();
@@ -630,7 +685,10 @@ private Q_SLOTS:
     void settingsDraftCoversEverySetting()
     {
         restoreDefaultSettings();
-        const std::array<QObject *, 3> owners = {GeneralSettings::instance(), MediaSettings::instance(), TextSettings::instance()};
+        const std::array<QObject *, 4> owners = {GeneralSettings::instance(),
+                                                 MediaSettings::instance(),
+                                                 TextSettings::instance(),
+                                                 TitleBarSettings::instance()};
 
         SettingsDraft draft;
         const QMetaObject *meta = draft.metaObject();
@@ -647,19 +705,20 @@ private Q_SLOTS:
             });
             QVERIFY2(owner != owners.end(), name);
 
-            const int saved = (*owner)->property(name).toInt();
+            const QVariant saved = (*owner)->property(name);
             const QVariant changed = otherValue(property, saved);
             QVERIFY2(property.write(&draft, changed), name);
             QVERIFY2(draft.hasUnapplied(), name);
             QVERIFY2(!draft.isAtDefaults(), name);
 
             draft.apply();
+            QCOMPARE((*owner)->property(name).toStringList(), changed.toStringList());
             QCOMPARE((*owner)->property(name).toInt(), changed.toInt());
 
             draft.restoreDefaults();
             QVERIFY2(draft.isAtDefaults(), name);
             draft.apply();
-            QCOMPARE((*owner)->property(name).toInt(), saved);
+            QCOMPARE((*owner)->property(name), saved);
         }
 
         for (const QObject *owner : owners) {

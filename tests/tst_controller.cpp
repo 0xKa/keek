@@ -7,6 +7,7 @@
 #include "popupwindow.h"
 #include "testenvironment.h"
 #include "textsettings.h"
+#include "titlebarsettings.h"
 
 #include <QClipboard>
 #include <QDir>
@@ -76,6 +77,20 @@ private:
     static void click(QQuickWindow *window, const QQuickItem *item)
     {
         QTest::mouseClick(window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->height() / 2, item->height() / 2)).toPoint());
+    }
+
+    static QQuickItem *findItem(QQuickItem *parent, const QString &name)
+    {
+        const QList<QQuickItem *> children = parent->childItems();
+        for (QQuickItem *child : children) {
+            if (child->objectName() == name) {
+                return child;
+            }
+            if (QQuickItem *found = findItem(child, name)) {
+                return found;
+            }
+        }
+        return nullptr;
     }
 
     static void drag(QQuickWindow *window, QPoint from)
@@ -972,11 +987,126 @@ private Q_SLOTS:
         QVERIFY(!wrapLines->property("checked").toBool());
     }
 
+    void titleBarFollowsTheSettings()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, inFolder(u"a.txt"_s)));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        const auto shown = [window] {
+            QList<QQuickItem *> buttons;
+            for (const QString &name : TitleBarSettings::defaultButtonOrder()) {
+                auto *button = window->contentItem()->findChild<QQuickItem *>(name);
+                if (button && button->isVisible()) {
+                    buttons.append(button);
+                }
+            }
+            std::ranges::sort(buttons, {}, &QQuickItem::x);
+            QStringList names;
+            for (const QQuickItem *button : std::as_const(buttons)) {
+                names.append(button->objectName());
+            }
+            return names;
+        };
+        auto *position = window->contentItem()->findChild<QQuickItem *>(u"position"_s);
+        auto *close = window->contentItem()->findChild<QQuickItem *>(u"close"_s);
+        QVERIFY(position && close);
+        QCOMPARE(shown(), QStringList({u"search"_s, u"copy"_s, u"pin"_s, u"close"_s}));
+        QVERIFY(position->isVisible());
+        const qreal rightEdge = close->mapToScene(QPointF(close->width(), 0)).x();
+
+        TitleBarSettings *settings = TitleBarSettings::instance();
+        settings->setButtonOrder({u"pin"_s, u"close"_s, u"search"_s, u"copy"_s});
+        QCOMPARE(shown(), QStringList({u"pin"_s, u"close"_s, u"search"_s, u"copy"_s}));
+        settings->setHiddenButtons({u"copy"_s, u"search"_s});
+        QCOMPARE(shown(), QStringList({u"pin"_s, u"close"_s}));
+        QCOMPARE(close->mapToScene(QPointF(close->width(), 0)).x(), rightEdge);
+        settings->setShowPosition(false);
+        QVERIFY(!position->isVisible());
+
+        settings->setHiddenButtons(TitleBarSettings::defaultButtonOrder());
+        QCOMPARE(shown(), QStringList());
+        QTest::keyClick(window, Qt::Key_P);
+        QVERIFY(controller.isPinned());
+        QTest::keyClick(window, Qt::Key_F, Qt::ControlModifier);
+        QTRY_COMPARE(controller.state()["search"_L1].isNull(), false);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(controller.state()["search"_L1].isNull());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QCOMPARE(controller.state()["visible"_L1].toBool(), false);
+    }
+
+    void titleButtonsAreReorderedInTheSettings()
+    {
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        window->resize(700, 1000);
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        const auto rowOf = [window](const QString &name) {
+            return findItem(window->contentItem(), u"titleButton-"_s + name);
+        };
+        const auto partOf = [rowOf](const QString &name, const QString &part) {
+            return findItem(rowOf(name), part);
+        };
+        const auto rowOrder = [rowOf] {
+            QStringList names = TitleBarSettings::defaultButtonOrder();
+            std::ranges::sort(names, {}, [rowOf](const QString &name) {
+                return rowOf(name)->y();
+            });
+            return names;
+        };
+        auto *apply = window->contentItem()->findChild<QQuickItem *>(u"apply"_s);
+        auto *defaults = window->contentItem()->findChild<QQuickItem *>(u"defaults"_s);
+        QVERIFY(rowOf(u"search"_s) && apply && defaults);
+        QTRY_COMPARE(rowOrder(), TitleBarSettings::defaultButtonOrder());
+        TitleBarSettings *settings = TitleBarSettings::instance();
+
+        QVERIFY(!partOf(u"search"_s, u"up"_s)->isEnabled());
+        QVERIFY(!partOf(u"close"_s, u"down"_s)->isEnabled());
+        click(window, partOf(u"copy"_s, u"up"_s));
+        const QStringList copyFirst = {u"copy"_s, u"search"_s, u"pin"_s, u"close"_s};
+        QTRY_COMPARE(rowOrder(), copyFirst);
+        QVERIFY(!partOf(u"copy"_s, u"up"_s)->isEnabled());
+        QVERIFY(partOf(u"copy"_s, u"down"_s)->hasActiveFocus());
+        QTest::keyClick(window, Qt::Key_Space);
+        QTRY_COMPARE(rowOrder(), TitleBarSettings::defaultButtonOrder());
+        QVERIFY(partOf(u"copy"_s, u"down"_s)->hasActiveFocus());
+        QVERIFY(!apply->isEnabled());
+
+        const QQuickItem *handle = partOf(u"close"_s, u"drag"_s);
+        QPoint point = handle->mapToScene(QPointF(handle->width() / 2, handle->height() / 2)).toPoint();
+        const int rowHeight = qRound(rowOf(u"close"_s)->height());
+        QTest::mousePress(window, Qt::LeftButton, {}, point);
+        for (int moved = 0; moved < 3 * rowHeight; moved += 6) {
+            point.ry() -= 6;
+            QTest::mouseMove(window, point);
+            QTest::qWait(1);
+        }
+        QTest::mouseRelease(window, Qt::LeftButton, {}, point);
+        const QStringList closeFirst = {u"close"_s, u"search"_s, u"copy"_s, u"pin"_s};
+        QTRY_COMPARE(rowOrder(), closeFirst);
+        click(window, partOf(u"pin"_s, u"shown"_s));
+        QVERIFY(apply->isEnabled());
+        QCOMPARE(settings->buttonOrder(), TitleBarSettings::defaultButtonOrder());
+        QCOMPARE(settings->hiddenButtons(), QStringList());
+
+        click(window, apply);
+        QCOMPARE(settings->buttonOrder(), closeFirst);
+        QCOMPARE(settings->hiddenButtons(), QStringList{u"pin"_s});
+        click(window, defaults);
+        QTRY_COMPARE(rowOrder(), TitleBarSettings::defaultButtonOrder());
+        QVERIFY(partOf(u"pin"_s, u"shown"_s)->property("checked").toBool());
+        QCOMPARE(settings->buttonOrder(), closeFirst);
+    }
+
     void settingsAreSavedOnlyByApply()
     {
         Controller controller;
         QVERIFY(controller.openWindow());
         QQuickWindow *window = controller.mainWindow()->quickWindow();
+        window->resize(700, 1000);
         QVERIFY(QTest::qWaitForWindowExposed(window));
 
         auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
@@ -1017,6 +1147,7 @@ private Q_SLOTS:
         Controller controller;
         QVERIFY(controller.openWindow());
         QQuickWindow *window = controller.mainWindow()->quickWindow();
+        window->resize(700, 1000);
         QVERIFY(QTest::qWaitForWindowExposed(window));
 
         auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);

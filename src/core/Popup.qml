@@ -343,9 +343,15 @@ Rectangle {
         event.accepted = true;
     }
 
-    readonly property bool showsPosition: root.controller.count > 1
+    readonly property bool showsPosition: TitleBarSettings.showPosition && root.controller.count > 1
     readonly property real titleInset: Math.max(Metrics.resizeEdgeSize + titleButtons.width, root.showsPosition ? Metrics.resizeEdgeSize + Metrics.titleSpacing + widestPosition.advanceWidth : 0) + Metrics.titleSpacing
     readonly property bool copiesText: root.view !== null && root.view.copiesText && !root.failed
+    readonly property list<string> shownButtons: TitleBarSettings.buttonOrder.filter(name => {
+        if (TitleBarSettings.hiddenButtons.includes(name)) {
+            return false;
+        }
+        return name === "search" ? root.searchable : name === "copy" ? root.copiesText : true;
+    })
     property bool textCopied: false
 
     TextMetrics {
@@ -426,29 +432,22 @@ Rectangle {
         text: format(root.controller.index + 1, root.controller.count)
     }
 
-    Row {
+    Item {
         id: titleButtons
 
         anchors.right: parent.right
         anchors.rightMargin: Metrics.resizeEdgeSize
         anchors.verticalCenter: title.verticalCenter
+        width: root.shownButtons.length * Metrics.titleButtonSize
+        height: Metrics.titleButtonSize
         z: 5
 
-        ToolButton {
-            objectName: "search"
-            width: Metrics.titleButtonSize
-            height: Metrics.titleButtonSize
-            visible: root.searchable
-            focusPolicy: Qt.NoFocus
-            display: AbstractButton.IconOnly
+        TitleButton {
+            name: "search"
+            shownButtons: root.shownButtons
             checked: root.searchShown
             text: qsTr("Search")
-            icon.name: "edit-find"
-            icon.width: Metrics.titleIconSize
-            icon.height: Metrics.titleIconSize
             icon.color: root.palette.windowText
-            ToolTip.visible: hovered
-            ToolTip.delay: Metrics.toolTipDelay
             ToolTip.text: qsTr("Search (Ctrl+F)")
             onClicked: {
                 if (root.searchShown) {
@@ -459,55 +458,34 @@ Rectangle {
             }
         }
 
-        ToolButton {
-            objectName: "copy"
-            width: Metrics.titleButtonSize
-            height: Metrics.titleButtonSize
-            visible: root.copiesText
-            focusPolicy: Qt.NoFocus
-            display: AbstractButton.IconOnly
+        TitleButton {
+            id: copyButton
+
+            name: "copy"
+            shownButtons: root.shownButtons
             text: qsTr("Copy the text")
-            icon.name: root.textCopied ? "checkmark" : "edit-copy"
-            icon.width: Metrics.titleIconSize
-            icon.height: Metrics.titleIconSize
+            icon.name: root.textCopied ? "checkmark" : TitleButtons.iconName("copy")
             icon.color: root.palette.windowText
-            ToolTip.visible: hovered && !root.textCopied
-            ToolTip.delay: Metrics.toolTipDelay
+            ToolTip.visible: copyButton.hovered && !root.textCopied
             ToolTip.text: qsTr("Copy the selection, or the whole file")
             onClicked: root.view.copyText()
         }
 
-        ToolButton {
-            objectName: "pin"
-            width: Metrics.titleButtonSize
-            height: Metrics.titleButtonSize
-            focusPolicy: Qt.NoFocus
-            display: AbstractButton.IconOnly
+        TitleButton {
+            name: "pin"
+            shownButtons: root.shownButtons
             checked: root.controller.pinned
             text: root.controller.pinned ? qsTr("Unpin") : qsTr("Pin")
-            icon.name: "window-pin"
-            icon.width: Metrics.titleIconSize
-            icon.height: Metrics.titleIconSize
             icon.color: root.palette.windowText
-            ToolTip.visible: hovered
-            ToolTip.delay: Metrics.toolTipDelay
             ToolTip.text: root.controller.pinned ? qsTr("Close when you click elsewhere (P)") : qsTr("Keep open when you click elsewhere (P)")
             onClicked: root.controller.pinned = !root.controller.pinned
         }
 
-        ToolButton {
-            objectName: "close"
-            width: Metrics.titleButtonSize
-            height: Metrics.titleButtonSize
-            focusPolicy: Qt.NoFocus
-            display: AbstractButton.IconOnly
+        TitleButton {
+            name: "close"
+            shownButtons: root.shownButtons
             text: qsTr("Close")
-            icon.name: "window-close"
-            icon.width: Metrics.titleIconSize
-            icon.height: Metrics.titleIconSize
             icon.color: root.palette.windowText
-            ToolTip.visible: hovered
-            ToolTip.delay: Metrics.toolTipDelay
             ToolTip.text: qsTr("Close (Esc)")
             onClicked: root.controller.hide()
         }

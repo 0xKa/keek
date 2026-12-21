@@ -369,6 +369,17 @@ SelectInDolphin=true
 
 The Dolphin section's checkbox, "Select the last file shown", is `SelectInDolphin`. See "Selecting the last file in Dolphin" below.
 
+`TitleBarSettings` stores what the popup's title bar shows in `[TitleBar]`:
+
+```ini
+[TitleBar]
+Order=search,copy,pin,close
+Hidden=pin
+ShowPosition=true
+```
+
+`Order` lists the buttons from left to right and `Hidden` the ones left out. They are kept apart so a button added in a later version shows up for everyone: `completeOrder()` drops names it does not know and puts a missing one after its neighbour in the default order. `ShowPosition` is the file's position on the left, such as 21 / 32. Hiding a button only hides it; its shortcut keeps working, and Search and Copy still depend on the file. To add a button, add its name to `TitleBarSettings::defaultButtonOrder()`, its label and icon to `TitleButtons.qml`, and a `TitleButton` to `Popup.qml`.
+
 `TextSettings` stores the line number and word wrap settings in `[Text]`:
 
 ```ini
