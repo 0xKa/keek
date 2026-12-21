@@ -346,12 +346,8 @@ Rectangle {
     readonly property bool showsPosition: TitleBarSettings.showPosition && root.controller.count > 1
     readonly property real titleInset: Math.max(Metrics.resizeEdgeSize + titleButtons.width, root.showsPosition ? Metrics.resizeEdgeSize + Metrics.titleSpacing + widestPosition.advanceWidth : 0) + Metrics.titleSpacing
     readonly property bool copiesText: root.view !== null && root.view.copiesText && !root.failed
-    readonly property list<string> shownButtons: TitleBarSettings.buttonOrder.filter(name => {
-        if (TitleBarSettings.hiddenButtons.includes(name)) {
-            return false;
-        }
-        return name === "search" ? root.searchable : name === "copy" ? root.copiesText : true;
-    })
+    readonly property list<string> unusableButtons: [root.searchable ? "" : "search", root.copiesText ? "" : "copy"].filter(name => name !== "")
+    readonly property list<string> shownButtons: TitleBarSettings.buttonOrder.filter(name => !TitleBarSettings.hiddenButtons.includes(name) && !root.unusableButtons.includes(name))
     property bool textCopied: false
 
     TextMetrics {
@@ -417,6 +413,7 @@ Rectangle {
 
             active: false
             sourceComponent: TitleMenu {
+                unusableButtons: root.unusableButtons
                 onConfigureRequested: root.controller.openSettings()
             }
         }

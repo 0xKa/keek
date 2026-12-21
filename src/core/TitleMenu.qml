@@ -6,6 +6,8 @@ import QtQuick.Controls
 Menu {
     id: titleMenu
 
+    required property list<string> unusableButtons
+
     signal configureRequested
 
     objectName: "titleMenu"
@@ -26,6 +28,7 @@ Menu {
             text: TitleButtons.label(row.name)
             icon.name: TitleButtons.iconName(row.name)
             shortcut: TitleButtons.shortcut(row.name)
+            usable: !titleMenu.unusableButtons.includes(row.name)
             onChosen: shown => TitleBarSettings.setButtonShown(row.name, shown)
 
             Binding on checked {

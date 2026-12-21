@@ -1112,6 +1112,27 @@ private Q_SLOTS:
         QVERIFY(!visible());
     }
 
+    void theTitleBarMenuTellsWhichButtonsTheFileCannotUse()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, {fixture("image-landscape.png"), fileA()}));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        const auto hint = [window](const QString &name) {
+            QQuickItem *row = findItem(window->contentItem(), name);
+            return row ? findItem(row, u"hint"_s)->property("text").toString() : QString();
+        };
+        QTest::mouseClick(window, Qt::RightButton, {}, QPoint(200, 20));
+        QTRY_COMPARE(hint(u"menu-search"_s), u"Not for this file"_s);
+        QCOMPARE(hint(u"menu-copy"_s), u"Not for this file"_s);
+        QCOMPARE(hint(u"menu-pin"_s), u"P"_s);
+
+        controller.next();
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QTRY_COMPARE(hint(u"menu-search"_s), u"Ctrl+F"_s);
+        QCOMPARE(hint(u"menu-copy"_s), QString());
+    }
+
     void configureButtonsOpensTheSettingsTab()
     {
         Controller controller;

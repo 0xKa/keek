@@ -7,6 +7,7 @@ CheckBox {
     required property Menu owner
     required property string name
     property string shortcut
+    property bool usable: true
 
     signal chosen(bool shown)
 
@@ -32,8 +33,9 @@ CheckBox {
         anchors.right: row.right
         anchors.rightMargin: row.leftPadding
         anchors.verticalCenter: row.verticalCenter
-        visible: row.shortcut !== ""
+        visible: hint.text !== ""
         opacity: Metrics.mutedOpacity
-        text: row.shortcut
+        objectName: "hint"
+        text: row.usable ? row.shortcut : qsTr("Not for this file")
     }
 }
