@@ -162,6 +162,31 @@ bool showActive(Controller &controller, const QString &path)
     return QTest::qWaitForWindowActive(window);
 }
 
+QQuickItem *scrollMarker(QQuickWindow *window, const QString &name)
+{
+    auto *marker = window->contentItem()->findChild<QQuickItem *>(name);
+    return marker && marker->isVisible() ? marker : nullptr;
+}
+
+void collectResizeHandles(QQuickItem *item, QList<QQuickItem *> *handles)
+{
+    static const QRegularExpression name(u"^resize\\d+$"_s);
+    if (name.match(item->objectName()).hasMatch()) {
+        handles->append(item);
+    }
+    const QList<QQuickItem *> children = item->childItems();
+    for (QQuickItem *child : children) {
+        collectResizeHandles(child, handles);
+    }
+}
+
+QPoint thumbCentre(const QQuickItem *marker)
+{
+    const qreal along = marker->property("thumbOffset").toReal() + marker->property("thumbLength").toReal() / 2;
+    const bool vertical = marker->property("vertical").toBool();
+    return marker->mapToScene(vertical ? QPointF(marker->width() - 1, along) : QPointF(along, marker->height() - 1)).toPoint();
+}
+
 LineNumberGutter *lineNumberGutter(QQuickWindow *window)
 {
     return window->contentItem()->findChild<LineNumberGutter *>(u"lineNumberGutter"_s);
@@ -611,6 +636,138 @@ private Q_SLOTS:
         QWheelEvent wheel(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QCoreApplication::sendEvent(window, &wheel);
         QTRY_VERIFY(differingFraction(before, stableGrab(window), 0) > 0.001);
+    }
+
+    void draggingTheScrollMarkerScrollsWithoutSelecting()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"text-long.txt"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        const auto *flickable = window->contentItem()->findChild<QQuickItem *>(u"textFlickable"_s);
+        const QQuickItem *marker = scrollMarker(window, u"verticalScrollMarker"_s);
+        QVERIFY(flickable && marker);
+        const qreal bottom = flickable->property("contentHeight").toReal() - flickable->height();
+        const auto contentY = [flickable] {
+            return flickable->property("contentY").toReal();
+        };
+
+        const QPoint start = thumbCentre(marker);
+        const int travel = qRound(marker->property("travel").toReal());
+        QTest::mouseMove(window, QPoint(window->width() / 2, window->height() / 2));
+        QVERIFY(!marker->property("containsMouse").toBool());
+        QTest::mouseMove(window, start);
+        QTRY_VERIFY(marker->property("containsMouse").toBool());
+        QTRY_COMPARE(window->cursor().shape(), Qt::ArrowCursor);
+        QTest::mousePress(window, Qt::LeftButton, {}, start);
+        QCOMPARE(contentY(), 0.0);
+        QTest::mouseMove(window, start + QPoint(0, travel / 2));
+        QVERIFY(std::abs(contentY() - bottom / 2) < bottom / travel * 2);
+        QTest::mouseMove(window, start + QPoint(-200, travel + 100));
+        QCOMPARE(contentY(), bottom);
+        QTest::mouseMove(window, start + QPoint(0, travel / 4));
+        QVERIFY(std::abs(contentY() - bottom / 4) < bottom / travel * 2);
+        QTest::mouseMove(window, start - QPoint(0, 100));
+        QCOMPARE(contentY(), 0.0);
+        QTest::mouseRelease(window, Qt::LeftButton, {}, start - QPoint(0, 100));
+
+        const QPoint middle = marker->mapToScene(QPointF(marker->width() - 1, marker->height() / 2)).toPoint();
+        QTest::mouseClick(window, Qt::LeftButton, {}, middle);
+        QVERIFY(std::abs(contentY() - bottom / 2) < bottom / travel * 2);
+        QVERIFY(!firstVisibleTextEdit(window)->property("selectedText").toString().size());
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), fixture(u"text-long.txt"_s));
+
+        const qreal beforeWheel = contentY();
+        QWheelEvent wheel(middle, window->mapToGlobal(middle), QPoint(), QPoint(0, -360), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &wheel);
+        QTRY_VERIFY(contentY() > beforeWheel);
+    }
+
+    void theScrollMarkerKeepsClearOfTheResizeEdges()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"wide.txt"_s);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write((QByteArray("wide ").repeated(100) + "\n").repeated(100));
+        }
+        TextSettings::instance()->setWrapLines(false);
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QList<QQuickItem *> handles;
+        collectResizeHandles(window->contentItem(), &handles);
+        QCOMPARE(handles.size(), 8);
+        for (const QString &name : {u"verticalScrollMarker"_s, u"horizontalScrollMarker"_s}) {
+            const QQuickItem *marker = scrollMarker(window, name);
+            QVERIFY(marker);
+            const QRectF area = marker->mapRectToScene(QRectF(0, 0, marker->width(), marker->height()));
+            for (const QQuickItem *handle : std::as_const(handles)) {
+                QVERIFY(!area.intersects(handle->mapRectToScene(QRectF(0, 0, handle->width(), handle->height()))));
+            }
+        }
+
+        const auto *flickable = window->contentItem()->findChild<QQuickItem *>(u"textFlickable"_s);
+        const QPoint start = thumbCentre(scrollMarker(window, u"horizontalScrollMarker"_s));
+        dragBetween(window, start, start + QPoint(window->width(), 0));
+        QCOMPARE(flickable->property("contentX").toReal(), flickable->property("contentWidth").toReal() - flickable->width());
+        QCOMPARE(flickable->property("contentY").toReal(), 0.0);
+    }
+
+    void draggingTheScrollMarkerReachesBothEndsOfAChunkedFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(u"uneven.txt"_s);
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            for (int i = 1; i <= 3000; ++i) {
+                file.write(QByteArray("word ").repeated(i > 2000 ? 60 : 1) + QByteArray::number(i) + (i < 3000 ? "\n" : ""));
+            }
+        }
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        const QQuickItem *marker = scrollMarker(window, u"verticalScrollMarker"_s);
+        QVERIFY(marker);
+        const LineNumberGutter *gutter = lineNumberGutter(window);
+        const auto shows = [gutter](int line) {
+            return std::ranges::any_of(gutter->rows(), [line](const LineNumberGutter::Row &row) {
+                return row.lineNumber == line;
+            });
+        };
+        QTRY_VERIFY(shows(1));
+
+        const QPoint start = thumbCentre(marker);
+        const int travel = qRound(marker->property("travel").toReal());
+        QTest::mousePress(window, Qt::LeftButton, {}, start);
+        for (int step = 1; step <= 20; ++step) {
+            QTest::mouseMove(window, start + QPoint(0, (travel + 20) * step / 20), 5);
+            QVERIFY(std::abs(thumbCentre(marker).y() - std::min(start.y() + (travel + 20) * step / 20, start.y() + travel)) <= 12);
+        }
+        QTRY_VERIFY(shows(3000));
+        for (int step = 20; step >= 0; --step) {
+            QTest::mouseMove(window, start + QPoint(0, travel * step / 20 - 20), 5);
+        }
+        QTRY_VERIFY(shows(1));
+        QTest::mouseRelease(window, Qt::LeftButton, {}, start - QPoint(0, 20));
+        QTRY_COMPARE(marker->property("thumbOffset").toReal(), 0.0);
+    }
+
+    void draggingTheScrollMarkerScrollsAPdf()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, fixture(u"pdf-document.pdf"_s)));
+        QQuickWindow *window = controller.window()->quickWindow();
+        const QQuickItem *marker = scrollMarker(window, u"verticalScrollMarker"_s);
+        QVERIFY(marker);
+        const QPoint start = thumbCentre(marker);
+        dragBetween(window, start, start + QPoint(0, window->height()));
+        QTRY_COMPARE(marker->property("thumbOffset").toReal(), marker->property("travel").toReal());
+        QVERIFY(marker->property("travel").toReal() > 0);
     }
 
     void lineNumbersMatchShortFilesWithAndWithoutFinalNewline()

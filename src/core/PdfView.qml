@@ -227,13 +227,13 @@ PreviewView {
     }
 
     ScrollMarker {
-        flickable: list
-        endInset: view.scrollsSideways ? Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2 : 0
+        objectName: "verticalScrollMarker"
+        scroller: keyScroller
     }
 
     ScrollMarker {
-        flickable: list
+        objectName: "horizontalScrollMarker"
+        scroller: keyScroller
         orientation: Qt.Horizontal
-        endInset: Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2
     }
 }

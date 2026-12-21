@@ -22,6 +22,29 @@ QtObject {
         area.contentX = Math.max(left, Math.min(right, area.contentX + distance));
     }
 
+    function scrollTo(fraction: real) {
+        const area = scroller.flickable;
+        const list = area as ListView;
+        if (list !== null && fraction <= 0) {
+            list.positionViewAtBeginning();
+            scroller.scrollBy(-list.topMargin);
+        } else if (list !== null && fraction >= 1) {
+            list.positionViewAtEnd();
+            scroller.scrollBy(list.bottomMargin);
+        } else {
+            const top = area.originY - area.topMargin;
+            const bottom = Math.max(top, area.originY + area.contentHeight + area.bottomMargin - area.height);
+            area.contentY = top + fraction * (bottom - top);
+        }
+    }
+
+    function scrollToX(fraction: real) {
+        const area = scroller.flickable;
+        const left = area.originX - area.leftMargin;
+        const right = Math.max(left, area.originX + area.contentWidth + area.rightMargin - area.width);
+        area.contentX = left + fraction * (right - left);
+    }
+
     function handleWheel(wheel: WheelEvent): bool {
         if ((wheel.modifiers & Qt.ShiftModifier) === 0) {
             return false;
@@ -35,7 +58,6 @@ QtObject {
     function handle(event: KeyEvent): bool {
         const area = scroller.flickable;
         const control = (event.modifiers & Qt.ControlModifier) !== 0;
-        const total = area.contentHeight + area.topMargin + area.bottomMargin;
         switch (event.key) {
         case Qt.Key_Down:
             if (!control) {
@@ -63,18 +85,11 @@ QtObject {
             scroller.scrollBy(scroller.pageOverlap - area.height);
             return true;
         case Qt.Key_Home:
-            scroller.scrollBy(-total);
+            scroller.scrollTo(0);
             return true;
-        case Qt.Key_End: {
-            const list = area as ListView;
-            if (list !== null) {
-                list.positionViewAtEnd();
-                scroller.scrollBy(list.bottomMargin);
-            } else {
-                scroller.scrollBy(total);
-            }
+        case Qt.Key_End:
+            scroller.scrollTo(1);
             return true;
-        }
         }
         return false;
     }

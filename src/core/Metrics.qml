@@ -103,7 +103,9 @@ QtObject {
     readonly property real copyNoticeOutlineOpacity: 0.14
 
     readonly property int scrollBarWidth: 6
-    readonly property int scrollBarMargin: 4
+    readonly property int scrollBarMargin: metrics.resizeEdgeSize
+    readonly property int scrollBarAreaSize: Math.max(metrics.resizeCornerSize, metrics.scrollBarWidth + metrics.scrollBarMargin * 2)
     readonly property int scrollBarMinimumLength: 24
     readonly property real scrollBarOpacity: 0.35
+    readonly property real scrollBarActiveOpacity: 0.6
 }

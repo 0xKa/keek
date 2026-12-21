@@ -333,6 +333,38 @@ private Q_SLOTS:
         QCOMPARE(zoom(controller), 100);
     }
 
+    void draggingTheScrollMarkersMovesAZoomedImage()
+    {
+        Controller controller;
+        QVERIFY(showActive(controller, {fixture(u"image-landscape.png"_s)}));
+        QQuickWindow *window = controller.window()->quickWindow();
+        const QQuickItem *flickable = named(controller, u"imageFlickable"_s);
+        QVERIFY(flickable);
+        QTest::mouseDClick(window, Qt::LeftButton, {}, QPoint(window->width() / 2, window->height() / 2));
+        QCOMPARE(zoom(controller), 200);
+
+        for (const bool vertical : {true, false}) {
+            const QQuickItem *marker = named(controller, vertical ? u"verticalScrollMarker"_s : u"horizontalScrollMarker"_s);
+            QVERIFY(marker && marker->isVisible());
+            const char *position = vertical ? "contentY" : "contentX";
+            const char *other = vertical ? "contentX" : "contentY";
+            const qreal otherBefore = flickable->property(other).toReal();
+            const qreal along = marker->property("thumbOffset").toReal() + marker->property("thumbLength").toReal() / 2;
+            const QPoint start = marker->mapToScene(vertical ? QPointF(marker->width() - 1, along) : QPointF(along, marker->height() - 1)).toPoint();
+            const QPoint away = vertical ? QPoint(0, window->height()) : QPoint(window->width(), 0);
+            QTest::mousePress(window, Qt::LeftButton, {}, start);
+            QTest::mouseMove(window, start - away);
+            QCOMPARE(flickable->property(position).toReal(), 0.0);
+            QTest::mouseMove(window, start + away);
+            const qreal end = vertical ? flickable->property("contentHeight").toReal() - flickable->height()
+                                       : flickable->property("contentWidth").toReal() - flickable->width();
+            QCOMPARE(flickable->property(position).toReal(), end);
+            QTest::mouseRelease(window, Qt::LeftButton, {}, start + away);
+            QCOMPARE(flickable->property(other).toReal(), otherBefore);
+        }
+        QCOMPARE(zoom(controller), 200);
+    }
+
     void aVectorImageIsRedrawnAtEachZoom()
     {
         Controller controller;

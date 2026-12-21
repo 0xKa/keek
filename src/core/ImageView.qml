@@ -117,17 +117,13 @@ PreviewView {
     }
 
     ScrollMarker {
-        id: verticalMarker
-
-        flickable: pan
-        endInset: horizontalMarker.visible ? Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2 : 0
+        objectName: "verticalScrollMarker"
+        scroller: keyScroller
     }
 
     ScrollMarker {
-        id: horizontalMarker
-
-        flickable: pan
+        objectName: "horizontalScrollMarker"
+        scroller: keyScroller
         orientation: Qt.Horizontal
-        endInset: pan.contentHeight > pan.height ? Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2 : 0
     }
 }

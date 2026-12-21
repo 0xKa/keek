@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Changed
+
+- The scroll bar in the popup can be dragged, for text files, PDFs and zoomed images. Clicking above or below it jumps there, and it stands out more under the pointer. Dragging it no longer selects the text underneath.
+
 ## 1.5.0 - 2026-12-20
 
 ### Added

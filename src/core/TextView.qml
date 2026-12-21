@@ -15,8 +15,6 @@ PreviewView {
     readonly property real textLeft: Metrics.textPaddingX + view.gutterExtraWidth
     readonly property real textViewportLeft: view.showLineNumbers ? view.textLeft : 0
     readonly property real unwrappedContentWidth: view.textLeft + file.maxLineWidth + Metrics.margin
-    readonly property bool verticalScrollNeeded: view.activeFlickable.visibleArea.heightRatio < 1
-    readonly property bool horizontalScrollNeeded: view.activeFlickable.visibleArea.widthRatio < 1
     property size heldSize: Qt.size(0, 0)
     property int anchorPiece: -1
     property int anchorPosition: 0
@@ -363,20 +361,15 @@ PreviewView {
     }
 
     ScrollMarker {
-        id: verticalMarker
-
-        flickable: view.activeFlickable
-        endInset: view.horizontalScrollNeeded ? Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2 : 0
+        objectName: "verticalScrollMarker"
+        scroller: keyScroller
     }
 
     ScrollMarker {
-        id: horizontalMarker
-
         objectName: "horizontalScrollMarker"
-        flickable: view.activeFlickable
+        scroller: keyScroller
         orientation: Qt.Horizontal
         startInset: view.textViewportLeft
-        endInset: view.verticalScrollNeeded ? Metrics.scrollBarWidth + Metrics.scrollBarMargin * 2 : 0
     }
 
     Rectangle {
