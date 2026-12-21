@@ -48,6 +48,10 @@ void printUsage(QTextStream &out)
            "  pin [on|off|toggle] Keep the popup open when it loses focus (default: on)\n"
            "  zoom <in|out|reset|percent>\n"
            "                      Zoom an image, a PDF or a text file, such as zoom 150\n"
+           "  search [--match-case] <text>\n"
+           "                      Search the text file or PDF for this text\n"
+           "  search --next|--previous|--close\n"
+           "                      Go to another match, or close the search\n"
            "  state               Print the current state as JSON\n"
            "  screenshot <file>   Save what the popup is drawing to an image file\n"
            "  screenshot --window <file>\n"
@@ -196,6 +200,34 @@ int call(const QString &method, const QVariantList &arguments = {}, Report repor
     }
 }
 
+int search(QStringList arguments)
+{
+    const QString option = arguments.value(0);
+    if (arguments.size() == 1) {
+        if (option == "--next"_L1) {
+            return call(u"NextMatch"_s);
+        }
+        if (option == "--previous"_L1) {
+            return call(u"PreviousMatch"_s);
+        }
+        if (option == "--close"_L1) {
+            return call(u"CloseSearch"_s);
+        }
+    }
+    const bool matchCase = option == "--match-case"_L1;
+    if (matchCase) {
+        arguments.removeFirst();
+    }
+    const bool literal = arguments.value(0) == "--"_L1;
+    if (literal) {
+        arguments.removeFirst();
+    }
+    if (arguments.size() != 1 || arguments.constFirst().isEmpty() || (!literal && arguments.constFirst().startsWith("--"_L1))) {
+        return usageError(u"search needs one text, or --next, --previous or --close"_s);
+    }
+    return call(u"Search"_s, {arguments.constFirst(), matchCase});
+}
+
 int quitDaemon()
 {
     QTextStream err(stderr);
@@ -303,6 +335,10 @@ int main(int argc, char **argv)
             return usageError(u"zoom takes in, out, reset or a percentage"_s);
         }
         return call(u"SetZoom"_s, {percent});
+    }
+
+    if (command == "search"_L1) {
+        return search(arguments);
     }
 
     const QStringList simpleCommands = {u"hide"_s, u"next"_s, u"previous"_s, u"state"_s, u"quit"_s};

@@ -127,6 +127,11 @@ private Q_SLOTS:
         QTest::newRow("hide with argument") << QStringList{u"hide"_s, u"x"_s};
         QTest::newRow("next with argument") << QStringList{u"next"_s, u"x"_s};
         QTest::newRow("pin with an unknown mode") << QStringList{u"pin"_s, u"x"_s};
+        QTest::newRow("search without a text") << QStringList{u"search"_s};
+        QTest::newRow("search with an empty text") << QStringList{u"search"_s, QString()};
+        QTest::newRow("search with two texts") << QStringList{u"search"_s, u"a"_s, u"b"_s};
+        QTest::newRow("search with an unknown option") << QStringList{u"search"_s, u"--regex"_s};
+        QTest::newRow("search with only match case") << QStringList{u"search"_s, u"--match-case"_s};
         QTest::newRow("zoom without a level") << QStringList{u"zoom"_s};
         QTest::newRow("zoom with an unknown level") << QStringList{u"zoom"_s, u"big"_s};
         QTest::newRow("zoom with a negative level") << QStringList{u"zoom"_s, u"-50"_s};
@@ -303,6 +308,46 @@ private Q_SLOTS:
         QCOMPARE(state()["zoom"_L1].toInt(), 100);
     }
 
+    void searchShowsInTheState()
+    {
+        const QString path = m_dir.filePath(u"search.txt"_s);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("cat Cat --next\ncat\n");
+        file.close();
+        QCOMPARE(keek({u"show"_s, path}).exitCode, 0);
+        QTRY_COMPARE(state()["status"_L1].toString(), u"ready"_s);
+        QVERIFY(state()["search"_L1].isNull());
+        const Result closed = keek({u"search"_s, u"--next"_s});
+        QCOMPARE(closed.exitCode, 3);
+        QVERIFY(closed.err.contains("No search is open"_L1));
+
+        const auto search = [this](const QString &field) -> QJsonValue {
+            return state()["search"_L1].toObject()[field];
+        };
+        QCOMPARE(keek({u"search"_s, u"cat"_s}).exitCode, 0);
+        QCOMPARE(search(u"text"_s).toString(), u"cat"_s);
+        QCOMPARE(search(u"count"_s).toInt(), 3);
+        QCOMPARE(search(u"current"_s).toInt(-1), 0);
+        QCOMPARE(search(u"matchCase"_s).toBool(), false);
+        QCOMPARE(search(u"running"_s).toBool(), false);
+        QCOMPARE(keek({u"search"_s, u"--next"_s}).exitCode, 0);
+        QCOMPARE(search(u"current"_s).toInt(-1), 1);
+        QCOMPARE(keek({u"search"_s, u"--previous"_s}).exitCode, 0);
+        QCOMPARE(search(u"current"_s).toInt(-1), 0);
+        QCOMPARE(keek({u"search"_s, u"--match-case"_s, u"Cat"_s}).exitCode, 0);
+        QCOMPARE(search(u"count"_s).toInt(), 1);
+        QCOMPARE(keek({u"search"_s, u"--"_s, u"--next"_s}).exitCode, 0);
+        QCOMPARE(search(u"count"_s).toInt(), 1);
+        QCOMPARE(search(u"matchCase"_s).toBool(), false);
+        QCOMPARE(keek({u"search"_s, u"dog"_s}).exitCode, 0);
+        QCOMPARE(search(u"count"_s).toInt(), 0);
+        QVERIFY(search(u"current"_s).isNull());
+        QCOMPARE(keek({u"search"_s, u"--close"_s}).exitCode, 0);
+        QVERIFY(state()["search"_L1].isNull());
+        QCOMPARE(keek({u"show"_s, m_fileA}).exitCode, 0);
+    }
+
     void screenshotWritesAnImage()
     {
         const QString file = m_dir.filePath(u"popup.png"_s);
@@ -353,6 +398,13 @@ private Q_SLOTS:
     void zoomFailsWhenHidden()
     {
         const Result result = keek({u"zoom"_s, u"in"_s});
+        QCOMPARE(result.exitCode, 3);
+        QVERIFY(result.err.contains("not visible"_L1));
+    }
+
+    void searchFailsWhenHidden()
+    {
+        const Result result = keek({u"search"_s, u"cat"_s});
         QCOMPARE(result.exitCode, 3);
         QVERIFY(result.err.contains("not visible"_L1));
     }

@@ -29,6 +29,10 @@ public Q_SLOTS:
     void ZoomIn();
     void ZoomOut();
     void SetZoom(int percent);
+    void Search(const QString &text, bool matchCase);
+    void NextMatch();
+    void PreviousMatch();
+    void CloseSearch();
     QString State();
     void Screenshot(const QString &file);
     void OpenWindow(const QString &activationToken);

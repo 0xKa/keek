@@ -394,6 +394,56 @@ bool Controller::zoomTo(int percent, QString *error)
     return true;
 }
 
+bool Controller::search(const QString &text, bool matchCase, QString *error)
+{
+    if (!m_window->isVisible()) {
+        return fail(u"The popup is not visible"_s, error);
+    }
+    if (!m_window->isSearchable()) {
+        return fail(u"This preview cannot be searched"_s, error);
+    }
+    m_window->searchFor(text, matchCase);
+    return true;
+}
+
+bool Controller::isSearching(QString *error)
+{
+    if (!m_window->isVisible()) {
+        return fail(u"The popup is not visible"_s, error);
+    }
+    if (!m_window->isSearching()) {
+        return fail(u"No search is open"_s, error);
+    }
+    return true;
+}
+
+bool Controller::nextMatch(QString *error)
+{
+    if (!isSearching(error)) {
+        return false;
+    }
+    m_window->nextMatch();
+    return true;
+}
+
+bool Controller::previousMatch(QString *error)
+{
+    if (!isSearching(error)) {
+        return false;
+    }
+    m_window->previousMatch();
+    return true;
+}
+
+bool Controller::closeSearch(QString *error)
+{
+    if (!isSearching(error)) {
+        return false;
+    }
+    m_window->closeSearch();
+    return true;
+}
+
 bool Controller::screenshot(const QString &file, QString *error)
 {
     if (!m_window->isVisible()) {
@@ -516,6 +566,8 @@ QJsonObject Controller::state() const
     const bool hasFile = !m_files.isEmpty();
     const int zoom = m_window->isVisible() ? m_window->zoomPercent() : 0;
 
+    const QJsonObject search = m_window->isVisible() ? m_window->searchState() : QJsonObject();
+
     QString error = m_lastError;
     if (error.isEmpty() && m_window->isVisible()) {
         error = m_fileError.isEmpty() ? m_window->contentError() : m_fileError;
@@ -535,6 +587,7 @@ QJsonObject Controller::state() const
         {u"mimeType"_s, m_mimeType.isValid() ? QJsonValue(m_mimeType.name()) : QJsonValue()},
         {u"notice"_s, m_notice.isEmpty() ? QJsonValue() : QJsonValue(m_notice)},
         {u"zoom"_s, zoom > 0 ? QJsonValue(zoom) : QJsonValue()},
+        {u"search"_s, search.isEmpty() ? QJsonValue() : QJsonValue(search)},
         {u"width"_s, size.width()},
         {u"height"_s, size.height()},
         {u"activationToken"_s, m_hadActivationToken},

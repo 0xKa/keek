@@ -105,6 +105,38 @@ void DBusService::SetZoom(int percent)
     }
 }
 
+void DBusService::Search(const QString &text, bool matchCase)
+{
+    QString error;
+    if (!m_controller->search(text, matchCase, &error) && calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, error);
+    }
+}
+
+void DBusService::NextMatch()
+{
+    QString error;
+    if (!m_controller->nextMatch(&error) && calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, error);
+    }
+}
+
+void DBusService::PreviousMatch()
+{
+    QString error;
+    if (!m_controller->previousMatch(&error) && calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, error);
+    }
+}
+
+void DBusService::CloseSearch()
+{
+    QString error;
+    if (!m_controller->closeSearch(&error) && calledFromDBus()) {
+        sendErrorReply(QDBusError::Failed, error);
+    }
+}
+
 void DBusService::zoomBy(int steps)
 {
     QString error;

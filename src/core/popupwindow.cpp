@@ -469,3 +469,59 @@ void PopupWindow::zoomTo(int percent)
         QMetaObject::invokeMethod(root, "zoomTo", Q_ARG(double, percent / 100.0));
     }
 }
+
+bool PopupWindow::isSearchable() const
+{
+    const QQuickItem *root = rootItem();
+    return root && root->property("searchable").toBool();
+}
+
+bool PopupWindow::isSearching() const
+{
+    const QQuickItem *root = rootItem();
+    return root && root->property("searchShown").toBool();
+}
+
+QJsonObject PopupWindow::searchState() const
+{
+    const QQuickItem *root = rootItem();
+    if (!root || !isSearching()) {
+        return {};
+    }
+    const int current = root->property("matchIndex").toInt();
+    return {
+        {u"text"_s, root->property("searchText").toString()},
+        {u"matchCase"_s, root->property("searchMatchCase").toBool()},
+        {u"count"_s, root->property("matchCount").toInt()},
+        {u"current"_s, current >= 0 ? QJsonValue(current) : QJsonValue()},
+        {u"running"_s, root->property("searchRunning").toBool()},
+    };
+}
+
+void PopupWindow::searchFor(const QString &text, bool matchCase)
+{
+    if (QQuickItem *root = rootItem()) {
+        QMetaObject::invokeMethod(root, "searchFor", Q_ARG(QString, text), Q_ARG(bool, matchCase));
+    }
+}
+
+void PopupWindow::nextMatch()
+{
+    if (QQuickItem *root = rootItem()) {
+        QMetaObject::invokeMethod(root, "nextMatch");
+    }
+}
+
+void PopupWindow::previousMatch()
+{
+    if (QQuickItem *root = rootItem()) {
+        QMetaObject::invokeMethod(root, "previousMatch");
+    }
+}
+
+void PopupWindow::closeSearch()
+{
+    if (QQuickItem *root = rootItem()) {
+        QMetaObject::invokeMethod(root, "closeSearch");
+    }
+}

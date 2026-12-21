@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QImage>
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QSize>
@@ -47,6 +48,13 @@ public:
     int zoomPercent() const;
     void zoomBy(int steps);
     void zoomTo(int percent);
+    bool isSearchable() const;
+    bool isSearching() const;
+    QJsonObject searchState() const;
+    void searchFor(const QString &text, bool matchCase);
+    void nextMatch();
+    void previousMatch();
+    void closeSearch();
 
 Q_SIGNALS:
     void visibleChanged();

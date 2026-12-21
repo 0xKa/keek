@@ -488,6 +488,8 @@ Enter asks KWin for an activation token, so the application that opens gets focu
 | `keek previous` | Show the previous file, as ↑ does. It fails if the popup is hidden. |
 | `keek pin [on\|off\|toggle]` | Pin the popup, unpin it, or switch, as P does. With no argument it pins. It fails if the popup is hidden. |
 | `keek zoom in\|out\|reset\|<percent>` | Zoom the image, PDF or text file, as Ctrl + +, - and 0 do, or to a percentage such as `150`. It fails if the popup is hidden or the preview does not zoom. |
+| `keek search [--match-case] <text>` | Search the text file or PDF, opening the search bar. Put `--` before a text that starts with `--`. It fails if the popup is hidden or the preview cannot be searched. |
+| `keek search --next\|--previous\|--close` | Go to the next or previous match, or close the search bar. It fails if no search is open. |
 | `keek state` | Print the current state as one line of JSON. |
 | `keek screenshot <file>` | Save what the popup is drawing to an image file. It fails if the popup is hidden. |
 | `keek screenshot --window <file>` | Save what the Keek window is drawing to an image file. It fails if the window is not open. |
@@ -533,6 +535,7 @@ Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain 
 | `mimeType` | The MIME type of `file`, or `null`. |
 | `notice` | Why the fallback view is showing a file another renderer gave up on, such as a video that cannot be played, or `null`. |
 | `zoom` | The zoom in percent, or `null` when the popup is hidden or the preview does not zoom. |
+| `search` | The open search, or `null`: its `text`, `matchCase`, the `count` of matches, the `current` one from 0 or `null`, and `running` while a PDF is still being read. |
 | `width`, `height` | The popup's size. |
 | `activationToken` | Whether the last `show` carried an activation token. |
 | `window` | Whether the Keek window is open. |
@@ -543,7 +546,7 @@ Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain 
 - **Service:** `io.github._0xKa.keek`
 - **Object:** `/Keek`
 - **Interface:** `io.github._0xKa.keek.Keek`
-- **Methods:** `Show(as paths, s activationToken)`, `Toggle(as paths, s activationToken)`, `Hide()`, `Next()`, `Previous()`, `SetPinned(b pinned)`, `TogglePinned()`, `ZoomIn()`, `ZoomOut()`, `SetZoom(i percent)` (0 resets it), `State() → s`, `Screenshot(s file)`, `OpenWindow(s activationToken)`, `ScreenshotWindow(s file)`, `Quit()`
+- **Methods:** `Show(as paths, s activationToken)`, `Toggle(as paths, s activationToken)`, `Hide()`, `Next()`, `Previous()`, `SetPinned(b pinned)`, `TogglePinned()`, `ZoomIn()`, `ZoomOut()`, `SetZoom(i percent)` (0 resets it), `Search(s text, b matchCase)`, `NextMatch()`, `PreviousMatch()`, `CloseSearch()`, `State() → s`, `Screenshot(s file)`, `OpenWindow(s activationToken)`, `ScreenshotWindow(s file)`, `Quit()`
 
 Only one `keekd` can own the service name. A second one logs "keekd is already running" and exits with code 1.
 
