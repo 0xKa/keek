@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-21
+
 ### Added
 
 - Markdown files open formatted, with headings, lists, task lists, tables, quotes, local images, right-to-left text and syntax-highlighted code blocks. Remote images show their alt text without fetching from the network, and files over 256 KiB open as plain source. Formatted Markdown supports selection, copying (the copy button copies the Markdown source when nothing is selected), search and zoom.
