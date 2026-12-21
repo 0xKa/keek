@@ -22,7 +22,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 - The Keek window has a sidebar instead of tabs, with the settings split into General, Title bar, Text files, and Audio and video. The Defaults button resets only the page that is open, and Apply saves the changes from every page.
 - The scroll bar in the popup can be dragged, for text files, PDFs and zoomed images. Clicking above or below it jumps there, and it stands out more under the pointer. Dragging it no longer selects the text underneath.
-- Mouse wheel and touchpad scrolling in the popup now scroll at browser speed (following the system wheel scroll lines setting for mouse wheels, with smooth scrolling, and faster touchpad tracking).
+- Mouse wheel and touchpad scrolling in the popup now scroll at browser speed (following the system wheel scroll lines setting for mouse wheels, with smooth scrolling that speeds up when you spin the wheel fast, and faster touchpad tracking).
+- Building Keek from source now needs `md4c`: `md4c-devel` on Fedora, or `libmd4c-dev` and `libmd4c-html0-dev` on Ubuntu.
 
 ## 1.5.0 - 2026-12-20
 
