@@ -73,13 +73,16 @@ Rectangle {
             root.leaving = false;
             root.back.clear();
             root.revealProgress = 0;
-            root.front.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom, controller.fragment);
+            root.front.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom, controller.fragment, Qt.size(0, 0));
             Qt.callLater(root.reveal);
             return;
         }
+        const previous = root.switching ? root.back : root.front;
+        const switchingView = previous.loaded && previous.source === controller.previewUrl && ((previous.component === "MarkdownView" && component === "TextView") || (previous.component === "TextView" && component === "MarkdownView"));
+        const heldSize = switchingView ? (previous.heldSize.width > 0 ? previous.heldSize : root.layoutSize) : Qt.size(0, 0);
         root.leaving = false;
         root.revealProgress = 1;
-        root.back.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom, controller.fragment);
+        root.back.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom, controller.fragment, heldSize);
         busyDelay.restart();
         Qt.callLater(root.swap);
     }
@@ -247,8 +250,9 @@ Rectangle {
         }
     }
     readonly property FileOverview errorItem: errorOverview.item as FileOverview
-    readonly property real wantedWidth: root.failed ? (root.errorItem !== null ? root.errorItem.implicitWidth : Metrics.popupDefaultWidth) : root.hasPreference && root.view !== null ? root.view.preferredWidth : Metrics.popupDefaultWidth
-    readonly property real wantedHeight: (root.failed ? (root.errorItem !== null ? root.errorItem.implicitHeight : Metrics.popupDefaultHeight) : root.hasPreference && root.view !== null ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
+    readonly property bool holdingSize: !root.failed && root.front.heldSize.width > 0 && root.front.heldSize.height > 0
+    readonly property real wantedWidth: root.failed ? (root.errorItem !== null ? root.errorItem.implicitWidth : Metrics.popupDefaultWidth) : root.holdingSize ? root.front.heldSize.width : root.hasPreference && root.view !== null ? root.view.preferredWidth : Metrics.popupDefaultWidth
+    readonly property real wantedHeight: root.holdingSize ? root.front.heldSize.height : (root.failed ? (root.errorItem !== null ? root.errorItem.implicitHeight : Metrics.popupDefaultHeight) : root.hasPreference && root.view !== null ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
     readonly property size preferredSize: Qt.size(Math.ceil(Math.min(root.availableSize.width, Math.max(Metrics.popupMinimumWidth, root.wantedWidth))), Math.ceil(Math.min(root.availableSize.height, Math.max(Metrics.popupMinimumHeight, root.wantedHeight))))
 
     color: palette.window

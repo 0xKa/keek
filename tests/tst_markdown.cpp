@@ -300,6 +300,7 @@ private Q_SLOTS:
         QQuickWindow *window = controller.window()->quickWindow();
         QCOMPARE(controller.state()["renderer"_L1].toString(), u"markdown"_s);
         QCOMPARE(controller.state()["source"_L1].toBool(), false);
+        const QSize formattedSize(controller.state()["width"_L1].toInt(), controller.state()["height"_L1].toInt());
         QQuickItem *sourceButton = named(controller, u"source"_s);
         QVERIFY(sourceButton != nullptr);
         QVERIFY(!sourceButton->property("checked").toBool());
@@ -309,6 +310,7 @@ private Q_SLOTS:
             return status(controller) == u"ready"_s && controller.state()["renderer"_L1].toString() == u"text"_s;
         }));
         QCOMPARE(controller.state()["source"_L1].toBool(), true);
+        QCOMPARE(QSize(controller.state()["width"_L1].toInt(), controller.state()["height"_L1].toInt()), formattedSize);
         QVERIFY(sourceButton->property("checked").toBool());
 
         QVERIFY(controller.next());
@@ -317,6 +319,8 @@ private Q_SLOTS:
         }));
         QCOMPARE(controller.state()["renderer"_L1].toString(), u"text"_s);
         QCOMPARE(controller.state()["source"_L1].toBool(), true);
+        const QSize secondSourceSize(controller.state()["width"_L1].toInt(), controller.state()["height"_L1].toInt());
+        QVERIFY(secondSourceSize.width() < formattedSize.width());
 
         QVERIFY(controller.next());
         QVERIFY(QTest::qWaitFor([&controller, &plain] {
