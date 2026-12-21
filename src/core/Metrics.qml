@@ -60,7 +60,7 @@ QtObject {
     readonly property int linesPerScrollStep: 1
     readonly property int linesKeptOnPageScroll: 2
     readonly property int horizontalScrollColumns: 6
-    readonly property int wheelLinePixels: 60
+    readonly property int wheelLinePixels: 40
     readonly property real wheelAccelerationStep: 0.35
     readonly property real wheelMaximumMultiplier: 2.8
     readonly property int wheelAccelerationWindow: 180

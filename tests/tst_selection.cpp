@@ -1452,7 +1452,7 @@ private Q_SLOTS:
         QCOMPARE(flickable->property("contentY").toReal(), 0.0);
 
         const QPointF centre(window->width() / 2.0, window->height() / 2.0);
-        const qreal expectedNotch = 60.0 * std::max(1, QGuiApplication::styleHints()->wheelScrollLines());
+        const qreal expectedNotch = 40.0 * std::max(1, QGuiApplication::styleHints()->wheelScrollLines());
         const QPointingDevice waylandPointer(u"touchpad"_s,
                                              0,
                                              QInputDevice::DeviceType::TouchPad,
