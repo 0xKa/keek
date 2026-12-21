@@ -27,6 +27,7 @@ DesktopSettings::DesktopSettings(QObject *parent)
     });
     connect(QGuiApplication::styleHints(), &QStyleHints::mouseDoubleClickIntervalChanged, this, &DesktopSettings::doubleClickIntervalChanged);
     connect(QGuiApplication::styleHints(), &QStyleHints::startDragDistanceChanged, this, &DesktopSettings::dragDistanceChanged);
+    connect(QGuiApplication::styleHints(), &QStyleHints::wheelScrollLinesChanged, this, &DesktopSettings::wheelScrollLinesChanged);
     read();
 }
 
@@ -43,6 +44,11 @@ int DesktopSettings::doubleClickInterval() const
 int DesktopSettings::dragDistance() const
 {
     return QGuiApplication::styleHints()->startDragDistance();
+}
+
+int DesktopSettings::wheelScrollLines() const
+{
+    return std::max(1, QGuiApplication::styleHints()->wheelScrollLines());
 }
 
 QColor DesktopSettings::matchColor() const

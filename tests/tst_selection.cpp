@@ -21,6 +21,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRegularExpression>
+#include <QStyleHints>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextDocument>
@@ -1434,6 +1435,31 @@ private Q_SLOTS:
         QTest::mouseClick(window, Qt::LeftButton, Qt::ControlModifier, scenePoint);
         QTRY_COMPARE(opened.size(), 2);
         QTRY_COMPARE(controller.state()["visible"_L1].toBool(), false);
+    }
+
+    void wheelAndTouchpadScrollAtBrowserSpeed()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = writeLines(dir, 200);
+
+        Controller controller;
+        QVERIFY(showActive(controller, path));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QQuickItem *flickable = window->contentItem()->findChild<QQuickItem *>(u"textFlickable"_s);
+        QVERIFY(flickable != nullptr);
+        QCOMPARE(flickable->property("contentY").toReal(), 0.0);
+
+        const QPointF centre(window->width() / 2.0, window->height() / 2.0);
+        const qreal expectedNotch = 40.0 * std::max(1, QGuiApplication::styleHints()->wheelScrollLines());
+        QWheelEvent notch(centre, window->mapToGlobal(centre), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(window, &notch);
+        QTRY_VERIFY(std::abs(flickable->property("contentY").toReal() - expectedNotch) <= 1.0);
+
+        const qreal beforePad = flickable->property("contentY").toReal();
+        QWheelEvent pad(centre, window->mapToGlobal(centre), QPoint(0, -50), QPoint(0, -100), Qt::NoButton, Qt::NoModifier, Qt::ScrollUpdate, false);
+        QCoreApplication::sendEvent(window, &pad);
+        QVERIFY(std::abs(flickable->property("contentY").toReal() - (beforePad + 90.0)) <= 1.0);
     }
 };
 

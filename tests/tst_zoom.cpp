@@ -305,7 +305,7 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_Up, Qt::ControlModifier);
         QCOMPARE(flickable->property("contentY").toReal(), startY - 40);
         wheel(window, centre, 120, Qt::ShiftModifier);
-        QCOMPARE(flickable->property("contentX").toReal(), startX);
+        QTRY_VERIFY(flickable->property("contentX").toReal() < startX);
         wheel(window, centre, -120, Qt::NoModifier);
         QTRY_VERIFY(flickable->property("contentY").toReal() > startY - 40);
         QTRY_VERIFY(!flickable->property("moving").toBool());
@@ -445,7 +445,7 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_Left, Qt::ControlModifier);
         QCOMPARE(paperX(), left + 40);
         wheel(window, point, -120, Qt::ShiftModifier);
-        QCOMPARE(paperX(), left);
+        QTRY_VERIFY(paperX() < left);
 
         QClipboard *clipboard = QGuiApplication::clipboard();
         clipboard->clear();

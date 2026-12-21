@@ -72,7 +72,7 @@ MouseArea {
         tripleClickTimer.restart();
     }
     onWheel: wheel => {
-        wheel.accepted = area.horizontalScroll && area.scroller.handleWheel(wheel);
+        wheel.accepted = area.scroller.handleWheel(wheel);
     }
 
     Timer {
