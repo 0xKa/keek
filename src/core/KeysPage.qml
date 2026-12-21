@@ -208,6 +208,11 @@ WindowPage {
             keys: qsTr("Ctrl+U")
             action: qsTr("Switch a Markdown file between formatted and source")
         }
+
+        KeyRow {
+            keys: qsTr("Alt+← or Alt+→")
+            action: qsTr("Go back or forward after following a link to another Markdown file")
+        }
     }
 
     PageSection {

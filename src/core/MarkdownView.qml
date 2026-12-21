@@ -8,6 +8,8 @@ PreviewView {
     property int anchorPosition: -1
     property int cursorPosition: 0
     property point revealedAt: Qt.point(0, 0)
+    property string hoveredLink
+    property string pendingFragment: view.fragment
     readonly property int selectionStart: Math.min(view.anchorPosition, view.cursorPosition)
     readonly property int selectionEnd: Math.max(view.anchorPosition, view.cursorPosition)
     readonly property bool hasSelection: view.anchorPosition >= 0 && view.selectionStart !== view.selectionEnd
@@ -61,6 +63,53 @@ PreviewView {
         const line = markdown.lineAt(view.positionAt(x, y));
         view.select(line.x, line.y);
         markdownSearch.startFrom(0, view.selectionStart);
+    }
+
+    function linkAt(x: real, y: real): string {
+        const point = textEdit.mapFromItem(view, x, y);
+        return textEdit.linkAt(point.x, point.y);
+    }
+
+    function scrollToHeading(name: string): bool {
+        const position = markdown.headingPosition(name);
+        if (position < 0) {
+            return false;
+        }
+        const rect = textEdit.positionToRectangle(position);
+        const limit = Math.max(0, area.contentHeight - area.height);
+        area.contentY = Math.max(0, Math.min(limit, textEdit.y + rect.y - Metrics.markdownPadding));
+        return true;
+    }
+
+    function activateLinkAt(x: real, y: real) {
+        const href = view.linkAt(x, y);
+        if (href === "") {
+            return;
+        }
+        const external = markdown.externalUrl(href);
+        if (external.toString() !== "") {
+            if (view.controller !== null) {
+                view.controller.openUrl(external);
+            }
+            return;
+        }
+        const target = markdown.localMarkdownPath(href);
+        const targetFragment = markdown.linkFragment(href);
+        if (target !== "") {
+            if (view.controller !== null && target === view.controller.currentFile) {
+                if (targetFragment === "") {
+                    area.contentY = 0;
+                } else {
+                    view.scrollToHeading(targetFragment);
+                }
+            } else if (view.controller !== null) {
+                view.controller.followMarkdownLink(target, targetFragment);
+            }
+            return;
+        }
+        if (href.startsWith("#")) {
+            view.scrollToHeading(targetFragment);
+        }
     }
 
     function copyText() {
@@ -123,7 +172,12 @@ PreviewView {
         markdownSearch.query = view.searchText;
     }
     onWidthChanged: followTimer.restart()
-    onHeightChanged: followTimer.restart()
+    onHeightChanged: {
+        followTimer.restart();
+        if (view.pendingFragment !== "") {
+            fragmentTimer.restart();
+        }
+    }
 
     searchable: file.ready && markdown.length > 0
     matchCount: markdownSearch.count
@@ -159,6 +213,18 @@ PreviewView {
         onTriggered: view.keepMatchInView()
     }
 
+    Timer {
+        id: fragmentTimer
+
+        interval: 0
+        onTriggered: {
+            if (view.pendingFragment !== "" && area.height > 0) {
+                view.scrollToHeading(view.pendingFragment);
+                view.pendingFragment = "";
+            }
+        }
+    }
+
     KeyScroller {
         id: keyScroller
 
@@ -190,6 +256,9 @@ PreviewView {
             view.showSelection();
             decoration.registerPiece(0, textEdit, textEdit.textDocument, 1);
             matchHighlights.registerPiece(0, textEdit, textEdit.textDocument, 1);
+            if (view.pendingFragment !== "") {
+                fragmentTimer.restart();
+            }
         }
     }
 
@@ -272,13 +341,21 @@ PreviewView {
     }
 
     SelectionArea {
+        objectName: "markdownSelection"
         anchors.fill: parent
         scroller: keyScroller
         horizontalScroll: area.contentWidth > area.width
+        pointing: view.hoveredLink !== ""
         onSelectionStarted: (x, y, extend) => view.moveCursor(x, y, extend)
         onSelectionMoved: (x, y) => view.moveCursor(x, y, true)
         onWordRequested: (x, y) => view.selectWordAt(x, y)
         onLineRequested: (x, y) => view.selectLineAt(x, y)
+        onHovered: (x, y) => {
+            const href = view.linkAt(x, y);
+            view.hoveredLink = markdown.isActionableLink(href) ? href : "";
+        }
+        onExited: view.hoveredLink = ""
+        onClicked: (x, y) => view.activateLinkAt(x, y)
     }
 
     ScrollMarker {

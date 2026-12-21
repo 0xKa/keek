@@ -16,6 +16,7 @@
 #include <QQuickWindow>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextDocument>
 
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -346,6 +347,110 @@ private Q_SLOTS:
         QVERIFY(showActive(controller, {first}));
         QCOMPARE(controller.state()["renderer"_L1].toString(), u"markdown"_s);
         QCOMPARE(controller.state()["source"_L1].toBool(), false);
+    }
+
+    void followsLinksInFormattedMarkdown()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QByteArray targetContent = "# Guide\n\n";
+        for (int i = 0; i < 60; ++i) {
+            targetContent += "Paragraph line " + QByteArray::number(i) + ".\n\n";
+        }
+        targetContent += "## Deep section\n\nReached the deep section.\n";
+        const QString guide = writeFile(dir, u"guide.md"_s, targetContent);
+        const QString ignored = writeFile(dir, u"notes.txt"_s, "plain text\n");
+        QByteArray indexContent =
+            "# Index\n\n"
+            "Open [the web](https://example.org/cats), jump to [Bottom](#bottom), "
+            "read [the guide](guide.md#deep-section), or skip [notes](notes.txt).\n\n";
+        for (int i = 0; i < 60; ++i) {
+            indexContent += "Filler line " + QByteArray::number(i) + ".\n\n";
+        }
+        indexContent += "## Bottom\n\nAt the bottom.\n";
+        const QString index = writeFile(dir, u"index.md"_s, indexContent);
+        QVERIFY(!guide.isEmpty() && !ignored.isEmpty() && !index.isEmpty());
+
+        Controller controller;
+        QList<QUrl> opened;
+        controller.setUrlOpener([&opened](const QUrl &url, const QString &) {
+            opened.append(url);
+        });
+        QVERIFY(showActive(controller, {index}));
+        QQuickWindow *window = controller.window()->quickWindow();
+
+        const auto pointInWord = [&controller](const QString &word) -> QPoint {
+            QQuickItem *edit = named(controller, u"markdownText"_s);
+            const auto *doc = edit->property("textDocument").value<QQuickTextDocument *>()->textDocument();
+            const int pos = doc->toPlainText().indexOf(word);
+            return pos >= 0 ? pointAt(edit, pos + 2) : QPoint();
+        };
+
+        QQuickItem *selection = named(controller, u"markdownSelection"_s);
+        QVERIFY(selection != nullptr);
+
+        const QPoint webPoint = pointInWord(u"the web"_s);
+        QTest::mouseMove(window, webPoint);
+        QVERIFY(QTest::qWaitFor([selection] {
+            return selection->property("pointing").toBool();
+        }));
+        const QPoint notesPoint = pointInWord(u"notes"_s);
+        QTest::mouseMove(window, notesPoint);
+        QVERIFY(QTest::qWaitFor([selection] {
+            return !selection->property("pointing").toBool();
+        }));
+
+        dragBetween(window, webPoint, QPoint(webPoint.x() + 24, webPoint.y()));
+        QVERIFY(opened.isEmpty());
+
+        controller.setPinned(true);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, webPoint);
+        QVERIFY(QTest::qWaitFor([&opened] {
+            return opened.size() == 1;
+        }));
+        QCOMPARE(opened.constFirst(), QUrl(u"https://example.org/cats"_s));
+        QCOMPARE(controller.state()["visible"_L1].toBool(), true);
+
+        QQuickItem *flickable = named(controller, u"markdownFlickable"_s);
+        QVERIFY(flickable != nullptr);
+        QCOMPARE(flickable->property("contentY").toReal(), 0.0);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, pointInWord(u"Bottom"_s));
+        QVERIFY(QTest::qWaitFor([flickable] {
+            return flickable->property("contentY").toReal() > 100.0;
+        }));
+
+        flickable->setProperty("contentY", 0.0);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, pointInWord(u"the guide"_s));
+        QVERIFY(QTest::qWaitFor([&controller, &guide] {
+            return status(controller) == u"ready"_s && controller.currentFile() == guide;
+        }));
+        QQuickItem *guideFlickable = named(controller, u"markdownFlickable"_s);
+        QVERIFY(guideFlickable != nullptr);
+        QVERIFY(QTest::qWaitFor([guideFlickable] {
+            return guideFlickable->property("contentY").toReal() > 100.0;
+        }));
+        QVERIFY(controller.canGoBack());
+
+        QTest::keyClick(window, Qt::Key_Left, Qt::AltModifier);
+        QVERIFY(QTest::qWaitFor([&controller, &index] {
+            return status(controller) == u"ready"_s && controller.currentFile() == index;
+        }));
+        QVERIFY(controller.canGoForward());
+
+        QTest::keyClick(window, Qt::Key_Right, Qt::AltModifier);
+        QVERIFY(QTest::qWaitFor([&controller, &guide] {
+            return status(controller) == u"ready"_s && controller.currentFile() == guide;
+        }));
+
+        QTest::keyClick(window, Qt::Key_Left, Qt::AltModifier);
+        QVERIFY(QTest::qWaitFor([&controller, &index] {
+            return status(controller) == u"ready"_s && controller.currentFile() == index;
+        }));
+        controller.setPinned(false);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, pointInWord(u"the web"_s));
+        QVERIFY(QTest::qWaitFor([&opened, &controller] {
+            return opened.size() == 2 && !controller.state()["visible"_L1].toBool();
+        }));
     }
 };
 

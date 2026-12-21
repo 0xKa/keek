@@ -30,14 +30,18 @@ class Controller : public QObject
     Q_PROPERTY(QUrl previewUrl READ previewUrl NOTIFY previewChanged FINAL)
     Q_PROPERTY(QString fileError READ fileError NOTIFY previewChanged FINAL)
     Q_PROPERTY(QString notice READ notice NOTIFY previewChanged FINAL)
+    Q_PROPERTY(QString fragment READ fragment NOTIFY previewChanged FINAL)
     Q_PROPERTY(QString rendererComponent READ rendererComponent NOTIFY previewChanged FINAL)
     Q_PROPERTY(bool showing READ isShowing NOTIFY showingChanged FINAL)
     Q_PROPERTY(bool pinned READ isPinned WRITE setPinned NOTIFY pinnedChanged FINAL)
     Q_PROPERTY(bool canShowSource READ canShowSource NOTIFY previewChanged FINAL)
     Q_PROPERTY(bool showingSource READ isShowingSource WRITE setShowingSource NOTIFY showingSourceChanged FINAL)
+    Q_PROPERTY(bool canGoBack READ canGoBack NOTIFY historyChanged FINAL)
+    Q_PROPERTY(bool canGoForward READ canGoForward NOTIFY historyChanged FINAL)
 
 public:
     using FileOpener = std::function<void(const QString &file, const QString &activationToken)>;
+    using UrlOpener = std::function<void(const QUrl &url, const QString &activationToken)>;
     using DolphinSelector = std::function<void(const QString &file)>;
 
     explicit Controller(QObject *parent = nullptr);
@@ -55,6 +59,7 @@ public:
     QUrl previewUrl() const;
     QString fileError() const;
     QString notice() const;
+    QString fragment() const;
     QString rendererComponent() const;
     bool isShowing() const;
     bool isPinned() const;
@@ -62,6 +67,8 @@ public:
     bool canShowSource() const;
     bool isShowingSource() const;
     void setShowingSource(bool source);
+    bool canGoBack() const;
+    bool canGoForward() const;
 
     void show(const QStringList &paths, const QString &activationToken = {});
     void toggle(const QStringList &paths, const QString &activationToken = {});
@@ -71,10 +78,15 @@ public:
     Q_INVOKABLE bool move(int step, bool held = false);
     Q_INVOKABLE void settle();
     Q_INVOKABLE void openCurrentFile();
+    Q_INVOKABLE void openUrl(const QUrl &url);
+    Q_INVOKABLE bool followMarkdownLink(const QString &path, const QString &fragment = {});
+    Q_INVOKABLE bool goBack();
+    Q_INVOKABLE bool goForward();
     Q_INVOKABLE void openTitleBarSettings();
     Q_INVOKABLE bool copy(const QString &text);
     Q_INVOKABLE void useFallback(const QString &reason = {});
     void setFileOpener(FileOpener opener);
+    void setUrlOpener(UrlOpener opener);
     void setDolphinSelector(DolphinSelector selector);
     bool zoomBy(int steps, QString *error = nullptr);
     bool zoomTo(int percent, QString *error = nullptr);
@@ -96,9 +108,17 @@ Q_SIGNALS:
     void showingChanged();
     void pinnedChanged();
     void showingSourceChanged();
+    void historyChanged();
     void stopRequested();
 
 private:
+    struct HistoryEntry {
+        QStringList files;
+        qsizetype index = 0;
+        QString fragment;
+    };
+
+    void clearHistory();
     QString status() const;
     bool saveScreenshot(const QImage &image, const QString &what, const QString &file, QString *error);
     bool canZoom(QString *error);
@@ -124,10 +144,14 @@ private:
     QString m_previewFile;
     QTimer m_previewTimer;
     FileOpener m_opener;
+    UrlOpener m_urlOpener;
     DolphinSelector m_selector;
     QString m_fileError;
     QString m_notice;
+    QString m_fragment;
     QString m_lastError;
+    QList<HistoryEntry> m_backHistory;
+    QList<HistoryEntry> m_forwardHistory;
     bool m_hadActivationToken = false;
     bool m_showing = false;
     bool m_pinned = false;

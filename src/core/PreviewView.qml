@@ -7,6 +7,7 @@ Item {
     property url source
     property string fileError
     property string notice
+    property string fragment
     property bool current: true
     property size available: Qt.size(0, 0)
     property real preferredWidth: 0

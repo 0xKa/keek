@@ -62,6 +62,10 @@ public:
     Q_INVOKABLE QString textBetween(int start, int end) const;
     Q_INVOKABLE QPoint lineAt(int position) const;
     Q_INVOKABLE int headingPosition(const QString &name) const;
+    Q_INVOKABLE bool isActionableLink(const QString &href) const;
+    Q_INVOKABLE QUrl externalUrl(const QString &href) const;
+    Q_INVOKABLE QString localMarkdownPath(const QString &href) const;
+    Q_INVOKABLE QString linkFragment(const QString &href) const;
 
     static int codeBlockOf(const QTextBlock &block);
     static int quoteLevelOf(const QTextBlock &block);
@@ -104,4 +108,6 @@ private:
     qreal m_pixelRatio = 1;
     QString m_text;
     QHash<QString, int> m_headings;
+    mutable QString m_cachedHref;
+    mutable bool m_cachedActionable = false;
 };

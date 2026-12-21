@@ -12,6 +12,7 @@ Item {
     property url source
     property string fileError
     property string notice
+    property string fragment
     property string component
     property bool frozen: false
     property size frozenSize: Qt.size(0, 0)
@@ -25,17 +26,19 @@ Item {
     readonly property bool sized: slot.view !== null && (slot.failed || slot.hasPreference || slot.ready)
     readonly property bool presentable: slot.sized && (slot.failed || slot.view.presentable)
 
-    function load(source: url, component: string, fileError: string, notice: string, keptZoom: real) {
+    function load(source: url, component: string, fileError: string, notice: string, keptZoom: real, fragment: string) {
         slot.clear();
         slot.source = source;
         slot.fileError = fileError;
         slot.notice = notice;
+        slot.fragment = fragment;
         slot.component = component;
         loader.setSource(component + ".qml", {
             controller: slot.controller,
             source: source,
             fileError: fileError,
             notice: notice,
+            fragment: fragment,
             keptZoom: keptZoom,
             current: slot.current,
             available: slot.available
@@ -54,6 +57,7 @@ Item {
         slot.source = "";
         slot.fileError = "";
         slot.notice = "";
+        slot.fragment = "";
     }
 
     Rectangle {

@@ -7,10 +7,12 @@
 #include <KSyntaxHighlighting/Format>
 #include <KSyntaxHighlighting/State>
 
+#include <QDir>
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QImageReader>
+#include <QMimeDatabase>
 #include <QQuickItem>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -333,6 +335,73 @@ int MarkdownDocument::headingPosition(const QString &name) const
     return found != m_headings.constEnd() ? found.value() : m_headings.value(name.toLower(), -1);
 }
 
+QUrl MarkdownDocument::externalUrl(const QString &href) const
+{
+    if (href.isEmpty() || href.startsWith(u'#') || !m_file) {
+        return {};
+    }
+    const QUrl url = m_file->source().resolved(QUrl(href));
+    const QString scheme = url.scheme().toLower();
+    if (url.isValid() && (scheme == "http"_L1 || scheme == "https"_L1 || scheme == "mailto"_L1)) {
+        return url;
+    }
+    return {};
+}
+
+QString MarkdownDocument::localMarkdownPath(const QString &href) const
+{
+    if (href.isEmpty() || href.startsWith(u'#') || !m_file) {
+        return {};
+    }
+    const QUrl url = m_file->source().resolved(QUrl(href));
+    if (!url.isLocalFile()) {
+        return {};
+    }
+    const QString path = QDir::cleanPath(url.toLocalFile());
+    if (!QFileInfo(path).isFile()) {
+        return {};
+    }
+    return QMimeDatabase().mimeTypeForFile(path).inherits(u"text/markdown"_s) ? path : QString();
+}
+
+QString MarkdownDocument::linkFragment(const QString &href) const
+{
+    if (href.isEmpty()) {
+        return {};
+    }
+    if (href.startsWith(u'#')) {
+        return QUrl::fromPercentEncoding(href.sliced(1).toUtf8());
+    }
+    const QUrl url(href);
+    return url.hasFragment() ? QUrl::fromPercentEncoding(url.fragment(QUrl::FullyEncoded).toUtf8()) : QString();
+}
+
+bool MarkdownDocument::isActionableLink(const QString &href) const
+{
+    if (href.isEmpty()) {
+        return false;
+    }
+    if (href == m_cachedHref) {
+        return m_cachedActionable;
+    }
+    bool actionable = false;
+    if (href.startsWith(u'#')) {
+        actionable = headingPosition(linkFragment(href)) >= 0;
+    } else if (externalUrl(href).isValid()) {
+        actionable = true;
+    } else {
+        const QString path = localMarkdownPath(href);
+        if (!path.isEmpty()) {
+            const QString current = m_file ? QDir::cleanPath(m_file->source().toLocalFile()) : QString();
+            const QString fragment = linkFragment(href);
+            actionable = path != current || fragment.isEmpty() || headingPosition(fragment) >= 0;
+        }
+    }
+    m_cachedHref = href;
+    m_cachedActionable = actionable;
+    return actionable;
+}
+
 int MarkdownDocument::codeBlockOf(const QTextBlock &block)
 {
     return block.blockFormat().intProperty(codeBlockProperty);
@@ -364,6 +433,8 @@ void MarkdownDocument::apply()
     const QString previousText = std::exchange(m_text, QString());
     readText(content);
     readHeadings(content);
+    m_cachedHref.clear();
+    m_cachedActionable = false;
 
     edit->setFlag(QQuickItem::ItemObservesViewport);
     m_document->setTextDocument(content);

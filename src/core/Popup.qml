@@ -72,13 +72,13 @@ Rectangle {
             root.leaving = false;
             root.back.clear();
             root.revealProgress = 0;
-            root.front.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom);
+            root.front.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom, controller.fragment);
             Qt.callLater(root.reveal);
             return;
         }
         root.leaving = false;
         root.revealProgress = 1;
-        root.back.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom);
+        root.back.load(controller.previewUrl, component, controller.fileError, controller.notice, root.keptZoom, controller.fragment);
         busyDelay.restart();
         Qt.callLater(root.swap);
     }
@@ -258,6 +258,16 @@ Rectangle {
         acceptedButtons: Qt.MiddleButton
         onTapped: root.controller.hide()
     }
+
+    TapHandler {
+        acceptedButtons: Qt.BackButton
+        onTapped: root.controller.goBack()
+    }
+
+    TapHandler {
+        acceptedButtons: Qt.ForwardButton
+        onTapped: root.controller.goForward()
+    }
     function selectedText(): string {
         if (root.failed) {
             return root.errorItem !== null ? root.errorItem.selectedText() : "";
@@ -303,6 +313,20 @@ Rectangle {
         if (event.key === Qt.Key_U && modifiers === Qt.ControlModifier) {
             if (!event.isAutoRepeat && root.controller.canShowSource) {
                 root.controller.showingSource = !root.controller.showingSource;
+            }
+            event.accepted = true;
+            return;
+        }
+        if (modifiers === Qt.AltModifier && event.key === Qt.Key_Left) {
+            if (!event.isAutoRepeat && root.controller.canGoBack) {
+                root.controller.goBack();
+            }
+            event.accepted = true;
+            return;
+        }
+        if (modifiers === Qt.AltModifier && event.key === Qt.Key_Right) {
+            if (!event.isAutoRepeat && root.controller.canGoForward) {
+                root.controller.goForward();
             }
             event.accepted = true;
             return;

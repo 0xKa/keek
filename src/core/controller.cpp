@@ -33,18 +33,32 @@ bool isTooLargeToFormat(const Renderer &renderer, const QFileInfo &file)
     return renderer.id == "markdown"_L1 && file.size() > MarkdownDocument::maxBytes;
 }
 
-void openWithDefaultApplication(const QString &file, const QString &activationToken, QObject *context, std::function<void()> finished)
+bool isAllowedExternalUrl(const QUrl &url)
 {
-    auto *job = new KIO::OpenUrlJob(QUrl::fromLocalFile(file));
+    if (!url.isValid()) {
+        return false;
+    }
+    const QString scheme = url.scheme().toLower();
+    return scheme == "http"_L1 || scheme == "https"_L1 || scheme == "mailto"_L1;
+}
+
+void openUrlWithDefaultApplication(const QUrl &url, const QString &activationToken, QObject *context, std::function<void()> finished)
+{
+    auto *job = new KIO::OpenUrlJob(url);
     job->setStartupId(activationToken.toUtf8());
     job->setRunExecutables(false);
-    QObject::connect(job, &KJob::result, job, [job, file] {
+    QObject::connect(job, &KJob::result, job, [job, url] {
         if (job->error()) {
-            qCWarning(lcKeek).noquote() << "could not open" << file << ":" << job->errorString();
+            qCWarning(lcKeek).noquote() << "could not open" << url.toString() << ":" << job->errorString();
         }
     });
     QObject::connect(job, &KJob::finished, context, std::move(finished));
     job->start();
+}
+
+void openWithDefaultApplication(const QString &file, const QString &activationToken, QObject *context, std::function<void()> finished)
+{
+    openUrlWithDefaultApplication(QUrl::fromLocalFile(file), activationToken, context, std::move(finished));
 }
 }
 
@@ -54,6 +68,13 @@ Controller::Controller(QObject *parent)
     , m_opener([this](const QString &file, const QString &activationToken) {
         ++m_openingFiles;
         openWithDefaultApplication(file, activationToken, this, [this] {
+            --m_openingFiles;
+            updateIdleTimer();
+        });
+    })
+    , m_urlOpener([this](const QUrl &url, const QString &activationToken) {
+        ++m_openingFiles;
+        openUrlWithDefaultApplication(url, activationToken, this, [this] {
             --m_openingFiles;
             updateIdleTimer();
         });
@@ -85,6 +106,7 @@ Controller::Controller(QObject *parent)
                     Q_EMIT showingSourceChanged();
                 }
             }
+            clearHistory();
             m_releaseTimer.start();
         }
         updateIdleTimer();
@@ -166,6 +188,11 @@ QString Controller::notice() const
     return m_notice;
 }
 
+QString Controller::fragment() const
+{
+    return m_fragment;
+}
+
 QString Controller::rendererComponent() const
 {
     return m_renderer->component;
@@ -234,6 +261,27 @@ bool Controller::toggleSource(QString *error)
     return setSource(!m_sourcePreferred, error);
 }
 
+bool Controller::canGoBack() const
+{
+    return !m_backHistory.isEmpty();
+}
+
+bool Controller::canGoForward() const
+{
+    return !m_forwardHistory.isEmpty();
+}
+
+void Controller::clearHistory()
+{
+    const bool hadHistory = !m_backHistory.isEmpty() || !m_forwardHistory.isEmpty();
+    m_backHistory.clear();
+    m_forwardHistory.clear();
+    m_fragment.clear();
+    if (hadHistory) {
+        Q_EMIT historyChanged();
+    }
+}
+
 void Controller::setShowing(bool showing)
 {
     if (m_showing == showing) {
@@ -251,6 +299,7 @@ void Controller::show(const QStringList &paths, const QString &activationToken)
 
     const bool follow = m_pinned && m_window->isVisible();
     ++m_popupGeneration;
+    clearHistory();
     m_requested = paths;
     m_files = paths.size() == 1 ? browsableSiblings(paths.constFirst()) : paths;
     m_index = std::max<qsizetype>(0, m_files.indexOf(paths.constFirst()));
@@ -320,6 +369,7 @@ bool Controller::move(int step, bool held)
         return false;
     }
     m_index = target;
+    m_fragment.clear();
     m_lastError.clear();
     Q_EMIT positionChanged();
     if (held) {
@@ -356,6 +406,84 @@ void Controller::openCurrentFile()
     });
 }
 
+void Controller::openUrl(const QUrl &url)
+{
+    if (!m_window->isVisible() || !isAllowedExternalUrl(url)) {
+        return;
+    }
+    m_window->requestActivationToken([this, url](const QString &token) {
+        qCInfo(lcKeek).noquote() << "open" << url.toString();
+        m_urlOpener(url, token);
+        if (!m_pinned) {
+            closePopup();
+        }
+    });
+}
+
+bool Controller::followMarkdownLink(const QString &path, const QString &fragment)
+{
+    if (!m_window->isVisible() || path.isEmpty()) {
+        return false;
+    }
+    const QString clean = QDir::cleanPath(path);
+    const QFileInfo info(clean);
+    if (!info.isFile() || m_registry.select(clean).renderer->id != "markdown"_L1) {
+        return false;
+    }
+    m_backHistory.append({m_files, m_index, m_fragment});
+    m_forwardHistory.clear();
+    m_fragment = fragment;
+    m_lastError.clear();
+    const qsizetype existing = m_files.indexOf(clean);
+    if (existing >= 0) {
+        m_index = existing;
+    } else {
+        m_files = browsableSiblings(clean);
+        m_index = std::max<qsizetype>(0, m_files.indexOf(clean));
+    }
+    Q_EMIT positionChanged();
+    Q_EMIT historyChanged();
+    selectCurrent();
+    qCInfo(lcKeek).noquote() << "follow link" << currentFile() << "renderer" << m_renderer->id;
+    return true;
+}
+
+bool Controller::goBack()
+{
+    if (!m_window->isVisible() || m_backHistory.isEmpty()) {
+        return false;
+    }
+    m_forwardHistory.append({m_files, m_index, m_fragment});
+    const HistoryEntry entry = m_backHistory.takeLast();
+    m_files = entry.files;
+    m_index = entry.index;
+    m_fragment = entry.fragment;
+    m_lastError.clear();
+    Q_EMIT positionChanged();
+    Q_EMIT historyChanged();
+    selectCurrent();
+    qCInfo(lcKeek).noquote() << "back" << currentFile() << "renderer" << m_renderer->id;
+    return true;
+}
+
+bool Controller::goForward()
+{
+    if (!m_window->isVisible() || m_forwardHistory.isEmpty()) {
+        return false;
+    }
+    m_backHistory.append({m_files, m_index, m_fragment});
+    const HistoryEntry entry = m_forwardHistory.takeLast();
+    m_files = entry.files;
+    m_index = entry.index;
+    m_fragment = entry.fragment;
+    m_lastError.clear();
+    Q_EMIT positionChanged();
+    Q_EMIT historyChanged();
+    selectCurrent();
+    qCInfo(lcKeek).noquote() << "forward" << currentFile() << "renderer" << m_renderer->id;
+    return true;
+}
+
 bool Controller::copy(const QString &text)
 {
     if (!m_window->isVisible() || text.isEmpty()) {
@@ -380,6 +508,11 @@ void Controller::useFallback(const QString &reason)
 void Controller::setFileOpener(FileOpener opener)
 {
     m_opener = std::move(opener);
+}
+
+void Controller::setUrlOpener(UrlOpener opener)
+{
+    m_urlOpener = std::move(opener);
 }
 
 void Controller::setDolphinSelector(DolphinSelector selector)
@@ -430,6 +563,7 @@ void Controller::closePopup()
             Q_EMIT showingSourceChanged();
         }
     }
+    clearHistory();
     qCInfo(lcKeek) << "hide";
 }
 

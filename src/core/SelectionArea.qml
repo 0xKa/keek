@@ -6,9 +6,11 @@ MouseArea {
     required property KeyScroller scroller
     property bool horizontalScroll: false
     property real leftScrollEdge: 0
+    property bool pointing: false
     property point pointer: Qt.point(0, 0)
     property point pressPoint: Qt.point(0, 0)
     property bool holdingSelection: false
+    property bool dragged: false
     readonly property bool pastLeft: area.pointer.x < 0 || (area.pointer.x < area.leftScrollEdge && area.pressPoint.x >= area.leftScrollEdge)
     readonly property bool pastRight: area.pointer.x >= area.width
 
@@ -16,19 +18,24 @@ MouseArea {
     signal selectionMoved(real x, real y)
     signal wordRequested(real x, real y)
     signal lineRequested(real x, real y)
+    signal hovered(real x, real y, int modifiers)
+    signal exited
+    signal clicked(real x, real y, int modifiers)
 
     function near(x: real, y: real): bool {
         return Math.abs(x - area.pressPoint.x) + Math.abs(y - area.pressPoint.y) < DesktopSettings.dragDistance;
     }
 
     acceptedButtons: Qt.LeftButton
-    cursorShape: Qt.IBeamCursor
+    hoverEnabled: true
+    cursorShape: area.pointing ? Qt.PointingHandCursor : Qt.IBeamCursor
     onPressed: mouse => {
         const tripleClick = tripleClickTimer.running && area.near(mouse.x, mouse.y);
         tripleClickTimer.stop();
         area.pointer = Qt.point(mouse.x, mouse.y);
         area.pressPoint = area.pointer;
         area.holdingSelection = tripleClick;
+        area.dragged = false;
         if (tripleClick) {
             area.lineRequested(mouse.x, mouse.y);
         } else {
@@ -37,12 +44,25 @@ MouseArea {
     }
     onPositionChanged: mouse => {
         area.pointer = Qt.point(mouse.x, mouse.y);
+        if (!area.pressed) {
+            area.hovered(mouse.x, mouse.y, mouse.modifiers);
+            return;
+        }
+        if (!area.near(mouse.x, mouse.y)) {
+            area.dragged = true;
+        }
         if (area.holdingSelection && area.near(mouse.x, mouse.y)) {
             return;
         }
         area.holdingSelection = false;
         area.selectionMoved(mouse.x, mouse.y);
     }
+    onReleased: mouse => {
+        if (!area.holdingSelection && !area.dragged && (mouse.modifiers & Qt.ShiftModifier) === 0 && area.near(mouse.x, mouse.y)) {
+            area.clicked(mouse.x, mouse.y, mouse.modifiers);
+        }
+    }
+    onExited: area.exited()
     onDoubleClicked: mouse => {
         if (area.holdingSelection) {
             return;
