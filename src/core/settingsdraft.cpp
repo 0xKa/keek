@@ -10,83 +10,109 @@ SettingsDraft::SettingsDraft(QObject *parent)
     TextSettings *text = TextSettings::instance();
     TitleBarSettings *titleBar = TitleBarSettings::instance();
 
-    addEntry(general,
+    addEntry(Group::General,
+             general,
              &GeneralSettings::whenClosed,
              &GeneralSettings::setWhenClosed,
              &GeneralSettings::whenClosedChanged,
              GeneralSettings::defaultWhenClosed,
              &SettingsDraft::m_whenClosed,
              &SettingsDraft::whenClosedChanged);
-    addEntry(general,
+    addEntry(Group::General,
+             general,
              &GeneralSettings::stopAfter,
              &GeneralSettings::setStopAfter,
              &GeneralSettings::stopAfterChanged,
              GeneralSettings::defaultStopAfter,
              &SettingsDraft::m_stopAfter,
              &SettingsDraft::stopAfterChanged);
-    addEntry(general,
+    addEntry(Group::General,
+             general,
              &GeneralSettings::stopAfterUnit,
              &GeneralSettings::setStopAfterUnit,
              &GeneralSettings::stopAfterUnitChanged,
              GeneralSettings::defaultStopAfterUnit,
              &SettingsDraft::m_stopAfterUnit,
              &SettingsDraft::stopAfterUnitChanged);
-    addEntry(general,
+    addEntry(Group::General,
+             general,
              &GeneralSettings::selectsInDolphin,
              &GeneralSettings::setSelectInDolphin,
              &GeneralSettings::selectInDolphinChanged,
              GeneralSettings::defaultSelectInDolphin,
              &SettingsDraft::m_selectInDolphin,
              &SettingsDraft::selectInDolphinChanged);
-    addEntry(titleBar,
+    addEntry(Group::TitleBar,
+             titleBar,
              &TitleBarSettings::buttonOrder,
              &TitleBarSettings::setButtonOrder,
              &TitleBarSettings::buttonOrderChanged,
              TitleBarSettings::defaultButtonOrder(),
              &SettingsDraft::m_buttonOrder,
              &SettingsDraft::buttonOrderChanged);
-    addEntry(titleBar,
+    addEntry(Group::TitleBar,
+             titleBar,
              &TitleBarSettings::hiddenButtons,
              &TitleBarSettings::setHiddenButtons,
              &TitleBarSettings::hiddenButtonsChanged,
              QStringList(),
              &SettingsDraft::m_hiddenButtons,
              &SettingsDraft::hiddenButtonsChanged);
-    addEntry(titleBar,
+    addEntry(Group::TitleBar,
+             titleBar,
              &TitleBarSettings::showsPosition,
              &TitleBarSettings::setShowPosition,
              &TitleBarSettings::showPositionChanged,
              TitleBarSettings::defaultShowPosition,
              &SettingsDraft::m_showPosition,
              &SettingsDraft::showPositionChanged);
-    addEntry(text,
+    addEntry(Group::Text,
+             text,
              &TextSettings::lineNumbers,
              &TextSettings::setLineNumbers,
              &TextSettings::lineNumbersChanged,
              TextSettings::defaultLineNumbers,
              &SettingsDraft::m_lineNumbers,
              &SettingsDraft::lineNumbersChanged);
-    addEntry(text,
+    addEntry(Group::Text,
+             text,
              &TextSettings::wrapsLines,
              &TextSettings::setWrapLines,
              &TextSettings::wrapLinesChanged,
              TextSettings::defaultWrapLines,
              &SettingsDraft::m_wrapLines,
              &SettingsDraft::wrapLinesChanged);
-    addEntry(media,
+    addEntry(Group::Media,
+             media,
              &MediaSettings::isAudioMuted,
              &MediaSettings::setAudioMuted,
              &MediaSettings::audioMutedChanged,
              MediaSettings::defaultAudioMuted,
              &SettingsDraft::m_audioMuted,
              &SettingsDraft::audioMutedChanged);
-    addEntry(media,
+    addEntry(Group::Media,
+             media,
              &MediaSettings::isVideoMuted,
              &MediaSettings::setVideoMuted,
              &MediaSettings::videoMutedChanged,
              MediaSettings::defaultVideoMuted,
              &SettingsDraft::m_videoMuted,
              &SettingsDraft::videoMutedChanged);
+    updateState();
+}
+
+SettingsDraft::Group SettingsDraft::group() const
+{
+    return m_group;
+}
+
+void SettingsDraft::setGroup(Group group)
+{
+    if (m_group == group) {
+        return;
+    }
+    m_group = group;
+    Q_EMIT groupChanged();
     updateState();
 }
 
@@ -227,7 +253,9 @@ void SettingsDraft::apply()
 void SettingsDraft::restoreDefaults()
 {
     for (const Entry &entry : m_entries) {
-        entry.restoreDefault();
+        if (entry.group == m_group) {
+            entry.restoreDefault();
+        }
     }
 }
 
@@ -243,7 +271,8 @@ void SettingsDraft::setField(Value SettingsDraft::*field, Value value, void (Set
 }
 
 template<typename Owner, typename Value, typename Argument>
-void SettingsDraft::addEntry(Owner *owner,
+void SettingsDraft::addEntry(Group group,
+                             Owner *owner,
                              Value (Owner::*getter)() const,
                              void (Owner::*setter)(Argument),
                              void (Owner::*ownerSignal)(),
@@ -257,6 +286,7 @@ void SettingsDraft::addEntry(Owner *owner,
         updateState();
     });
     m_entries.push_back({
+        group,
         [this, owner, getter, field] {
             return this->*field != (owner->*getter)();
         },
@@ -277,8 +307,8 @@ void SettingsDraft::updateState()
     const bool unapplied = std::ranges::any_of(m_entries, [](const Entry &entry) {
         return entry.isUnapplied();
     });
-    const bool atDefaults = std::ranges::all_of(m_entries, [](const Entry &entry) {
-        return entry.isDefault();
+    const bool atDefaults = std::ranges::all_of(m_entries, [this](const Entry &entry) {
+        return entry.group != m_group || entry.isDefault();
     });
     if (unapplied != m_unapplied) {
         m_unapplied = unapplied;

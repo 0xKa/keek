@@ -16,6 +16,7 @@ class SettingsDraft : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
+    Q_PROPERTY(Group group READ group WRITE setGroup NOTIFY groupChanged FINAL)
     Q_PROPERTY(GeneralSettings::WhenClosed whenClosed READ whenClosed WRITE setWhenClosed NOTIFY whenClosedChanged FINAL)
     Q_PROPERTY(int stopAfter READ stopAfter WRITE setStopAfter NOTIFY stopAfterChanged FINAL)
     Q_PROPERTY(GeneralSettings::Unit stopAfterUnit READ stopAfterUnit WRITE setStopAfterUnit NOTIFY stopAfterUnitChanged FINAL)
@@ -31,8 +32,19 @@ class SettingsDraft : public QObject
     Q_PROPERTY(bool atDefaults READ isAtDefaults NOTIFY atDefaultsChanged FINAL)
 
 public:
+    enum class Group {
+        None,
+        General,
+        TitleBar,
+        Text,
+        Media
+    };
+    Q_ENUM(Group)
+
     explicit SettingsDraft(QObject *parent = nullptr);
 
+    Group group() const;
+    void setGroup(Group group);
     GeneralSettings::WhenClosed whenClosed() const;
     void setWhenClosed(GeneralSettings::WhenClosed whenClosed);
     int stopAfter() const;
@@ -64,6 +76,7 @@ public:
     Q_INVOKABLE void restoreDefaults();
 
 Q_SIGNALS:
+    void groupChanged();
     void whenClosedChanged();
     void stopAfterChanged();
     void stopAfterUnitChanged();
@@ -80,6 +93,7 @@ Q_SIGNALS:
 
 private:
     struct Entry {
+        Group group;
         std::function<bool()> isUnapplied;
         std::function<bool()> isDefault;
         std::function<void()> apply;
@@ -90,7 +104,8 @@ private:
     void setField(Value SettingsDraft::*field, Value value, void (SettingsDraft::*signal)());
 
     template<typename Owner, typename Value, typename Argument>
-    void addEntry(Owner *owner,
+    void addEntry(Group group,
+                  Owner *owner,
                   Value (Owner::*getter)() const,
                   void (Owner::*setter)(Argument),
                   void (Owner::*ownerSignal)(),
@@ -100,6 +115,7 @@ private:
 
     void updateState();
 
+    Group m_group = Group::None;
     GeneralSettings::WhenClosed m_whenClosed = GeneralSettings::defaultWhenClosed;
     int m_stopAfter = GeneralSettings::defaultStopAfter;
     GeneralSettings::Unit m_stopAfterUnit = GeneralSettings::defaultStopAfterUnit;

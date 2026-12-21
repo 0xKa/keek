@@ -685,44 +685,53 @@ private Q_SLOTS:
     void settingsDraftCoversEverySetting()
     {
         restoreDefaultSettings();
-        const std::array<QObject *, 4> owners = {GeneralSettings::instance(),
-                                                 MediaSettings::instance(),
-                                                 TextSettings::instance(),
-                                                 TitleBarSettings::instance()};
+        struct Owner {
+            QObject *settings;
+            SettingsDraft::Group group;
+        };
+        const std::array<Owner, 4> owners = {{{GeneralSettings::instance(), SettingsDraft::Group::General},
+                                              {MediaSettings::instance(), SettingsDraft::Group::Media},
+                                              {TextSettings::instance(), SettingsDraft::Group::Text},
+                                              {TitleBarSettings::instance(), SettingsDraft::Group::TitleBar}}};
 
         SettingsDraft draft;
         const QMetaObject *meta = draft.metaObject();
         QStringList staged;
         for (int i = meta->propertyOffset(); i < meta->propertyCount(); ++i) {
             const QMetaProperty property = meta->property(i);
-            if (!property.isWritable()) {
+            const char *name = property.name();
+            if (!property.isWritable() || name == "group"_L1) {
                 continue;
             }
-            const char *name = property.name();
             staged.append(QString::fromLatin1(name));
-            const auto owner = std::ranges::find_if(owners, [name](const QObject *object) {
-                return object->metaObject()->indexOfProperty(name) >= 0;
+            const auto owner = std::ranges::find_if(owners, [name](const Owner &candidate) {
+                return candidate.settings->metaObject()->indexOfProperty(name) >= 0;
             });
             QVERIFY2(owner != owners.end(), name);
 
-            const QVariant saved = (*owner)->property(name);
+            QObject *settings = owner->settings;
+            const QVariant saved = settings->property(name);
             const QVariant changed = otherValue(property, saved);
             QVERIFY2(property.write(&draft, changed), name);
             QVERIFY2(draft.hasUnapplied(), name);
-            QVERIFY2(!draft.isAtDefaults(), name);
+            for (const Owner &other : owners) {
+                draft.setGroup(other.group);
+                QVERIFY2(draft.isAtDefaults() == (other.group != owner->group), name);
+            }
+            draft.setGroup(owner->group);
 
             draft.apply();
-            QCOMPARE((*owner)->property(name).toStringList(), changed.toStringList());
-            QCOMPARE((*owner)->property(name).toInt(), changed.toInt());
+            QCOMPARE(settings->property(name).toStringList(), changed.toStringList());
+            QCOMPARE(settings->property(name).toInt(), changed.toInt());
 
             draft.restoreDefaults();
             QVERIFY2(draft.isAtDefaults(), name);
             draft.apply();
-            QCOMPARE((*owner)->property(name), saved);
+            QCOMPARE(settings->property(name), saved);
         }
 
-        for (const QObject *owner : owners) {
-            const QMetaObject *ownerMeta = owner->metaObject();
+        for (const Owner &owner : owners) {
+            const QMetaObject *ownerMeta = owner.settings->metaObject();
             for (int i = ownerMeta->propertyOffset(); i < ownerMeta->propertyCount(); ++i) {
                 const QMetaProperty property = ownerMeta->property(i);
                 if (property.isWritable()) {

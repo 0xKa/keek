@@ -481,11 +481,11 @@ bool Controller::fail(const QString &problem, QString *error)
     return false;
 }
 
-void Controller::openSettings()
+void Controller::openTitleBarSettings()
 {
     m_window->requestActivationToken([this](const QString &token) {
         if (openWindow(token)) {
-            m_mainWindow->showSettings();
+            m_mainWindow->showTitleBarSettings();
         }
     });
 }

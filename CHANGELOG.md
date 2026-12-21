@@ -8,11 +8,12 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 - Text files and PDFs can be searched: Ctrl+F, or the search button in the title, opens a search bar at the bottom of the popup. Matches light up as you type, Enter and Shift+Enter, or F3 and Shift+F3, move between them, and Esc closes the bar. The `Aa` button, or Alt+C, matches upper and lower case. The search stays open while you move to other files with ↑ and ↓.
 - `keek search <text>`, `keek search --next`, `keek search --previous` and `keek search --close` search from the command line, and `keek state` prints the search.
-- A "Title bar" section in the Settings tab chooses which buttons the popup's title bar shows and in what order, and whether it shows the file's position, such as 21 / 32. A hidden button's shortcut keeps working.
-- Right-clicking the popup's title bar opens a menu that shows or hides each button and the file's position at once, with a "Configure buttons…" entry that opens the Settings tab. A button the file cannot use says "Not for this file".
+- A "Title bar" page in the Keek window chooses which buttons the popup's title bar shows and in what order, and whether it shows the file's position, such as 21 / 32. A hidden button's shortcut keeps working.
+- Right-clicking the popup's title bar opens a menu that shows or hides each button and the file's position at once, with a "Configure buttons…" entry that opens the Title bar page. A button the file cannot use says "Not for this file".
 
 ### Changed
 
+- The Keek window has a sidebar instead of tabs, with the settings split into General, Title bar, Text files, and Audio and video. The Defaults button resets only the page that is open, and Apply saves the changes from every page.
 - The scroll bar in the popup can be dragged, for text files, PDFs and zoomed images. Clicking above or below it jumps there, and it stands out more under the pointer. Dragging it no longer selects the text underneath.
 
 ## 1.5.0 - 2026-12-20

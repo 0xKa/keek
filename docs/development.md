@@ -38,7 +38,7 @@ sudo apt install cmake ninja-build extra-cmake-modules \
 
 Other distributions are untested. Add a package list here once Keek has been built there.
 
-At run time Keek also uses `kf6-kirigami` for the Settings tab and `qqc2-breeze-style` for the Breeze look of Qt Quick Controls (`keekd` falls back to `org.kde.breeze` when no `QT_QUICK_CONTROLS_STYLE` is set and the module is installed). Both ship with a Plasma desktop.
+At run time Keek also uses `kf6-kirigami` for the Keek window and `qqc2-breeze-style` for the Breeze look of Qt Quick Controls (`keekd` falls back to `org.kde.breeze` when no `QT_QUICK_CONTROLS_STYLE` is set and the module is installed). Both ship with a Plasma desktop.
 
 The tests also need `dbus-run-session`, `kwin_wayland`, `dolphin` and `qdbus-qt6`. They ship with a Plasma desktop.
 
@@ -128,7 +128,7 @@ The application ID is set once, as `KEEK_APP_ID` in the top-level `CMakeLists.tx
 - **`PopupWindow`** is the one place that creates and shows the popup. A later move to a layer-shell overlay changes this class and nothing else.
 - **`MainWindow`** creates and shows the Keek window. `Controller` creates it when it is opened and destroys it when it is closed.
 - **`GeneralSettings`**, **`MediaSettings`** and **`TextSettings`** read and write `~/.config/keekrc`. Each is one object for the whole process, shared by the controller and both windows, so a change made in the Keek window reaches the popup at once.
-- **`SettingsDraft`** holds the Settings tab's unapplied edits, tracks `unapplied` and `atDefaults`, applies changes to the settings singletons, and stages default values for the Defaults button.
+- **`SettingsDraft`** holds the Keek window's unapplied edits, tracks `unapplied` and `atDefaults`, applies changes to the settings singletons, and stages default values for the Defaults button. Its `group` is the settings page that is open, and `atDefaults` and `restoreDefaults()` cover only that group.
 - **`RendererRegistry`** picks a renderer for a file from its MIME type.
 - **`DBusService`** exposes the controller on the session bus. It contains no logic of its own.
 
@@ -336,13 +336,24 @@ Ctrl + F, or the search button in the title bar, opens `SearchBar.qml` below the
 
 Running `keek` with no command, or choosing Keek in the application menu, opens the Keek window. `keekd` shows it, so `keek` stays a small D-Bus client. Running `keek` again while it is open brings it to the front.
 
-- **Tabs run along the top:** Settings, and Keys, which lists every key from the "Keys" section below. `MainWindow.qml` holds the tab bar and one page per tab.
+- **A sidebar on the left lists the pages.** `MainWindow.qml` holds it, the pages, and the Defaults and Apply buttons, which show only on a settings page. ↑ and ↓ switch pages while the sidebar has the focus.
+
+| Page | File | What it holds |
+|---|---|---|
+| General | `GeneralSettingsPage.qml` | Selecting the last file in Dolphin, and stopping Keek after the popup closes. |
+| Title bar | `TitleBarSettingsPage.qml` | The file's position, and the buttons and their order. "Configure buttons…" in the popup's title bar menu opens this page. |
+| Text files | `TextSettingsPage.qml` | Line numbers and long lines. |
+| Audio and video | `MediaSettingsPage.qml` | The two mute settings. |
+| Keys | `KeysPage.qml` | Every key from the "Keys" section below. |
+
+- **To add a page,** write a `WindowPage` with a `title` and an `iconName`, and add it to both the `StackLayout` and the `pages` list in `MainWindow.qml`, in the same order. A settings page also sets `settingsGroup`, a value of `SettingsDraft::Group`, which its entries in `SettingsDraft` use too.
+- **Each setting sits in a `PageSection`** with a bold label. Keep its `SettingDescription` to a line or two and move longer details to a `Kirigami.ContextualHelpButton`.
 - **The window is destroyed when it closes,** so it costs nothing while closed.
 - **Ctrl + W closes it.**
 
 ### Settings
 
-Changes in the Settings tab are staged in `SettingsDraft` and saved only when Apply is pressed. Apply is enabled while any control differs from the saved value, Defaults stages the default values without saving and is enabled while any control differs from its default, and closing the window drops what was not applied. A setting changed elsewhere while the window is open, such as M in the popup, shows at once and leaves the other unapplied changes as they are.
+Changes on the settings pages are staged in `SettingsDraft` and saved only when Apply is pressed. Apply saves every page and is enabled while any control on any page differs from the saved value. Defaults stages the default values of the open page without saving and is enabled while any control on that page differs from its default. Switching pages keeps the unapplied changes, and closing the window drops what was not applied. A setting changed elsewhere while the window is open, such as M in the popup, shows at once and leaves the other unapplied changes as they are.
 
 ```ini
 [General]
@@ -367,7 +378,7 @@ SelectInDolphin=true
 - **Tests shorten the timers** with `Controller::setIdleInterval`.
 - **Every close hands memory back,** whatever the setting. The popup's window does not keep its scene graph or graphics context while hidden, and 2 seconds after it hides `Controller` calls `malloc_trim`, because glibc otherwise keeps what a preview freed. After a 1080p video this leaves about 35 MB of the daemon's own memory instead of 127 MB, and reopening takes about 15 ms longer.
 
-The Dolphin section's checkbox, "Select the last file shown", is `SelectInDolphin`. See "Selecting the last file in Dolphin" below.
+The Dolphin checkbox on the General page, "Select the last file shown", is `SelectInDolphin`. See "Selecting the last file in Dolphin" below.
 
 `TitleBarSettings` stores what the popup's title bar shows in `[TitleBar]`:
 
@@ -378,7 +389,7 @@ Hidden=pin
 ShowPosition=true
 ```
 
-`Order` lists the buttons from left to right and `Hidden` the ones left out. They are kept apart so a button added in a later version shows up for everyone: `completeOrder()` drops names it does not know and puts a missing one after its neighbour in the default order. `ShowPosition` is the file's position on the left, such as 21 / 32. Hiding a button only hides it; its shortcut keeps working, and Search and Copy still depend on the file. Right-clicking the title bar opens `TitleMenu.qml`, which changes the same values at once, without Apply. It sets `popupType: Popup.Item` so it is drawn inside the popup: a menu with its own window would take the focus, and the popup closes when it loses it. Its rows are `TitleMenuRow`, a `CheckBox`, because a `MenuItem` closes the menu when clicked and these should stay open for the next tick. A button the current file cannot use, such as Search on an image, can still be ticked, and its row says "Not for this file" in place of the shortcut. The menu is loaded on the first right click and unloaded when the popup hides. "Configure buttons…" calls `Controller::openSettings()`.
+`Order` lists the buttons from left to right and `Hidden` the ones left out. They are kept apart so a button added in a later version shows up for everyone: `completeOrder()` drops names it does not know and puts a missing one after its neighbour in the default order. `ShowPosition` is the file's position on the left, such as 21 / 32. Hiding a button only hides it; its shortcut keeps working, and Search and Copy still depend on the file. Right-clicking the title bar opens `TitleMenu.qml`, which changes the same values at once, without Apply. It sets `popupType: Popup.Item` so it is drawn inside the popup: a menu with its own window would take the focus, and the popup closes when it loses it. Its rows are `TitleMenuRow`, a `CheckBox`, because a `MenuItem` closes the menu when clicked and these should stay open for the next tick. A button the current file cannot use, such as Search on an image, can still be ticked, and its row says "Not for this file" in place of the shortcut. The menu is loaded on the first right click and unloaded when the popup hides. "Configure buttons…" calls `Controller::openTitleBarSettings()`.
 
 To add a button, add its name to `TitleBarSettings::defaultButtonOrder()`, its label, icon and shortcut to `TitleButtons.qml`, and a `TitleButton` to `Popup.qml`.
 
@@ -392,7 +403,7 @@ WrapLines=true
 
 `LineNumbers` accepts `all` (the default, "All text files"), `code` ("Code files only") and `never` ("Never"). An unknown value falls back to `all`. `WrapLines` controls whether long lines wrap to fit the popup (`true` by default) or scroll sideways (`false`).
 
-The Audio and video section shows the two mute settings from `[Media]`. Pressing M in the popup changes the same values.
+The Audio and video page shows the two mute settings from `[Media]`. Pressing M in the popup changes the same values.
 
 ## Keys
 
@@ -431,7 +442,7 @@ The Audio and video section shows the two mute settings from `[Media]`. Pressing
 
 **Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
 
-`Popup.qml` handles the arrows without modifiers, Enter, P, Space, Esc, the copy keys and the zoom keys. Every other key goes to the view first. For Ctrl + C it asks the view for `selectedText()`, which `PreviewView` declares and returns empty; a view that lets you select text overrides it. `Controller::copy` puts the text on the clipboard, logs how many characters it copied and returns whether it copied anything. When it did, `CopyNotice.qml` shows "Text copied", "Path copied" or "Name copied" near the bottom of the popup for 1.5 seconds, with the path or name on a second line. The path starts with `~` inside the home folder (`Controller::currentFileDisplayPath`). The notice fades at Plasma's animation speed and takes no clicks. When a key changes, update the Keys tab in `KeysPage.qml` too. The text, PDF and image views scroll with `KeyScroller.qml` and draw their scroll bars with `ScrollMarker.qml`.
+`Popup.qml` handles the arrows without modifiers, Enter, P, Space, Esc, the copy keys and the zoom keys. Every other key goes to the view first. For Ctrl + C it asks the view for `selectedText()`, which `PreviewView` declares and returns empty; a view that lets you select text overrides it. `Controller::copy` puts the text on the clipboard, logs how many characters it copied and returns whether it copied anything. When it did, `CopyNotice.qml` shows "Text copied", "Path copied" or "Name copied" near the bottom of the popup for 1.5 seconds, with the path or name on a second line. The path starts with `~` inside the home folder (`Controller::currentFileDisplayPath`). The notice fades at Plasma's animation speed and takes no clicks. When a key changes, update the Keys page in `KeysPage.qml` too. The text, PDF and image views scroll with `KeyScroller.qml` and draw their scroll bars with `ScrollMarker.qml`.
 
 **The scroll bar** is a `MouseArea` above the view's own mouse handling, so a drag on it never selects text or pans an image. It takes only the left button and passes the wheel on. It reaches `Metrics.scrollBarAreaSize` into the view, but leaves the outer `Metrics.resizeEdgeSize` pixels and the corners to the popup's resize handles. A drag sets the position as a fraction of the whole range with `KeyScroller.scrollTo()` or `scrollToX()`. While it is held, the thumb follows the pointer instead of the `Flickable`, because a `ListView` corrects its estimated height as it loads pages or chunks and the thumb would jump. At either end `scrollTo()` uses the list's `positionViewAtBeginning()` or `positionViewAtEnd()`, for the same reason.
 

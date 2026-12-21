@@ -16,13 +16,16 @@ qt_add_qml_module(keekcore
         FileOverview.qml
         FileSummary.qml
         FolderView.qml
+        GeneralSettingsPage.qml
         ImageView.qml
         KeyScroller.qml
         KeysPage.qml
         LineSelection.qml
         MainWindow.qml
+        MediaSettingsPage.qml
         MediaView.qml
         Metrics.qml
+        PageSection.qml
         Popup.qml
         PdfPage.qml
         PdfView.qml
@@ -33,15 +36,17 @@ qt_add_qml_module(keekcore
         SelectableLine.qml
         SelectionArea.qml
         SettingDescription.qml
-        SettingsPage.qml
         TextChunk.qml
+        TextSettingsPage.qml
         TextView.qml
+        TitleBarSettingsPage.qml
         TitleButton.qml
         TitleButtonList.qml
         TitleButtons.qml
         TitleMenu.qml
         TitleMenuRow.qml
         VideoView.qml
+        WindowPage.qml
     SOURCES
         archiveinfo.cpp
         archiveinfo.h

@@ -1,214 +1,207 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-Item {
-    id: page
+WindowPage {
+    title: qsTr("Keys")
+    iconName: "input-keyboard"
 
-    implicitWidth: form.implicitWidth + Kirigami.Units.largeSpacing * 4
-    implicitHeight: Math.min(form.implicitHeight, Kirigami.Units.gridUnit * 24) + Kirigami.Units.largeSpacing * 4
+    component KeyRow: RowLayout {
+        id: row
 
-    ScrollView {
-        id: scroll
+        required property string keys
+        required property string action
 
-        anchors.fill: parent
-        contentWidth: scroll.availableWidth
-        clip: true
-        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-        ScrollBar.vertical.policy: ScrollBar.AlwaysOn
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.largeSpacing
 
-        Item {
+        Label {
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 9
+            Layout.alignment: Qt.AlignTop
+            text: row.keys
+            opacity: Metrics.mutedOpacity
+            wrapMode: Text.WordWrap
+        }
 
-            width: scroll.availableWidth
-            implicitHeight: form.implicitHeight + Kirigami.Units.largeSpacing * 4
+        Label {
+            Layout.fillWidth: true
+            text: row.action
+            wrapMode: Text.WordWrap
+        }
+    }
 
-            Kirigami.FormLayout {
-                id: form
+    PageSection {
+        label: qsTr("In Dolphin")
 
-                x: Kirigami.Units.largeSpacing * 2
-                y: Kirigami.Units.largeSpacing * 2
-                width: scroll.availableWidth - Kirigami.Units.largeSpacing * 4
+        KeyRow {
+            keys: qsTr("Space")
+            action: qsTr("Preview the selected files")
+        }
+    }
 
-                Item {
-                    Kirigami.FormData.isSection: true
-                    Kirigami.FormData.label: qsTr("In Dolphin")
-                }
+    PageSection {
+        label: qsTr("In the popup")
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Space")
-                    text: qsTr("Preview the selected files")
-                }
+        KeyRow {
+            keys: qsTr("↑ or ←")
+            action: qsTr("Show the previous file")
+        }
 
-                Item {
-                    Kirigami.FormData.isSection: true
-                    Kirigami.FormData.label: qsTr("In the popup")
-                }
+        KeyRow {
+            keys: qsTr("↓ or →")
+            action: qsTr("Show the next file")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("↑ or ←")
-                    text: qsTr("Show the previous file")
-                }
+        KeyRow {
+            keys: qsTr("Enter")
+            action: qsTr("Open the file in its default application")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("↓ or →")
-                    text: qsTr("Show the next file")
-                }
+        KeyRow {
+            keys: qsTr("P")
+            action: qsTr("Pin the popup so it stays open when you click elsewhere, or unpin it")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Enter")
-                    text: qsTr("Open the file in its default application")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl+C")
+            action: qsTr("Copy the selected text, or the file's path when nothing is selected")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("P")
-                    text: qsTr("Pin the popup so it stays open when you click elsewhere, or unpin it")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl+Shift+C")
+            action: qsTr("Copy the file's name")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+C")
-                    text: qsTr("Copy the selected text, or the file's path when nothing is selected")
-                }
+        KeyRow {
+            keys: qsTr("Space or Esc")
+            action: qsTr("Close the popup")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+Shift+C")
-                    text: qsTr("Copy the file's name")
-                }
+        KeyRow {
+            keys: qsTr("Middle click")
+            action: qsTr("Close the popup")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Space or Esc")
-                    text: qsTr("Close the popup")
-                }
+        KeyRow {
+            keys: qsTr("Right click")
+            action: qsTr("On the title bar, choose the buttons it shows")
+        }
+    }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Middle click")
-                    text: qsTr("Close the popup")
-                }
+    PageSection {
+        label: qsTr("Zoom in images, PDFs and text")
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Right click")
-                    text: qsTr("On the title bar, choose the buttons it shows")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl+wheel or pinch")
+            action: qsTr("Zoom in or out around the pointer")
+        }
 
-                Item {
-                    Kirigami.FormData.isSection: true
-                    Kirigami.FormData.label: qsTr("Zoom in images, PDFs and text")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl++ or Ctrl+-")
+            action: qsTr("Zoom in or out")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+wheel or pinch")
-                    text: qsTr("Zoom in or out around the pointer")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl+0")
+            action: qsTr("Go back to the size the file opened at")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl++ or Ctrl+-")
-                    text: qsTr("Zoom in or out")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl+1")
+            action: qsTr("Show the file at 100%")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+0")
-                    text: qsTr("Go back to the size the file opened at")
-                }
+        KeyRow {
+            keys: qsTr("Double click")
+            action: qsTr("Show an image at 100%, or at 200% when it already is, and back")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+1")
-                    text: qsTr("Show the file at 100%")
-                }
+        KeyRow {
+            keys: qsTr("Drag or Ctrl+arrows")
+            action: qsTr("Move around a zoomed image")
+        }
+    }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Double click")
-                    text: qsTr("Show an image at 100%, or at 200% when it already is, and back")
-                }
+    PageSection {
+        label: qsTr("Text and PDF")
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Drag or Ctrl+arrows")
-                    text: qsTr("Move around a zoomed image")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl+↑ or Ctrl+↓")
+            action: qsTr("Scroll one line")
+        }
 
-                Item {
-                    Kirigami.FormData.isSection: true
-                    Kirigami.FormData.label: qsTr("Text and PDF")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl+F")
+            action: qsTr("Search in a text file or a PDF")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+↑ or Ctrl+↓")
-                    text: qsTr("Scroll one line")
-                }
+        KeyRow {
+            keys: qsTr("Enter or Shift+Enter")
+            action: qsTr("While searching, go to the next or the previous match. F3 and Shift+F3 do the same")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+F")
-                    text: qsTr("Search in a text file or a PDF")
-                }
+        KeyRow {
+            keys: qsTr("Alt+C")
+            action: qsTr("While searching, match upper and lower case")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Enter or Shift+Enter")
-                    text: qsTr("While searching, go to the next or the previous match. F3 and Shift+F3 do the same")
-                }
+        KeyRow {
+            keys: qsTr("Esc")
+            action: qsTr("Close the search bar")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Alt+C")
-                    text: qsTr("While searching, match upper and lower case")
-                }
+        KeyRow {
+            keys: qsTr("Page Up or Page Down")
+            action: qsTr("Scroll one page")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Esc")
-                    text: qsTr("Close the search bar")
-                }
+        KeyRow {
+            keys: qsTr("Home or End")
+            action: qsTr("Go to the top or the bottom")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Page Up or Page Down")
-                    text: qsTr("Scroll one page")
-                }
+        KeyRow {
+            keys: qsTr("Shift+wheel")
+            action: qsTr("Scroll sideways in a zoomed image or PDF, or in a text file when line wrapping is off")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Home or End")
-                    text: qsTr("Go to the top or the bottom")
-                }
+        KeyRow {
+            keys: qsTr("Drag")
+            action: qsTr("Select text in a text file, a PDF, a file's details, the names in a folder or an archive, or an error message. Double click selects a word, triple click a line, Shift+click extends the selection")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Shift+wheel")
-                    text: qsTr("Scroll sideways in a zoomed image or PDF, or in a text file when line wrapping is off")
-                }
+        KeyRow {
+            keys: qsTr("Ctrl+A")
+            action: qsTr("Select all the text in a text file or a PDF")
+        }
+    }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Drag")
-                    text: qsTr("Select text in a text file, a PDF, a file's details, the names in a folder or an archive, or an error message. Double click selects a word, triple click a line, Shift+click extends the selection")
-                }
+    PageSection {
+        label: qsTr("Audio and video")
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+A")
-                    text: qsTr("Select all the text in a text file or a PDF")
-                }
+        KeyRow {
+            keys: qsTr("K")
+            action: qsTr("Play or pause")
+        }
 
-                Item {
-                    Kirigami.FormData.isSection: true
-                    Kirigami.FormData.label: qsTr("Audio and video")
-                }
+        KeyRow {
+            keys: qsTr("M")
+            action: qsTr("Mute or unmute")
+        }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("K")
-                    text: qsTr("Play or pause")
-                }
+        KeyRow {
+            keys: qsTr("Shift+← or Shift+→")
+            action: qsTr("Go back or forward 5 seconds")
+        }
+    }
 
-                Label {
-                    Kirigami.FormData.label: qsTr("M")
-                    text: qsTr("Mute or unmute")
-                }
+    PageSection {
+        label: qsTr("In this window")
 
-                Label {
-                    Kirigami.FormData.label: qsTr("Shift+← or Shift+→")
-                    text: qsTr("Go back or forward 5 seconds")
-                }
-
-                Item {
-                    Kirigami.FormData.isSection: true
-                    Kirigami.FormData.label: qsTr("In this window")
-                }
-
-                Label {
-                    Kirigami.FormData.label: qsTr("Ctrl+W")
-                    text: qsTr("Close the window")
-                }
-            }
+        KeyRow {
+            keys: qsTr("Ctrl+W")
+            action: qsTr("Close the window")
         }
     }
 }

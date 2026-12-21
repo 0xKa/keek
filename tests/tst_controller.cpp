@@ -93,6 +93,23 @@ private:
         return nullptr;
     }
 
+    static bool openPage(QQuickWindow *window, const QString &name)
+    {
+        const QQuickItem *entry = nullptr;
+        const auto findEntry = [&entry, window, &name] {
+            entry = findItem(window->contentItem(), name + u"Entry"_s);
+            return entry != nullptr;
+        };
+        if (!QTest::qWaitFor(findEntry)) {
+            return false;
+        }
+        click(window, entry);
+        const QQuickItem *page = findItem(window->contentItem(), name);
+        return QTest::qWaitFor([page] {
+            return page && page->isVisible();
+        });
+    }
+
     static void drag(QQuickWindow *window, QPoint from)
     {
         const QPoint centre(window->width() / 2, window->height() / 2);
@@ -921,26 +938,68 @@ private Q_SLOTS:
         QCOMPARE(image.size(), controller.mainWindow()->size());
     }
 
-    void keysTabShowsTheKeys()
+    void theSidebarSwitchesBetweenThePages()
     {
         Controller controller;
         QVERIFY(controller.openWindow());
         QQuickWindow *window = controller.mainWindow()->quickWindow();
-        QVERIFY(QTest::qWaitForWindowExposed(window));
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        const QStringList names = {u"generalPage"_s, u"titleBarPage"_s, u"textPage"_s, u"mediaPage"_s, u"keysPage"_s};
+        const auto visiblePages = [window, &names] {
+            QStringList visible;
+            for (const QString &name : names) {
+                if (findItem(window->contentItem(), name)->isVisible()) {
+                    visible.append(name);
+                }
+            }
+            return visible;
+        };
+        const QQuickItem *apply = findItem(window->contentItem(), u"apply"_s);
+        const QQuickItem *defaults = findItem(window->contentItem(), u"defaults"_s);
+        QVERIFY(apply && defaults);
+        QCOMPARE(visiblePages(), QStringList{names.constFirst()});
 
-        auto *tab = window->contentItem()->findChild<QQuickItem *>(u"keysTab"_s);
-        auto *keys = window->contentItem()->findChild<QQuickItem *>(u"keysPage"_s);
-        auto *stop = window->contentItem()->findChild<QQuickItem *>(u"stop"_s);
-        QVERIFY(tab && keys && stop);
-        QVERIFY(!keys->isVisible());
-        QVERIFY(stop->isVisible());
+        for (const QString &name : names) {
+            QVERIFY(openPage(window, name));
+            QCOMPARE(visiblePages(), QStringList{name});
+            const bool hasSettings = name != u"keysPage"_s;
+            QCOMPARE(apply->isVisible(), hasSettings);
+            QCOMPARE(defaults->isVisible(), hasSettings);
+        }
 
-        click(window, tab);
-        QTRY_VERIFY(keys->isVisible());
-        QVERIFY(!stop->isVisible());
+        QTest::keyClick(window, Qt::Key_Up);
+        QTRY_COMPARE(visiblePages(), QStringList{u"mediaPage"_s});
     }
 
-    void settingsTabFollowsTheSettings()
+    void defaultsCoversOnlyTheOpenPage()
+    {
+        GeneralSettings::instance()->setSelectInDolphin(false);
+        TextSettings::instance()->setWrapLines(false);
+        Controller controller;
+        QVERIFY(controller.openWindow());
+        QQuickWindow *window = controller.mainWindow()->quickWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const QQuickItem *apply = findItem(window->contentItem(), u"apply"_s);
+        const QQuickItem *defaults = findItem(window->contentItem(), u"defaults"_s);
+        QVERIFY(apply && defaults);
+
+        QVERIFY(openPage(window, u"mediaPage"_s));
+        QVERIFY(!defaults->isEnabled());
+        QVERIFY(openPage(window, u"textPage"_s));
+        QVERIFY(defaults->isEnabled());
+        click(window, defaults);
+        QVERIFY(!defaults->isEnabled());
+
+        QVERIFY(openPage(window, u"generalPage"_s));
+        QVERIFY(defaults->isEnabled());
+        QVERIFY(apply->isEnabled());
+        click(window, apply);
+        QVERIFY(TextSettings::instance()->wrapsLines());
+        QVERIFY(!GeneralSettings::instance()->selectsInDolphin());
+    }
+
+    void theWindowFollowsTheSettings()
     {
         Controller controller;
         QVERIFY(controller.openWindow());
@@ -1133,15 +1192,15 @@ private Q_SLOTS:
         QCOMPARE(hint(u"menu-copy"_s), QString());
     }
 
-    void configureButtonsOpensTheSettingsTab()
+    void configureButtonsOpensTheTitleBarPage()
     {
         Controller controller;
         QVERIFY(controller.openWindow());
         QQuickWindow *settingsWindow = controller.mainWindow()->quickWindow();
         QVERIFY(QTest::qWaitForWindowExposed(settingsWindow));
         auto *list = findItem(settingsWindow->contentItem(), u"titleButtonList"_s);
-        click(settingsWindow, settingsWindow->contentItem()->findChild<QQuickItem *>(u"keysTab"_s));
-        QTRY_VERIFY(!list->isVisible());
+        QVERIFY(openPage(settingsWindow, u"keysPage"_s));
+        QVERIFY(!list->isVisible());
 
         QVERIFY(showAndActivate(controller, fileA()));
         QTRY_COMPARE(status(controller), u"ready"_s);
@@ -1163,6 +1222,7 @@ private Q_SLOTS:
         window->resize(700, 1000);
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
+        QVERIFY(openPage(window, u"titleBarPage"_s));
         const auto rowOf = [window](const QString &name) {
             return findItem(window->contentItem(), u"titleButton-"_s + name);
         };
@@ -1243,6 +1303,7 @@ private Q_SLOTS:
         QVERIFY(!apply->isEnabled());
 
         click(window, stop);
+        QVERIFY(openPage(window, u"mediaPage"_s));
         click(window, muteAudio);
         QVERIFY(stop->property("checked").toBool());
         QVERIFY(muteAudio->property("checked").toBool());
@@ -1250,6 +1311,7 @@ private Q_SLOTS:
         QCOMPARE(GeneralSettings::instance()->whenClosed(), GeneralSettings::WhenClosed::KeepReady);
         QVERIFY(!MediaSettings::instance()->isAudioMuted());
 
+        QVERIFY(openPage(window, u"generalPage"_s));
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
         QVERIFY(QMetaObject::invokeMethod(count, "forceActiveFocus"));
@@ -1283,6 +1345,7 @@ private Q_SLOTS:
         QVERIFY(stop && muteAudio && muteVideo && apply);
 
         click(window, stop);
+        QVERIFY(openPage(window, u"mediaPage"_s));
         click(window, muteAudio);
         MediaSettings::instance()->setVideoMuted(false);
         QVERIFY(!muteVideo->property("checked").toBool());
@@ -1338,6 +1401,9 @@ private Q_SLOTS:
         QVERIFY(!apply->isEnabled());
 
         click(window, defaults);
+        QVERIFY(!defaults->isEnabled());
+        QVERIFY(openPage(window, u"mediaPage"_s));
+        click(window, defaults);
         QVERIFY(!stop->property("checked").toBool());
         QCOMPARE(count->property("value").toInt(), GeneralSettings::defaultStopAfter);
         QCOMPARE(unit->property("currentIndex").toInt(), 1);
@@ -1357,6 +1423,8 @@ private Q_SLOTS:
         defaults = window->contentItem()->findChild<QQuickItem *>(u"defaults"_s);
         apply = window->contentItem()->findChild<QQuickItem *>(u"apply"_s);
         QVERIFY(defaults && apply);
+        click(window, defaults);
+        QVERIFY(openPage(window, u"mediaPage"_s));
         click(window, defaults);
         click(window, apply);
 

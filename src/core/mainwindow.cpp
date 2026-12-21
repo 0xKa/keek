@@ -14,7 +14,7 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-constexpr QSize defaultSize(640, 520);
+constexpr QSize defaultSize(720, 520);
 
 QSize implicitSize(const QQuickItem *item)
 {
@@ -73,9 +73,9 @@ void MainWindow::show(const QString &activationToken)
     KWindowSystem::activateWindow(m_view.get());
 }
 
-void MainWindow::showSettings()
+void MainWindow::showTitleBarSettings()
 {
-    QMetaObject::invokeMethod(m_view->rootObject(), "showSettings");
+    QMetaObject::invokeMethod(m_view->rootObject(), "showTitleBarSettings");
 }
 
 void MainWindow::close()

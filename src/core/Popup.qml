@@ -414,7 +414,7 @@ Rectangle {
             active: false
             sourceComponent: TitleMenu {
                 unusableButtons: root.unusableButtons
-                onConfigureRequested: root.controller.openSettings()
+                onConfigureRequested: root.controller.openTitleBarSettings()
             }
         }
     }

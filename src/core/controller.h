@@ -66,7 +66,7 @@ public:
     Q_INVOKABLE bool move(int step, bool held = false);
     Q_INVOKABLE void settle();
     Q_INVOKABLE void openCurrentFile();
-    Q_INVOKABLE void openSettings();
+    Q_INVOKABLE void openTitleBarSettings();
     Q_INVOKABLE bool copy(const QString &text);
     Q_INVOKABLE void useFallback(const QString &reason = {});
     void setFileOpener(FileOpener opener);
