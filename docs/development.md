@@ -272,7 +272,7 @@ A view that needs a password sets `locked` beside `error`, and `Popup.qml` then 
 
 - **Two items, one size.** `ImageView` always lays out its `Image`, which decodes still images. For an animated file that `Image` gets no source, and a `Loader` puts an `AnimatedImage` over it. Zooming and panning work on the `Image`'s size, so both behave the same.
 - **Frames are decoded at the image's own size** on the GUI thread, one at a time, and scaled when drawn. They are not decoded again after a zoom. On the development machine a 720p GIF took about 8 ms per frame and a 4K one about 24 ms, so a very large animation can make the popup feel slow while it plays.
-- **It plays as many times as the file asks**, then stops on its last frame. Qt's `AnimatedImage` ignores the file's count and starts over every time, so `ImageView` counts the passes against `ImageInfo`'s `repeats` (-1 means forever) and pauses on the last frame. K pauses and resumes it, or plays it again once it has stopped.
+- **It plays as many times as the file asks**, then stops on its last frame. Qt 6.12's `AnimatedImage` ignores the file's count and starts over every time, so `ImageView` counts the passes against `ImageInfo`'s `repeats` (-1 means forever) and pauses on the last frame. Qt 6.10 stops for good after the last pass instead, so `ImageView` starts it again when its `playing` turns false; without that, K could not replay it. K pauses and resumes it, or plays it again once it has stopped.
 - **It starts paused** with `KEEK_AUTOPLAY=0`, and when Plasma's animation speed is instant. A preview that is fading out, or not shown yet, is paused too.
 
 ### Folder size

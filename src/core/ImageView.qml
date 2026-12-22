@@ -69,6 +69,17 @@ PreviewView {
         event.accepted = keyScroller.handle(event);
     }
 
+    Timer {
+        id: restartTimer
+
+        interval: 0
+        onTriggered: {
+            if (view.animationReady && !view.animation.playing) {
+                view.animation.playing = true;
+            }
+        }
+    }
+
     KeyScroller {
         id: keyScroller
 
@@ -145,6 +156,11 @@ PreviewView {
                 onStatusChanged: {
                     if (status === Image.Error) {
                         view.failed = true;
+                    }
+                }
+                onPlayingChanged: {
+                    if (!playing) {
+                        restartTimer.restart();
                     }
                 }
             }
