@@ -810,6 +810,7 @@ QJsonObject Controller::state() const
     const bool hasFile = !m_files.isEmpty();
     const int zoom = m_window->isVisible() ? m_window->zoomPercent() : 0;
 
+    const QJsonObject animation = m_window->isVisible() ? m_window->animationState() : QJsonObject();
     const QJsonObject search = m_window->isVisible() ? m_window->searchState() : QJsonObject();
 
     QString error = m_lastError;
@@ -832,6 +833,7 @@ QJsonObject Controller::state() const
         {u"notice"_s, m_notice.isEmpty() ? QJsonValue() : QJsonValue(m_notice)},
         {u"source"_s, m_window->isVisible() && m_canShowSource ? QJsonValue(prefersSource()) : QJsonValue()},
         {u"zoom"_s, zoom > 0 ? QJsonValue(zoom) : QJsonValue()},
+        {u"animation"_s, animation.isEmpty() ? QJsonValue() : QJsonValue(animation)},
         {u"search"_s, search.isEmpty() ? QJsonValue() : QJsonValue(search)},
         {u"width"_s, size.width()},
         {u"height"_s, size.height()},

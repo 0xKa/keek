@@ -155,6 +155,29 @@ private:
         QTest::mouseRelease(window, Qt::LeftButton, {}, from + step * 5);
     }
 
+    static QJsonObject animation(const Controller &controller)
+    {
+        return controller.state()["animation"_L1].toObject();
+    }
+
+    static bool isPlaying(const Controller &controller)
+    {
+        return animation(controller)["playing"_L1].toBool();
+    }
+
+    static int frame(const Controller &controller)
+    {
+        return animation(controller)["frame"_L1].toInt(-1);
+    }
+
+    static bool advances(const Controller &controller)
+    {
+        const int before = frame(controller);
+        return QTest::qWaitFor([&controller, before] {
+            return frame(controller) != before;
+        });
+    }
+
     static bool closeMainWindow(Controller &controller)
     {
         controller.mainWindow()->close();
@@ -168,6 +191,7 @@ private Q_SLOTS:
     {
         QTest::failOnWarning(QRegularExpression(u"Error:|Binding loop"_s));
         qputenv("KEEK_SHORTCUT_SCRIPT", QByteArray());
+        qputenv("KEEK_AUTOPLAY", "0");
     }
 
     void initTestCase()
@@ -924,6 +948,108 @@ private Q_SLOTS:
 
         controller.show({fileA()});
         QVERIFY(controller.state()["lastError"_L1].isNull());
+    }
+
+    void animatedImagesPlayAndKPausesThem_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("gif") << u"image-animated.gif"_s;
+        QTest::newRow("webp") << u"image-animated.webp"_s;
+    }
+
+    void animatedImagesPlayAndKPausesThem()
+    {
+        QFETCH(QString, name);
+        qputenv("KEEK_AUTOPLAY", "1");
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fixture(name)));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        QTRY_VERIFY(isPlaying(controller));
+        QVERIFY(advances(controller));
+
+        QTest::keyClick(window, Qt::Key_K);
+        QVERIFY(!isPlaying(controller));
+        const int paused = frame(controller);
+        const QImage drawn = window->grabWindow();
+        QTest::qWait(300);
+        QCOMPARE(frame(controller), paused);
+        QCOMPARE(window->grabWindow(), drawn);
+
+        QTest::keyClick(window, Qt::Key_K);
+        QVERIFY(isPlaying(controller));
+        QVERIFY(advances(controller));
+        QTRY_VERIFY(window->grabWindow() != drawn);
+
+        controller.hide();
+        QVERIFY(controller.state()["animation"_L1].isNull());
+    }
+
+    void animatedImagesZoomWhilePlaying()
+    {
+        qputenv("KEEK_AUTOPLAY", "1");
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fixture("image-animated.gif")));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(controller.state()["zoom"_L1].toInt(), 100);
+        QVERIFY(controller.zoomTo(200));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(controller.state()["zoom"_L1].toInt(), 200);
+        const QQuickItem *picture = findItem(controller.window()->quickWindow()->contentItem(), u"animatedImage"_s);
+        QVERIFY(picture);
+        QCOMPARE(picture->size(), QSizeF(960, 640));
+        QVERIFY(advances(controller));
+    }
+
+    void anAnimationThatPlaysOnceStopsAndKReplaysIt()
+    {
+        qputenv("KEEK_AUTOPLAY", "1");
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fixture("image-animated-once.gif")));
+        QTRY_VERIFY(isPlaying(controller));
+        QTRY_VERIFY(!isPlaying(controller));
+        QCOMPARE(frame(controller), 9);
+        QTest::keyClick(controller.window()->quickWindow(), Qt::Key_K);
+        QVERIFY(isPlaying(controller));
+        QTRY_VERIFY(frame(controller) < 9);
+        QTRY_VERIFY(!isPlaying(controller));
+        QCOMPARE(frame(controller), 9);
+    }
+
+    void animatedImagesWaitWhenAnimationsAreOff()
+    {
+        qputenv("KEEK_AUTOPLAY", "1");
+        const KSharedConfig::Ptr globals = KSharedConfig::openConfig(u"kdeglobals"_s, KConfig::NoGlobals);
+        KConfigGroup group = globals->group(u"KDE"_s);
+        const auto restore = qScopeGuard([&group] {
+            group.deleteEntry("AnimationDurationFactor");
+            group.sync();
+        });
+        group.writeEntry("AnimationDurationFactor", 0.0);
+        QVERIFY(group.sync());
+
+        Controller controller;
+        QVERIFY(showAndActivate(controller, fixture("image-animated.gif")));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QVERIFY(!isPlaying(controller));
+        QCOMPARE(frame(controller), 0);
+        QTest::keyClick(controller.window()->quickWindow(), Qt::Key_K);
+        QVERIFY(isPlaying(controller));
+        QVERIFY(advances(controller));
+    }
+
+    void stillImagesReportNoAnimation()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, {fixture("image-animated.gif"), fixture("image-still.gif")}));
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QVERIFY(!isPlaying(controller));
+        QCOMPARE(frame(controller), 0);
+        QVERIFY(controller.next());
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QVERIFY(controller.state()["animation"_L1].isNull());
+        QTest::keyClick(controller.window()->quickWindow(), Qt::Key_K);
+        QCOMPARE(status(controller), u"ready"_s);
     }
 
     void cleanup()

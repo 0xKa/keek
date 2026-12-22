@@ -470,6 +470,18 @@ void PopupWindow::zoomTo(int percent)
     }
 }
 
+QJsonObject PopupWindow::animationState() const
+{
+    const QQuickItem *root = rootItem();
+    if (!root || !root->property("animated").toBool()) {
+        return {};
+    }
+    return {
+        {u"playing"_s, root->property("animationPlaying").toBool()},
+        {u"frame"_s, root->property("animationFrame").toInt()},
+    };
+}
+
 bool PopupWindow::isSearchable() const
 {
     const QQuickItem *root = rootItem();

@@ -48,6 +48,7 @@ public:
     int zoomPercent() const;
     void zoomBy(int steps);
     void zoomTo(int percent);
+    QJsonObject animationState() const;
     bool isSearchable() const;
     bool isSearching() const;
     QJsonObject searchState() const;

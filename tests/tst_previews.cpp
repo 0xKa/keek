@@ -119,6 +119,10 @@ private Q_SLOTS:
         row("image-dark.jpg", "image", "ready");
         row("image-transparent.png", "image", "ready");
         row("image-vector.svg", "image", "ready");
+        row("image-animated.gif", "image", "ready");
+        row("image-animated-once.gif", "image", "ready");
+        row("image-animated.webp", "image", "ready");
+        row("image-still.gif", "image", "ready");
         row("image-broken.png", "image", "error");
         row("text-plain.txt", "text", "ready");
         row("text-code.cpp", "text", "ready");

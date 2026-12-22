@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Window
 
@@ -21,6 +23,22 @@ PreviewView {
     preferredHeight: Math.round(info.size.height * view.preferredScale)
 
     property bool failed: false
+    property bool playing: MediaSettings.autoplay && DesktopSettings.animationFactor > 0
+    property int finishedPasses: 0
+    readonly property AnimatedImage animation: animationLoader.item as AnimatedImage
+    readonly property bool animationReady: view.animation !== null && view.animation.status === Image.Ready
+
+    function togglePlaying() {
+        view.playing = !view.playing;
+    }
+
+    function finishPass() {
+        view.finishedPasses += 1;
+        if (info.repeats >= 0 && view.finishedPasses > info.repeats) {
+            view.finishedPasses = 0;
+            view.playing = false;
+        }
+    }
 
     function applyZoom(level: real, x: real, y: real) {
         const across = Math.max(0, Math.min(1, (pan.contentX + x - image.x) / image.width));
@@ -30,14 +48,24 @@ PreviewView {
         keyScroller.scrollBy(image.y + down * image.height - y - pan.contentY);
     }
 
-    ready: image.status === Image.Ready && !view.zoomSettling
+    animated: view.animationReady
+    animationPlaying: view.animationReady && !view.animation.paused
+    animationFrame: view.animationReady ? view.animation.currentFrame : 0
+    ready: (info.animated ? view.animationReady : image.status === Image.Ready) && !view.zoomSettling
     error: view.failed ? qsTr("This image could not be decoded. It may be damaged or in a format that is not supported.") : ""
-    zoomable: view.sized && view.decodedScale > 0 && view.width > 0 && view.height > 0
+    zoomable: view.sized && (view.animationReady || view.decodedScale > 0) && view.width > 0 && view.height > 0
     automaticZoom: view.fullScale > 0 ? view.automaticScale / view.fullScale : 1
     minimumZoom: Math.min(view.automaticZoom, Metrics.imageMinimumZoom)
     maximumZoom: Math.max(view.automaticZoom, info.scalable ? Metrics.vectorMaximumZoom : Metrics.imageMaximumZoom)
 
     Keys.onPressed: event => {
+        if (view.animationReady && event.key === Qt.Key_K && (event.modifiers & ~Qt.KeypadModifier) === Qt.NoModifier) {
+            if (!event.isAutoRepeat) {
+                view.togglePlaying();
+            }
+            event.accepted = true;
+            return;
+        }
         event.accepted = keyScroller.handle(event);
     }
 
@@ -75,7 +103,7 @@ PreviewView {
             anchors.centerIn: parent
             width: view.sized ? Math.max(1, Math.round(info.size.width * view.imageScale)) : view.width
             height: view.sized ? Math.max(1, Math.round(info.size.height * view.imageScale)) : view.height
-            source: view.width > 0 && view.height > 0 ? info.source : ""
+            source: view.width > 0 && view.height > 0 && info.source.toString() !== "" && !info.animated ? info.source : ""
             sourceSize: view.sized ? Qt.size(Math.max(1, Math.round(info.size.width * view.pixelScale)), Math.max(1, Math.round(info.size.height * view.pixelScale))) : Qt.size(width, height)
             fillMode: Image.PreserveAspectFit
             smooth: info.scalable || view.exactZoom < Metrics.pixelatedZoom
@@ -90,6 +118,32 @@ PreviewView {
                     if (view.decodedScale > 0 && view.decodedScale < view.pixelScale) {
                         view.decodableScale = view.decodedScale;
                     } else {
+                        view.failed = true;
+                    }
+                }
+            }
+        }
+
+        Loader {
+            id: animationLoader
+
+            anchors.fill: image
+            active: info.animated
+            sourceComponent: AnimatedImage {
+                objectName: "animatedImage"
+                source: info.source
+                paused: !view.playing || !view.current
+                fillMode: Image.PreserveAspectFit
+                smooth: image.smooth
+                mipmap: true
+                cache: false
+                onCurrentFrameChanged: {
+                    if (currentFrame === frameCount - 1) {
+                        view.finishPass();
+                    }
+                }
+                onStatusChanged: {
+                    if (status === Image.Error) {
                         view.failed = true;
                     }
                 }

@@ -225,7 +225,7 @@ WindowPage {
 
         KeyRow {
             keys: qsTr("K")
-            action: qsTr("Play or pause")
+            action: qsTr("Play or pause. Works for animated images too")
         }
 
         KeyRow {

@@ -87,6 +87,9 @@ private Q_SLOTS:
         QTest::newRow("dark jpeg") << fixture("image-dark.jpg") << u"image"_s;
         QTest::newRow("large webp") << fixture("image-large.webp") << u"image"_s;
         QTest::newRow("transparent png") << fixture("image-transparent.png") << u"image"_s;
+        QTest::newRow("animated gif") << fixture("image-animated.gif") << u"image"_s;
+        QTest::newRow("animated webp") << fixture("image-animated.webp") << u"image"_s;
+        QTest::newRow("still gif") << fixture("image-still.gif") << u"image"_s;
         QTest::newRow("svg") << fixture("image-vector.svg") << u"image"_s;
         QTest::newRow("broken png") << fixture("image-broken.png") << u"image"_s;
         QTest::newRow("plain text") << fixture("text-plain.txt") << u"text"_s;
@@ -391,6 +394,32 @@ private Q_SLOTS:
         info.setSource(QUrl::fromLocalFile(fixture("image-vector.svg")));
         QCOMPARE(info.size(), QSize(200, 120));
         QVERIFY(info.isScalable());
+    }
+
+    void imageInfoTellsAnimatedImagesFromStills_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<bool>("animated");
+        QTest::addColumn<int>("repeats");
+        QTest::newRow("gif") << u"image-animated.gif"_s << true << -1;
+        QTest::newRow("gif that plays once") << u"image-animated-once.gif"_s << true << 0;
+        QTest::newRow("webp") << u"image-animated.webp"_s << true << -1;
+        QTest::newRow("gif with one frame") << u"image-still.gif"_s << false << 0;
+        QTest::newRow("still webp") << u"image-wide.webp"_s << false << 0;
+        QTest::newRow("png") << u"image-small.png"_s << false << 0;
+        QTest::newRow("svg") << u"image-vector.svg"_s << false << 0;
+    }
+
+    void imageInfoTellsAnimatedImagesFromStills()
+    {
+        QFETCH(QString, name);
+        QFETCH(bool, animated);
+        QFETCH(int, repeats);
+        ImageInfo info;
+        info.setSource(QUrl::fromLocalFile(fixture(name)));
+        QCOMPARE(info.isAnimated(), animated);
+        QCOMPARE(info.repeats(), repeats);
+        QVERIFY(info.size().isValid());
     }
 
     void folderInfoCountsAndListsTheVisibleEntries()

@@ -19,6 +19,10 @@ Item {
 
     property bool copiesText: false
 
+    property bool animated: false
+    property bool animationPlaying: false
+    property int animationFrame: 0
+
     property bool searchable: false
     property bool searching: false
     property string searchText

@@ -29,6 +29,9 @@ Rectangle {
     property real keptZoom: 0
     readonly property bool zoomable: root.view !== null && root.view.zoomable && !root.failed
     readonly property int zoomPercent: root.zoomable ? Math.round(root.view.zoomLevel * 100) : 0
+    readonly property bool animated: root.view !== null && root.view.animated && !root.failed
+    readonly property bool animationPlaying: root.animated && root.view.animationPlaying
+    readonly property int animationFrame: root.animated ? root.view.animationFrame : 0
     readonly property bool searchable: root.view !== null && root.view.searchable && !root.failed
     property bool searchOpen: false
     property string searchText

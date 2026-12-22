@@ -142,7 +142,7 @@ A renderer is a `Renderer` value: an ID, the name of a QML view, and a function 
 
 | ID | View | Accepts | Notes |
 |---|---|---|---|
-| `image` | `ImageView.qml` | Every type Qt's image reader can decode on this system, except PDF. | Shown at natural size, and shrunk only when larger than the popup. Vector images are scaled to fit. |
+| `image` | `ImageView.qml` | Every type Qt's image reader can decode on this system, except PDF. | Shown at natural size, and shrunk only when larger than the popup. Vector images are scaled to fit. Animated images play; see "Animated images" below. |
 | `pdf` | `PdfView.qml` | PDF documents. | Every page in one scrolling list, as wide as the popup allows but never above 100% (72 points to 96 pixels) unless zoomed. Pages are drawn on white paper in both themes. Text can be selected and copied; see "Selecting in a PDF" below. |
 | `markdown` | `MarkdownView.qml` | Markdown files (`text/markdown`). | Shown formatted through `md4c` and Qt's text document, with headings, lists, task lists, tables, block quotes, local images, right-to-left text, theme colours and syntax-highlighted code blocks. Front matter, `<style>` and `<script>` tags are stripped, and remote images show their alt text without touching the network. Files larger than 256 KiB open in `text` instead. Text can be selected, searched and zoomed; the copy button copies the Markdown source when nothing is selected. Web and `mailto:` links open in the default application, `#heading` links scroll in place, and links to other Markdown files open in the popup with Alt + ← / Alt + → (or mouse back/forward) history. |
 | `text` | `TextView.qml` | Every type that inherits `text/plain`. | Text can be selected and copied; see "Selecting text" below. Shows line numbers on the left and wraps long lines by default; see "Line numbers" and "Word wrap" below. Highlighted by file name through `TextHighlighter`, which sets the text and the highlighting together. Each line is laid out right to left or left to right by its first letter that has a direction, so Arabic and Hebrew lines sit on the right. Only the first 512 KiB is loaded, and only the lines in view are drawn. A file with NUL bytes is reported as not text. |
@@ -254,6 +254,15 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 - **Files that cannot be played fall back.** When the player reports an error, finds no picture in a video or no sound in an audio file, or no video frame arrives within 3 seconds, the view calls `Controller::useFallback()` and the popup shows the fallback view with the reason. This covers H.265 video on a Fedora install without RPM Fusion's codecs.
 - **A video is `ready`** once its first frame has arrived, so a screenshot taken then shows a picture.
 - **Qt reads tags only from the container.** FLAC and MP3 titles show; Ogg Vorbis and Opus titles do not, because they sit on the stream.
+
+### Animated images
+
+`ImageInfo` marks an image `animated` when its format supports animation and it holds more than one frame. This covers GIF and WebP, and with KDE's image plugins also AVIF, JPEG XL and ANI. APNG files stay still, because Qt's PNG reader does not read their frames.
+
+- **Two items, one size.** `ImageView` always lays out its `Image`, which decodes still images. For an animated file that `Image` gets no source, and a `Loader` puts an `AnimatedImage` over it. Zooming and panning work on the `Image`'s size, so both behave the same.
+- **Frames are decoded at the image's own size** on the GUI thread, one at a time, and scaled when drawn. They are not decoded again after a zoom. On the development machine a 720p GIF took about 8 ms per frame and a 4K one about 24 ms, so a very large animation can make the popup feel slow while it plays.
+- **It plays as many times as the file asks**, then stops on its last frame. Qt's `AnimatedImage` ignores the file's count and starts over every time, so `ImageView` counts the passes against `ImageInfo`'s `repeats` (-1 means forever) and pauses on the last frame. K pauses and resumes it, or plays it again once it has stopped.
+- **It starts paused** with `KEEK_AUTOPLAY=0`, and when Plasma's animation speed is instant. A preview that is fading out, or not shown yet, is paused too.
 
 ### Folder size
 
@@ -456,7 +465,7 @@ The Audio and video page shows the two mute settings from `[Media]`. Pressing M 
 | Enter or F3, Shift + Enter or Shift + F3 | While searching, go to the next or the previous match. |
 | Alt + C | While searching, match upper and lower case, or stop matching it. |
 | Esc | While searching, close the search bar. |
-| K | Play or pause audio or video. |
+| K | Play or pause audio, video or an animated image. |
 | M | Mute or unmute audio or video. |
 | Shift + ← or → | Go back or forward 5 seconds in audio or video. |
 | Enter | Close the popup and open the file in its default application. |
@@ -590,6 +599,7 @@ Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain 
 | `notice` | Why the fallback view is showing a file another renderer gave up on, such as a video that cannot be played, or `null`. |
 | `source` | Whether a Markdown file is shown as source (`true`) or formatted (`false`), or `null` when hidden or not a Markdown file that can switch. |
 | `zoom` | The zoom in percent, or `null` when the popup is hidden or the preview does not zoom. |
+| `animation` | An animated image's playback, or `null`: whether it is `playing`, and the `frame` it shows, from 0. |
 | `search` | The open search, or `null`: its `text`, `matchCase`, the `count` of matches, the `current` one from 0 or `null`, and `running` while a PDF is still being read. |
 | `width`, `height` | The popup's size. |
 | `activationToken` | Whether the last `show` carried an activation token. |
@@ -639,9 +649,9 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 | Test | Label | What it covers |
 |---|---|---|
-| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line, code-file detection, pixel line widths, right-to-left detection and Windows line ends), settings and `SettingsDraft`, finding characters, words and lines in a PDF, image sizes, and folder and archive listings. |
+| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line, code-file detection, pixel line widths, right-to-left detection and Windows line ends), settings and `SettingsDraft`, finding characters, words and lines in a PDF, image sizes, which images are animated, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
-| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
+| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, playing and pausing animated images, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, dragging the scroll bar, line numbers (alignment, wrapped arrows, chunk boundaries, selection highlighting, number-column dragging and visibility settings), word wrap (sideways scrolling with Shift + wheel, touchpad and edge dragging, horizontal scroll marker, chunked range stability and right-to-left wrapping), the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
 | `search` | `offscreen` | Searching text files and PDFs: match positions, case, where a search starts, the keys and buttons of the search bar, moving to another file while searching, scrolling to a match down and sideways, highlights on wrapped and right-to-left lines, and in PDFs phrases across lines, a long file and scrolling to a match on another page. Runs on a private bus. |

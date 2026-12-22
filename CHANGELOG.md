@@ -4,6 +4,10 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+### Added
+
+- Animated images, such as GIF and WebP, play in the popup instead of showing only their first frame. K pauses and resumes them, and they start paused when Plasma's animation speed is set to instant. `keek state` prints `animation`.
+
 ## 1.6.0 - 2026-12-21
 
 ### Added
