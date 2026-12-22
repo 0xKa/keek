@@ -17,7 +17,7 @@ class SearchResults : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
-    QML_UNCREATABLE("Use TextSearch or PdfSearch")
+    QML_UNCREATABLE("Use TextSearch, TableSearch or PdfSearch")
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged FINAL)
     Q_PROPERTY(bool matchCase READ isMatchCase WRITE setMatchCase NOTIFY matchCaseChanged FINAL)
     Q_PROPERTY(int count READ count NOTIFY matchesChanged FINAL)

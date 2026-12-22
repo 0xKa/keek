@@ -118,7 +118,7 @@ WindowPage {
     }
 
     PageSection {
-        label: qsTr("Zoom in images, PDFs and text")
+        label: qsTr("Zoom in images, PDFs, text and tables")
 
         KeyRow {
             keys: qsTr("Ctrl+wheel or pinch")
@@ -161,7 +161,7 @@ WindowPage {
 
         KeyRow {
             keys: qsTr("Ctrl+F")
-            action: qsTr("Search in a text file or a PDF")
+            action: qsTr("Search in a text file, a PDF or a table")
         }
 
         KeyRow {
@@ -191,22 +191,22 @@ WindowPage {
 
         KeyRow {
             keys: qsTr("Shift+wheel")
-            action: qsTr("Scroll sideways in a zoomed image or PDF, or in a text file when line wrapping is off")
+            action: qsTr("Scroll sideways in a zoomed image or PDF, in a wide table, or in a text file when line wrapping is off")
         }
 
         KeyRow {
             keys: qsTr("Drag")
-            action: qsTr("Select text in a text file, a PDF, a file's details, the names in a folder or an archive, or an error message. Double click selects a word, triple click a line, Shift+click extends the selection")
+            action: qsTr("Select text in a text file, a PDF, a file's details, the names in a folder or an archive, or an error message, or cells in a table. Double click selects a word or a cell, triple click a line or a row, Shift+click extends the selection")
         }
 
         KeyRow {
             keys: qsTr("Ctrl+A")
-            action: qsTr("Select all the text in a text file or a PDF")
+            action: qsTr("Select all the text in a text file or a PDF, or every cell in a table")
         }
 
         KeyRow {
             keys: qsTr("Ctrl+U")
-            action: qsTr("Switch a Markdown file between formatted and source")
+            action: qsTr("Switch a Markdown file between formatted and source, or a CSV file between a table and text")
         }
 
         KeyRow {

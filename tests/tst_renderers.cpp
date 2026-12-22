@@ -8,6 +8,8 @@
 #include "pdftext.h"
 #include "rendererregistry.h"
 #include "settingsdraft.h"
+#include "tablefile.h"
+#include "tableparser.h"
 #include "testenvironment.h"
 #include "textfile.h"
 #include "textlinks.h"
@@ -96,6 +98,8 @@ private Q_SLOTS:
         QTest::newRow("c++") << fixture("text-code.cpp") << u"text"_s;
         QTest::newRow("python") << fixture("text-script.py") << u"text"_s;
         QTest::newRow("json") << fixture("text-data.json") << u"text"_s;
+        QTest::newRow("csv") << fixture("table-orders.csv") << u"table"_s;
+        QTest::newRow("tsv") << fixture("table-stations.tsv") << u"table"_s;
         QTest::newRow("markdown") << fixture("text-notes.md") << u"markdown"_s;
         QTest::newRow("ini, by content") << fixture("text-settings.ini") << u"text"_s;
         QTest::newRow("arabic") << fixture("text-arabic.txt") << u"text"_s;
@@ -426,6 +430,128 @@ private Q_SLOTS:
         QCOMPARE(info.isAnimated(), animated);
         QCOMPARE(info.repeats(), repeats);
         QVERIFY(info.size().isValid());
+    }
+
+    void tablesAreParsed_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QList<QStringList>>("records");
+        const auto row = [](const char *name, const QString &text, const QList<QStringList> &records) {
+            QTest::newRow(name) << text << records;
+        };
+        row("commas", u"a,b\n1,2\n"_s, {{u"a"_s, u"b"_s}, {u"1"_s, u"2"_s}});
+        row("no last line end", u"a,b\n1,"_s, {{u"a"_s, u"b"_s}, {u"1"_s, u""_s}});
+        row("windows and old mac line ends", u"a,b\r\n1,2\r3,4"_s, {{u"a"_s, u"b"_s}, {u"1"_s, u"2"_s}, {u"3"_s, u"4"_s}});
+        row("quotes", u"\"a, b\",\"say \"\"hi\"\"\"\n\"two\nlines\",x\n"_s, {{u"a, b"_s, u"say \"hi\""_s}, {u"two\nlines"_s, u"x"_s}});
+        row("a quote inside a cell", u"a,5\" pipe\nb,c\n"_s, {{u"a"_s, u"5\" pipe"_s}, {u"b"_s, u"c"_s}});
+        row("a quote that never closes", u"a,\"b\nc,d\n"_s, {{u"a"_s, u"\"b"_s}, {u"c"_s, u"d"_s}});
+        row("semicolons with decimal commas", u"a;1,5\nb;2,5\n"_s, {{u"a"_s, u"1,5"_s}, {u"b"_s, u"2,5"_s}});
+        row("tabs", u"a, x\tb\nc, y\td\n"_s, {{u"a, x"_s, u"b"_s}, {u"c, y"_s, u"d"_s}});
+        row("bars", u"a|b\nc|d\n"_s, {{u"a"_s, u"b"_s}, {u"c"_s, u"d"_s}});
+        row("a separator line", u"sep=|\r\na,b|c\r\n"_s, {{u"a,b"_s, u"c"_s}});
+        row("blank lines", u"\na,b\n\n  \nc,d\n\n"_s, {{u"a"_s, u"b"_s}, {u"c"_s, u"d"_s}});
+        row("uneven rows", u"a,b\nc\nd,e,f\n"_s, {{u"a"_s, u"b"_s}, {u"c"_s}, {u"d"_s, u"e"_s, u"f"_s}});
+        row("one column", u"name\nx\n"_s, {{u"name"_s}, {u"x"_s}});
+        row("nothing", QString(), {});
+    }
+
+    void tablesAreParsed()
+    {
+        QFETCH(QString, text);
+        QFETCH(QList<QStringList>, records);
+        const TableContent table = parseTable(text, false);
+        QCOMPARE(table.records, records);
+        QVERIFY(!table.truncated);
+    }
+
+    void aCutTableDropsItsUnfinishedRow()
+    {
+        const TableContent table = parseTable(u"a,b\n1,\"half\n"_s, true);
+        QCOMPARE(table.records, (QList<QStringList>{{u"a"_s, u"b"_s}}));
+        QVERIFY(table.truncated);
+    }
+
+    void tablesStopAtTheirLimits()
+    {
+        const TableContent rows = parseTable(u"a,b\n"_s.repeated(100), false, {.cells = 20, .columns = 10});
+        QCOMPARE(rows.records.size(), 10);
+        QVERIFY(rows.truncated);
+        const TableContent columns = parseTable(u"x,"_s.repeated(50), false, {.cells = 100, .columns = 10});
+        QCOMPARE(columns.records.constFirst().size(), 10);
+        QVERIFY(columns.truncated);
+    }
+
+    void numbersAreRecognised_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<bool>("number");
+        for (const QString &text : {u"0"_s, u"-12.5"_s, u" 1,234.50 "_s, u"3 000"_s, u"12%"_s, u"$5"_s, u"7 €"_s, u"1.5e-3"_s, u"2E5"_s, u"٣٤"_s}) {
+            QTest::newRow(qPrintable(text)) << text << true;
+        }
+        for (const QString &text : {u""_s, u"-"_s, u"%"_s, u"a1"_s, u"2026-01-02"_s, u"12:30"_s, u"1e"_s, u"."_s, u"e5"_s}) {
+            QTest::newRow(qPrintable(u"not "_s + text)) << text << false;
+        }
+    }
+
+    void numbersAreRecognised()
+    {
+        QFETCH(QString, text);
+        QFETCH(bool, number);
+        QCOMPARE(isNumber(text), number);
+    }
+
+    void headersAreRecognised()
+    {
+        QVERIFY(startsWithHeader({{u"Name"_s, u"Age"_s}, {u"Amal"_s, u"30"_s}}));
+        QVERIFY(startsWithHeader({{u"Country"_s, u"2019"_s, u"2020"_s}, {u"Oman"_s, u"1"_s, u"2"_s}}));
+        QVERIFY(!startsWithHeader({{u"Amal"_s, u"30"_s}, {u"Noor"_s, u"31"_s}}));
+        QVERIFY(!startsWithHeader({{u"Name"_s, u"Age"_s}}));
+        QVERIFY(!startsWithHeader({}));
+    }
+
+    void tableFileDescribesItsRowsAndColumns()
+    {
+        TableFile file;
+        file.setPadding(10);
+        file.setSource(QUrl::fromLocalFile(fixture("table-orders.csv")));
+        QVERIFY(file.isReady());
+        QVERIFY(!file.isTruncated());
+        QCOMPARE(file.rows(), 40);
+        QCOMPARE(file.columns(), 7);
+        QCOMPARE(file.cellText(0, 3), u"Item"_s);
+        QCOMPARE(file.cellText(3, 6), u"Leave at the door, then call"_s);
+        QCOMPARE(file.textBetween(3, 6, 3, 6), u"Leave at the door,\nthen call"_s);
+        QCOMPARE(file.cellText(9, 6), QString());
+        QVERIFY(file.isRightAligned(1, 5));
+        QVERIFY(!file.isRightAligned(1, 2));
+        QVERIFY(file.isRightAligned(2, 2));
+        QCOMPARE(file.textBetween(0, 0, 1, 1), u"Order\tDate\n1001\t2026-02-04"_s);
+        QCOMPARE(file.textBetween(3, 5, 3, 6), u"66.42\t\"Leave at the door,\nthen call\""_s);
+
+        for (int column = 0; column < file.columns(); ++column) {
+            QCOMPARE(file.columnAt(file.columnStart(column)), column);
+            QCOMPARE(file.columnAt(file.columnStart(column + 1) - 1), column);
+        }
+        QCOMPARE(file.columnAt(-5), 0);
+        QCOMPARE(file.columnsWithin(file.totalWidth()), 7);
+        QCOMPARE(file.columnsWithin(1), 2);
+        QCOMPARE(file.columnAt(file.totalWidth() + 5), 6);
+        QVERIFY(file.columnWidth(6) <= file.maximumCellWidth() + 22);
+        const qreal width = file.columnWidth(1);
+        file.setScale(2);
+        QVERIFY(file.columnWidth(1) > width * 1.5);
+
+        file.setSource(QUrl::fromLocalFile(fixture("table-prices.csv")));
+        QCOMPARE(file.firstRow(), 0);
+        QCOMPARE(file.columns(), 3);
+        QCOMPARE(file.cellText(-1, 2), u"C"_s);
+        QCOMPARE(file.cellText(0, 0), u"Café"_s);
+        QCOMPARE(file.cellText(0, 1), u"2,50"_s);
+
+        file.setSource(QUrl::fromLocalFile(fixture("binary.bin")));
+        QVERIFY(!file.isReady());
+        QVERIFY(!file.error().isEmpty());
+        QCOMPARE(file.rows(), 0);
     }
 
     void folderInfoCountsAndListsTheVisibleEntries()

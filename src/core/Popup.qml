@@ -82,7 +82,7 @@ Rectangle {
             return;
         }
         const previous = root.switching ? root.back : root.front;
-        const switchingView = previous.loaded && previous.source === controller.previewUrl && ((previous.component === "MarkdownView" && component === "TextView") || (previous.component === "TextView" && component === "MarkdownView"));
+        const switchingView = previous.loaded && previous.source === controller.previewUrl && previous.component !== component && (previous.component === "TextView" || component === "TextView");
         const heldSize = switchingView ? (previous.heldSize.width > 0 ? previous.heldSize : root.layoutSize) : Qt.size(0, 0);
         root.leaving = false;
         root.revealProgress = 1;

@@ -6,6 +6,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Added
 
+- CSV and TSV files open as a table, with a header row that stays in place and numbers aligned to the right. Cells can be selected, copied into a spreadsheet, searched and zoomed. Ctrl+U or the Source button shows the file as text. Files over 4 MiB show their first rows, with a notice.
 - A PDF protected by a password asks for it in the popup instead of only showing an error. Enter unlocks it, and Keek remembers the password until the popup closes, without saving it anywhere. `keek state` prints `locked`.
 - Animated images, such as GIF and WebP, play in the popup instead of showing only their first frame. K pauses and resumes them, and they start paused when Plasma's animation speed is set to instant. `keek state` prints `animation`.
 

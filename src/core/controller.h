@@ -138,6 +138,7 @@ private:
     void selectCurrent();
     void previewMovedTo();
     bool prefersSource() const;
+    void forgetSourceChoices();
     void applyMarkdownViewSetting();
 
     RendererRegistry m_registry;
@@ -160,8 +161,8 @@ private:
     bool m_hadActivationToken = false;
     bool m_showing = false;
     bool m_pinned = false;
-    bool m_canShowSource = false;
-    std::optional<bool> m_sourceOverride;
+    const Renderer *m_formatted = nullptr;
+    QHash<QString, bool> m_sourceChoices;
     QHash<QUrl, QString> m_passwords;
     quint64 m_popupGeneration = 0;
     int m_openingFiles = 0;

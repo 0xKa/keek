@@ -43,6 +43,7 @@ qt_add_qml_module(keekcore
         SettingDescription.qml
         SpaceNotice.qml
         SpaceStatus.qml
+        TableFileView.qml
         TextChunk.qml
         TextSettingsPage.qml
         TextView.qml
@@ -125,6 +126,13 @@ qt_add_qml_module(keekcore
         settingsdraft.h
         syntaxrepository.cpp
         syntaxrepository.h
+        tablefile.cpp
+        tablefile.h
+        tableparser.cpp
+        tableparser.h
+        tablerenderer.cpp
+        tablesearch.cpp
+        tablesearch.h
         textfile.cpp
         textfile.h
         texthighlighter.cpp
@@ -135,6 +143,8 @@ qt_add_qml_module(keekcore
         textlinks.h
         textoverlay.cpp
         textoverlay.h
+        textreader.cpp
+        textreader.h
         textrenderer.cpp
         textsearch.cpp
         textsearch.h

@@ -15,6 +15,7 @@ Renderer imageRenderer();
 Renderer pdfRenderer();
 Renderer markdownRenderer();
 Renderer textRenderer();
+Renderer tableRenderer();
 Renderer audioRenderer();
 Renderer videoRenderer();
 Renderer folderRenderer();

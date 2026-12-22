@@ -1,37 +1,21 @@
 #include "textfile.h"
 
 #include "texthighlighter.h"
+#include "textreader.h"
 
-#include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QHash>
-#include <QStringDecoder>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <optional>
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
-QString decode(const QByteArray &data, std::optional<QStringConverter::Encoding> detected)
-{
-    if (detected) {
-        return QStringDecoder(*detected).decode(data);
-    }
-
-    QStringDecoder utf8(QStringConverter::Utf8);
-    const QString text = utf8.decode(data);
-    if (utf8.hasError()) {
-        return QString::fromLatin1(data);
-    }
-    return text;
-}
-
 int longestLine(QStringView text, int tabWidth)
 {
     int longest = 0;
@@ -406,36 +390,18 @@ void TextFile::load()
         return;
     }
 
-    QFile file(m_source.toLocalFile());
-    if (!file.open(QIODevice::ReadOnly)) {
-        m_error = tr("This file could not be read: %1.").arg(file.errorString());
+    const QString path = m_source.toLocalFile();
+    const TextContent content = readText(path, maxBytes);
+    if (!content.error.isEmpty()) {
+        m_error = content.error;
         measure();
         Q_EMIT contentChanged();
         return;
     }
 
-    m_tooLargeToCopy = file.size() > maxCopyBytes;
-    QByteArray data = file.read(maxBytes + 1);
-    if (data.size() > maxBytes) {
-        m_truncated = true;
-        data.truncate(maxBytes);
-        const qsizetype lastLineEnd = data.lastIndexOf('\n');
-        if (lastLineEnd > 0) {
-            data.truncate(lastLineEnd + 1);
-        }
-    }
-
-    const auto detected = QStringConverter::encodingForData(data);
-    if (!detected && data.contains('\0')) {
-        m_error = tr("This file holds binary data, not text.");
-        m_truncated = false;
-        m_tooLargeToCopy = false;
-        measure();
-        Q_EMIT contentChanged();
-        return;
-    }
-
-    m_text = decode(data, detected);
+    m_text = content.text;
+    m_truncated = content.truncated;
+    m_tooLargeToCopy = QFileInfo(path).size() > maxCopyBytes;
     m_hasRightToLeft = TextHighlighter::hasRightToLeftScript(m_text);
     m_ready = true;
     indexChunks();
@@ -451,17 +417,6 @@ QString TextFile::wholeText() const
     if (!m_truncated) {
         return m_text;
     }
-    QFile file(m_source.toLocalFile());
-    if (!file.open(QIODevice::ReadOnly)) {
-        return m_text;
-    }
-    QByteArray data = file.read(maxCopyBytes + 1);
-    if (data.size() > maxCopyBytes) {
-        data.truncate(maxCopyBytes);
-        const qsizetype lastLineEnd = data.lastIndexOf('\n');
-        if (lastLineEnd > 0) {
-            data.truncate(lastLineEnd + 1);
-        }
-    }
-    return decode(data, QStringConverter::encodingForData(data));
+    const TextContent content = readText(m_source.toLocalFile(), maxCopyBytes);
+    return content.error.isEmpty() ? content.text : m_text;
 }

@@ -130,6 +130,9 @@ private Q_SLOTS:
         row("text-data.json", "text", "ready");
         row("text-notes.md", "markdown", "ready");
         row("markdown-readme.md", "markdown", "ready");
+        row("table-orders.csv", "table", "ready");
+        row("table-prices.csv", "table", "ready");
+        row("table-stations.tsv", "table", "ready");
         row("text-settings.ini", "text", "ready");
         row("text-long.txt", "text", "ready");
         row("text-arabic.txt", "text", "ready");

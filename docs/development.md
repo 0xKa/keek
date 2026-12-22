@@ -145,6 +145,7 @@ A renderer is a `Renderer` value: an ID, the name of a QML view, and a function 
 | `image` | `ImageView.qml` | Every type Qt's image reader can decode on this system, except PDF. | Shown at natural size, and shrunk only when larger than the popup. Vector images are scaled to fit. Animated images play; see "Animated images" below. |
 | `pdf` | `PdfView.qml` | PDF documents. | Every page in one scrolling list, as wide as the popup allows but never above 100% (72 points to 96 pixels) unless zoomed. Pages are drawn on white paper in both themes. Text can be selected and copied; see "Selecting in a PDF" below. |
 | `markdown` | `MarkdownView.qml` | Markdown files (`text/markdown`). | Shown formatted through `md4c` and Qt's text document, with headings, lists, task lists, tables, block quotes, local images, right-to-left text, theme colours and syntax-highlighted code blocks. Front matter, `<style>` and `<script>` tags are stripped, and remote images show their alt text without touching the network. Files larger than 256 KiB open in `text` instead. Text can be selected, searched and zoomed; the copy button copies the Markdown source when nothing is selected. Web and `mailto:` links open in the default application, `#heading` links scroll in place, and links to other Markdown files open in the popup with Alt + ← / Alt + → (or mouse back/forward) history. |
+| `table` | `TableFileView.qml` | CSV and TSV files (`text/csv` and `text/tab-separated-values`). | Shown as a table with a fixed header row and numbers aligned to the right. Only the first 4 MiB is loaded, and only the cells in view are drawn. Cells can be selected, searched and zoomed. See "Tables" below. |
 | `text` | `TextView.qml` | Every type that inherits `text/plain`. | Text can be selected and copied; see "Selecting text" below. Shows line numbers on the left and wraps long lines by default; see "Line numbers" and "Word wrap" below. Highlighted by file name through `TextHighlighter`, which sets the text and the highlighting together. Each line is laid out right to left or left to right by its first letter that has a direction, so Arabic and Hebrew lines sit on the right. Only the first 512 KiB is loaded, and only the lines in view are drawn. A file with NUL bytes is reported as not text. |
 | `audio` | `AudioView.qml` | Every `audio/*` type that is not text. | Qt Multimedia. Shows the cover from Dolphin's thumbnailer or the icon, with the title, artist and album when Qt can read them. Starts playing with sound. |
 | `video` | `VideoView.qml` | Every `video/*` type. | Qt Multimedia. Starts playing without sound. Clicking the picture plays or pauses. |
@@ -169,10 +170,11 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 | PDF | The first page whole, at up to 100% zoom. |
 | Markdown | 95 columns wide plus margins, and as tall as the formatted document. |
 | Text | As wide as the longest line, up to 100 columns, plus the line number column when shown, and as tall as the text (one row per line when wrapping is off). |
+| Table | As wide as its columns and as tall as its rows, plus the header. |
 | Video | The video's resolution, shrunk to fit, plus the control bar. |
 | Audio, folder, fallback | Their summary block plus the margins. |
 
-- **Every file gets its own size.** Moving with the arrows resizes the popup to fit the new file, smaller as well as larger. An earlier version only let it grow while moving, so the window did not jump, but a small file then sat in a large, mostly empty popup. Switching a Markdown file between formatted and source keeps the popup's current size so the window and title buttons stay still, and moving to another file fits the new file again. A size set by hand still stays while moving; see below.
+- **Every file gets its own size.** Moving with the arrows resizes the popup to fit the new file, smaller as well as larger. An earlier version only let it grow while moving, so the window did not jump, but a small file then sat in a large, mostly empty popup. Switching a Markdown, CSV or TSV file between its formatted view and its source keeps the popup's current size so the window and title buttons stay still, and moving to another file fits the new file again. A size set by hand still stays while moving; see below.
 - **Limits:** the popup is at least 480 × 320 and at most 85% of the screen's available area. On a screen too small for both, the minimum wins. The view is told the space it can use through its `available` property.
 - **Before the size is known:** the popup uses 960 × 640. An error is sized to its message.
 - **Showing waits for the size.** `PopupWindow` keeps a hidden popup hidden until the root's `sized` is true, for at most 150 ms, so it opens at its final size. `keek state` already reports `visible` as true during the wait. Just before showing it polishes the whole item tree: positioners such as `Column` measure their children only when polished, which a hidden window never does, so without it the popup opened at a stale size and jumped to the right one a frame later.
@@ -200,13 +202,13 @@ The popup sizes itself to the file. Each view sets `preferredWidth` and `preferr
 
 ### Zoom
 
-Images, PDFs and text files zoom. `PreviewView` holds the zoom and its rules, `Popup.qml` takes the input, and each view applies the zoom in its own way.
+Images, PDFs, text files and tables zoom. `PreviewView` holds the zoom and its rules, `Popup.qml` takes the input, and each view applies the zoom in its own way.
 
-- **100%** is one image pixel per screen pixel for a photo, 512 pixels on the longer side for a vector image, 96 pixels per inch for a PDF and the system's fixed font size for text.
+- **100%** is one image pixel per screen pixel for a photo, 512 pixels on the longer side for a vector image, 96 pixels per inch for a PDF and the system's fixed font size for text and tables.
 - **`chosenZoom` is 0 until someone zooms.** The view then follows `automaticZoom`, the size that fits the popup. `zoomTo()` clamps the level to `minimumZoom` and `maximumZoom` and goes back to 0 when it lands on the automatic size, so the view fits the popup again. `zoomBy()` stops at 100% and at the automatic size instead of jumping over them.
-- **`applyZoom(level, x, y)` keeps the content at that point still.** Each view overrides it: it notes what is under the point, sets `chosenZoom` and scrolls it back there. A `ListView` moves and drops delegates when their heights change, so the PDF and chunked text views call `positionViewAtIndex()` for the anchored item before they scroll. The keys use `zoomOrigin`: the centre of an image, and the top of a PDF or a text file so the first line stays in view.
-- **The popup never resizes while zooming.** Image and PDF sizes do not depend on the zoom. The text size does, so `TextView` keeps the size it asked for in `heldSize` from the first zoom on.
-- **The zoom resets with each file, except for text.** A new view starts at its automatic size. A view with `keepsZoom` hands its zoom to `Popup.qml`, which passes it to the next text file as `keptZoom` and forgets it when the popup closes. The next file's popup is sized for the larger text.
+- **`applyZoom(level, x, y)` keeps the content at that point still.** Each view overrides it: it notes what is under the point, sets `chosenZoom` and scrolls it back there. A `ListView` moves and drops delegates when their heights change, so the PDF and chunked text views call `positionViewAtIndex()` for the anchored item before they scroll. The keys use `zoomOrigin`: the centre of an image, and the top of a PDF, a text file or a table so the first line stays in view.
+- **The popup never resizes while zooming.** Image and PDF sizes do not depend on the zoom. The text size does, so `TextView` and `TableFileView` keep the size they asked for in `heldSize` from the first zoom on.
+- **The zoom resets with each file, except for text and tables.** A new view starts at its automatic size. A view with `keepsZoom` hands its zoom to `Popup.qml`, which passes it to the next text file or table as `keptZoom` and forgets it when the popup closes. The next file's popup is sized for the larger text.
 - **Pictures are drawn again once the zoom settles.** `settledZoom` follows `chosenZoom` after 120 ms. Until then the old picture is stretched, and `retainWhileLoading` keeps it up while the new one loads. `keek state` reports `loading` until it is drawn.
 - **Limits on memory.** A photo is never decoded above its own size, and from 400% its pixels are drawn as squares. A vector image is drawn at up to 4096 pixels on its longer side, and a PDF page at up to 32 million pixels. When Qt refuses to decode a photo in full, because it needs more than `QImageReader::allocationLimit()`, `ImageView` goes back to the size that worked instead of reporting an error.
 - **Text zooms by font size.** `TextFile::fontScale` scales the font for the text, the line numbers and the widest line. The level is rounded to 5%, so a pinch does not lay the text out again on every event.
@@ -288,6 +290,21 @@ A view that needs a password sets `locked` beside `error`, and `Popup.qml` then 
 - **A compressed tar is read to the end.** Tar has no table of contents, so KArchive decompresses the whole stream to list it. It streams, without temporary files, so memory stays small, but a very large `.tar.xz` takes a while to show.
 - **Errors.** An archive KArchive cannot open, including a 7-Zip archive with a password, shows the fallback details with a message that it may be damaged or protected by a password. A password-protected zip still lists, because its names are not encrypted.
 
+### Tables
+
+`TableFile` reads a CSV or TSV file, `parseTable()` in `tableparser` splits it, and `TableFileView` draws it.
+
+- **Reading.** `readText()` in `textreader`, which `TextFile` uses too, reads the first 4 MiB and works out the encoding. A table stops at 500,000 cells and 1,000 columns. When anything is left out, a notice at the bottom says how many rows are shown.
+- **The separator** is guessed from the first 50 rows: of tab, `;`, `|` and `,`, the one that gives the most rows the same number of cells. On a tie the earlier one wins, so a semicolon file with decimal commas is not split at the commas. A first line such as `sep=;` sets it and is not shown.
+- **Quotes** follow RFC 4180: a quoted cell can hold separators, line ends and doubled quotes. When a quote is never closed, it is treated as an ordinary character from there on, so it does not swallow the rest of the file. A line end inside a cell is drawn as a space and copied as it is.
+- **The first row is the header** unless one of its cells is a number. A year from 1800 to 2200 does not count as one, because years are common column names. Without a header the columns are named A, B, C.
+- **Numbers.** A column is aligned to the right when at least 80% of its filled cells in the first 200 rows are numbers.
+- **Column widths** come from the header and up to the first 500 rows, fewer in a table with many columns. A cell takes at most `Metrics.tableCellWidth` (400 px at 100% zoom), and longer text ends in "…". The columns cannot be resized, sorted or filtered.
+- **The grid is Keek's own, not Qt's `TableView`.** `TableView` estimates where a column is after a long jump or a zoom, so the header, the search and the cell under the pointer no longer matched the cells. `TableFile` knows where every column starts, and a plain `Flickable` holds the scroll position. `TableFileView` draws only the rows and columns in view and gives an item that scrolls out to the row or column that comes in. It keeps the most items it has needed, so zooming back and forth does not build them again.
+- **Selecting.** `SelectionArea` works as in a text file, but the selection is a rectangle of cells. A double click selects a cell and a triple click its row. Several cells are copied with tabs between them, so they paste into a spreadsheet. The copy button copies the file's text when nothing is selected.
+- **Searching.** `TableSearch` is a `SearchResults` whose piece is a row and whose start is a column, so a match is a whole cell.
+- **Source.** Ctrl + U shows the file in `TextView`. The choice holds for every CSV and TSV file until the popup closes, and apart from the one for Markdown.
+
 ### Line numbers
 
 `LineNumberGutter` draws the line number column to the left of the text in `TextView.qml`.
@@ -325,7 +342,7 @@ A text file's or a PDF's preview can be selected with the mouse, and Ctrl + C co
 Ctrl + F, or the search button in the title bar, opens `SearchBar.qml` below the preview. The popup keeps its size and the preview gets shorter, so the text does not move.
 
 - **`Popup.qml` owns the bar, the view owns the matches.** The popup keeps whether the search is open, its text and whether it matches case, and `PreviewSlot` hands them to the view as `searching`, `searchText` and `searchMatchCase`. A view that can be searched sets `searchable`, reports `matchCount`, `matchIndex` and `searchRunning`, and overrides `nextMatch()` and `previousMatch()`. `searchText` is empty while the bar is closed.
-- **`SearchResults` holds the matches and the current one.** `TextSearch` and `PdfSearch` are the subclasses that fill it. A match is a piece, a start and an end, in the same positions the selection uses. A search picks the first match at or after its starting place, which is the selection, or the top of the view when nothing is selected. Typing more searches from the same place again, and a click or a drag moves it.
+- **`SearchResults` holds the matches and the current one.** `TextSearch`, `PdfSearch` and `TableSearch` are the subclasses that fill it. A match is a piece, a start and an end, in the same positions the selection uses. A search picks the first match at or after its starting place, which is the selection, or the top of the view when nothing is selected. Typing more searches from the same place again, and a click or a drag moves it.
 - **The current match is the selection**, so Ctrl + C copies it and it stays selected when the bar closes.
 - **Every other match is drawn behind the text** by `MatchHighlights`, in the colour scheme's neutral colour, orange in Breeze (`DesktopSettings.matchColor`). It shares `TextOverlay` with `LineNumberGutter`: an item as big as the view that walks only the rows in view, so highlighting never lays the text out again.
 - **The field takes the focus, the one control in the popup that does.** It is a plain `TextInput`, because a style's `TextField` brings a context menu that can open as its own window, which would close the popup. It hands each key to `Popup.qml` first, so Esc, Enter, F3 and Alt + C work, and Ctrl + C copies from the preview when nothing in the field is selected. Keys the field does not use, such as ↑, ↓ and Page Down, reach the popup and the view as usual. `Popup.qml` drops ← and → at the ends of the text, so they never change the file.
@@ -455,22 +472,22 @@ The Audio and video page shows the two mute settings from `[Media]`. Pressing M 
 | ↑ or ← | Show the previous file. |
 | ↓ or → | Show the next file. |
 | Ctrl + ↑ or ↓ | Scroll one line. |
-| Ctrl + ← or → | Scroll sideways in a zoomed image or PDF, or in a text file when line wrapping is off. |
-| Ctrl + wheel, pinch | Zoom an image, a PDF or a text file around the pointer. |
+| Ctrl + ← or → | Scroll sideways in a zoomed image or PDF, in a wide table, or in a text file when line wrapping is off. |
+| Ctrl + wheel, pinch | Zoom an image, a PDF, a text file or a table around the pointer. |
 | Ctrl + + or - | Zoom in or out. |
 | Ctrl + 0 | Go back to the size the file opened at. |
 | Ctrl + 1 | Zoom to 100%. |
 | Page Up, Page Down | Scroll one page. |
 | Home, End | Go to the top or the bottom. |
-| Shift + wheel | Scroll sideways in a zoomed image or PDF, or in a text file when line wrapping is off. |
+| Shift + wheel | Scroll sideways in a zoomed image or PDF, in a wide table, or in a text file when line wrapping is off. |
 | Double click on an image | Zoom to 100%, or to 200% when the image already opened at 100%, and back. |
 | Drag on an image | Move around it when it is larger than the popup. |
-| Drag the scroll bar | Scroll a text file, a PDF or a zoomed image. Clicking the bar's track jumps there. |
-| Ctrl + A | Select all the text in a text file or a PDF, or in the search field while it is open. |
-| Ctrl + U | Switch a Markdown file between formatted and source. |
+| Drag the scroll bar | Scroll a text file, a PDF, a table or a zoomed image. Clicking the bar's track jumps there. |
+| Ctrl + A | Select all the text in a text file or a PDF, every cell in a table, or the text in the search field while it is open. |
+| Ctrl + U | Switch a Markdown file between formatted and source, or a CSV or TSV file between a table and text. |
 | Alt + ← or → | Go back or forward after following a link to another Markdown file. Mouse back and forward buttons do the same. |
 | Ctrl + click | Open an `http://`, `https://` or `mailto:` link in a text file, or a web, `mailto:` or internal page link in a PDF. Holding Ctrl over a link underlines it and shows a hand pointer. |
-| Ctrl + F | Search in a text file or a PDF, starting with the selected text if it is on one line. |
+| Ctrl + F | Search in a text file, a PDF or a table, starting with the selected text if it is on one line. |
 | Enter or F3, Shift + Enter or Shift + F3 | While searching, go to the next or the previous match. |
 | Alt + C | While searching, match upper and lower case, or stop matching it. |
 | Esc | While searching, close the search bar. |
@@ -483,13 +500,13 @@ The Audio and video page shows the two mute settings from `[Media]`. Pressing M 
 | Ctrl + C | Copy the selected text, or the file's full path when nothing is selected. |
 | Ctrl + Shift + C | Copy the file's name. |
 | Space or Esc | Close the popup. |
-| Drag, double click, triple click | Select text, a word or a line in a text file, a PDF, a file's details or an error message. Shift + click extends the selection. |
+| Drag, double click, triple click | Select text, a word or a line in a text file, a PDF, a file's details or an error message. In a table, select cells, a cell or a row. Shift + click extends the selection. |
 | Middle click | Close the popup, as Esc does. A `TapHandler` on the root of `Popup.qml` takes it anywhere in the popup. |
 | Right click on the title bar | Open the menu that chooses its buttons. Esc closes the menu first, then the popup. |
 
 **Holding an arrow** moves through the list at the keyboard's repeat rate. The title and position change at every step, but `Controller::move(step, held)` waits to load the preview until 150 ms pass without another step, or the key is released (`Controller::settle()`). Until then `keek state` reports `loading`, and `file` is already the new file while `renderer` and `mimeType` still describe the last preview. `keek next` and `keek previous` load at once.
 
-`Popup.qml` handles the arrows without modifiers, Enter, P, Space, Esc, the copy keys and the zoom keys. Every other key goes to the view first. For Ctrl + C it asks the view for `selectedText()`, which `PreviewView` declares and returns empty; a view that lets you select text overrides it. `Controller::copy` puts the text on the clipboard, logs how many characters it copied and returns whether it copied anything. When it did, `CopyNotice.qml` shows "Text copied", "Path copied" or "Name copied" near the bottom of the popup for 1.5 seconds, with the path or name on a second line. The path starts with `~` inside the home folder (`Controller::currentFileDisplayPath`). The notice fades at Plasma's animation speed and takes no clicks. When a key changes, update the Keys page in `KeysPage.qml` too. The text, Markdown, PDF and image views scroll with `KeyScroller.qml` and draw their scroll bars with `ScrollMarker.qml`. `KeyScroller.qml` handles mouse-wheel notches smoothly at `Metrics.wheelLinePixels * DesktopSettings.wheelScrollLines` (40 px × system wheel lines, 120 px by default, accelerating up to 2.8× on rapid spins) and scales touchpad `pixelDelta` events by `Metrics.touchpadScrollFactor` (2.2×) with kinetic flick momentum on release. It tells the two apart by the scroll phase only: a wheel notch has `Qt.NoScrollPhase`, and touchpad scrolling begins, updates and ends. On Wayland a notch also carries a `pixelDelta` of about 15 px, and Qt reports every wheel event as coming from a device of type `TouchPad`, so neither says which one it is.
+`Popup.qml` handles the arrows without modifiers, Enter, P, Space, Esc, the copy keys and the zoom keys. Every other key goes to the view first. For Ctrl + C it asks the view for `selectedText()`, which `PreviewView` declares and returns empty; a view that lets you select text overrides it. `Controller::copy` puts the text on the clipboard, logs how many characters it copied and returns whether it copied anything. When it did, `CopyNotice.qml` shows "Text copied", "Path copied" or "Name copied" near the bottom of the popup for 1.5 seconds, with the path or name on a second line. The path starts with `~` inside the home folder (`Controller::currentFileDisplayPath`). The notice fades at Plasma's animation speed and takes no clicks. When a key changes, update the Keys page in `KeysPage.qml` too. The text, Markdown, table, PDF and image views scroll with `KeyScroller.qml` and draw their scroll bars with `ScrollMarker.qml`. `KeyScroller.qml` handles mouse-wheel notches smoothly at `Metrics.wheelLinePixels * DesktopSettings.wheelScrollLines` (40 px × system wheel lines, 120 px by default, accelerating up to 2.8× on rapid spins) and scales touchpad `pixelDelta` events by `Metrics.touchpadScrollFactor` (2.2×) with kinetic flick momentum on release. It tells the two apart by the scroll phase only: a wheel notch has `Qt.NoScrollPhase`, and touchpad scrolling begins, updates and ends. On Wayland a notch also carries a `pixelDelta` of about 15 px, and Qt reports every wheel event as coming from a device of type `TouchPad`, so neither says which one it is.
 
 **The scroll bar** is a `MouseArea` above the view's own mouse handling, so a drag on it never selects text or pans an image. It takes only the left button and passes the wheel on. It reaches `Metrics.scrollBarAreaSize` into the view, but leaves the outer `Metrics.resizeEdgeSize` pixels and the corners to the popup's resize handles. A drag sets the position as a fraction of the whole range with `KeyScroller.scrollTo()` or `scrollToX()`. While it is held, the thumb follows the pointer instead of the `Flickable`, because a `ListView` corrects its estimated height as it loads pages or chunks and the thumb would jump. At either end `scrollTo()` uses the list's `positionViewAtBeginning()` or `positionViewAtEnd()`, for the same reason.
 
@@ -559,9 +576,9 @@ Enter asks KWin for an activation token, so the application that opens gets focu
 | `keek next` | Show the next file, as ↓ does. It fails if the popup is hidden. |
 | `keek previous` | Show the previous file, as ↑ does. It fails if the popup is hidden. |
 | `keek pin [on\|off\|toggle]` | Pin the popup, unpin it, or switch, as P does. With no argument it pins. It fails if the popup is hidden. |
-| `keek source [on\|off\|toggle]` | Show a Markdown file as source or formatted, or switch, as Ctrl + U does. With no argument it shows source. It fails if the popup is hidden or the file has no source view. |
-| `keek zoom in\|out\|reset\|<percent>` | Zoom the image, PDF or text file, as Ctrl + +, - and 0 do, or to a percentage such as `150`. It fails if the popup is hidden or the preview does not zoom. |
-| `keek search [--match-case] <text>` | Search the text file or PDF, opening the search bar. Put `--` before a text that starts with `--`. It fails if the popup is hidden or the preview cannot be searched. |
+| `keek source [on\|off\|toggle]` | Show a Markdown, CSV or TSV file as source or formatted, or switch, as Ctrl + U does. With no argument it shows source. It fails if the popup is hidden or the file has no source view. |
+| `keek zoom in\|out\|reset\|<percent>` | Zoom the image, PDF, text file or table, as Ctrl + +, - and 0 do, or to a percentage such as `150`. It fails if the popup is hidden or the preview does not zoom. |
+| `keek search [--match-case] <text>` | Search the text file, PDF or table, opening the search bar. Put `--` before a text that starts with `--`. It fails if the popup is hidden or the preview cannot be searched. |
 | `keek search --next\|--previous\|--close` | Go to the next or previous match, or close the search bar. It fails if no search is open. |
 | `keek state` | Print the current state as one line of JSON. |
 | `keek screenshot <file>` | Save what the popup is drawing to an image file. It fails if the popup is hidden. |
@@ -605,10 +622,10 @@ Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain 
 | `files` | Every file passed to the last `show`. |
 | `index` | The position of `file` in the list the arrows move through, from 0, or `null`. |
 | `count` | How many files that list holds. |
-| `renderer` | The renderer for `file`: `image`, `pdf`, `markdown`, `text`, `audio`, `video`, `folder`, `archive` or `fallback`, or `null`. |
+| `renderer` | The renderer for `file`: `image`, `pdf`, `markdown`, `table`, `text`, `audio`, `video`, `folder`, `archive` or `fallback`, or `null`. |
 | `mimeType` | The MIME type of `file`, or `null`. |
 | `notice` | Why the fallback view is showing a file another renderer gave up on, such as a video that cannot be played, or `null`. |
-| `source` | Whether a Markdown file is shown as source (`true`) or formatted (`false`), or `null` when hidden or not a Markdown file that can switch. |
+| `source` | Whether a Markdown, CSV or TSV file is shown as source (`true`) or formatted (`false`), or `null` when hidden or not a file that can switch. |
 | `zoom` | The zoom in percent, or `null` when the popup is hidden or the preview does not zoom. |
 | `animation` | An animated image's playback, or `null`: whether it is `playing`, and the `frame` it shows, from 0. |
 | `search` | The open search, or `null`: its `text`, `matchCase`, the `count` of matches, the `current` one from 0 or `null`, and `running` while a PDF is still being read. |
@@ -660,13 +677,14 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 
 | Test | Label | What it covers |
 |---|---|---|
-| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line, code-file detection, pixel line widths, right-to-left detection and Windows line ends), settings and `SettingsDraft`, finding characters, words and lines in a PDF, image sizes, which images are animated, and folder and archive listings. |
+| `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line, code-file detection, pixel line widths, right-to-left detection and Windows line ends), settings and `SettingsDraft`, finding characters, words and lines in a PDF, image sizes, which images are animated, splitting a table into cells and finding its header and numbers, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
 | `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, playing and pausing animated images, asking for a PDF's password, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, dragging the scroll bar, line numbers (alignment, wrapped arrows, chunk boundaries, selection highlighting, number-column dragging and visibility settings), word wrap (sideways scrolling with Shift + wheel, touchpad and edge dragging, horizontal scroll marker, chunked range stability and right-to-left wrapping), the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
 | `search` | `offscreen` | Searching text files and PDFs: match positions, case, where a search starts, the keys and buttons of the search bar, moving to another file while searching, scrolling to a match down and sideways, highlights on wrapped and right-to-left lines, and in PDFs phrases across lines, a long file and scrolling to a match on another page. Runs on a private bus. |
 | `markdown` | `offscreen` | Formatted Markdown previews: front matter stripping, HTML cleaning, blocking remote images without touching the network, code block and quote decorations, oversized file fallback to text, selection, copying, searching and zooming. Runs on a private bus. |
+| `table` | `offscreen` | CSV and TSV previews: selecting and copying cells, searching, the header staying above its columns while scrolling and zooming, dragging the scroll bars, switching to text and back, and the notice on a file that is not shown in full. Runs on a private bus. |
 | `zoom` | `offscreen` | Zooming images, PDFs and text with the keys, the wheel, a pinch and a double click: the point under the pointer stays still, the popup keeps its size, pictures are drawn again sharply, a photo too large to decode in full keeps its smaller version, panning, the text size kept between files, and previews that do not zoom. It sends made-up gesture events, so it does not show whether the compositor sends real ones. Runs on a private bus. |
 | `dolphinselection` | `session` | `DolphinSelection` against fake Dolphin windows on a private bus: which window is asked, which one selects, and that a window that does not show the file is left alone. |
 | `cli` | `session` | The real `keekd` and `keek` programs on a private session bus started by `dbus-run-session`. |
@@ -686,7 +704,7 @@ The `fedora` job runs in a `fedora:45` container. It installs the build packages
 
 1. Builds with `cmake --workflow --preset build`.
 2. Runs the `unit` tests.
-3. Runs the `controller`, `selection`, `search`, `zoom` and `cli` tests.
+3. Runs the `controller`, `selection`, `search`, `markdown`, `table`, `zoom` and `cli` tests.
 4. Runs the QML linter.
 5. Runs the `clang-format` target and fails if it changed any file.
 6. Renders the screenshot page and attaches it to the run as the `screenshots` artifact. Download it from the run's summary page to see how a change looks before merging it.

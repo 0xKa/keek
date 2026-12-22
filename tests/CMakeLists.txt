@@ -72,6 +72,11 @@ add_test(NAME markdown COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_markdown
 keek_test_environment(markdown)
 set_tests_properties(markdown PROPERTIES LABELS offscreen)
 
+keek_add_test(table keekcore keekcoreplugin)
+add_test(NAME table COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_table>)
+keek_test_environment(table)
+set_tests_properties(table PROPERTIES LABELS offscreen)
+
 keek_add_test(dolphinselection keekcore keekcoreplugin Qt6::DBus)
 add_test(NAME dolphinselection COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_dolphinselection>)
 keek_test_environment(dolphinselection KEEK_TEST_PRIVATE_BUS=1)

@@ -82,6 +82,12 @@ QtObject {
     readonly property real codeOpacity: 0.07
     readonly property real borderOpacity: 0.25
 
+    readonly property int tableCellPaddingX: 10
+    readonly property int tableCellPaddingY: 4
+    readonly property int tableCellWidth: 400
+    readonly property real tableLineOpacity: 0.12
+    readonly property real tableHeaderOpacity: 0.06
+
     readonly property int searchBarHeight: metrics.titleHeight + 4
     readonly property int searchFieldHeight: metrics.titleButtonSize
     readonly property int searchFieldRadius: 5
