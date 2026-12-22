@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+## 1.7.0 - 2026-12-22
+
 ### Added
 
 - CSV and TSV files open as a table, with a header row that stays in place and numbers aligned to the right. Cells can be selected, copied into a spreadsheet, searched and zoomed. Ctrl+U or the Source button shows the file as text. Files over 4 MiB show their first rows, with a notice.
