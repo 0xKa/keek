@@ -7,7 +7,6 @@ PreviewView {
     id: view
 
     property bool firstPageShown: false
-    property bool locked: false
     property int loadingPages: 0
     readonly property real pageWidth: Math.max(0, list.width - Metrics.margin * 2)
     readonly property size firstPage: pdfDocument.status === PdfDocument.Ready && pdfDocument.pageCount > 0 ? pdfDocument.pagePointSize(0) : Qt.size(0, 0)
@@ -300,7 +299,8 @@ PreviewView {
     minimumZoom: Math.min(view.automaticZoom, Metrics.pdfMinimumZoom)
     maximumZoom: Metrics.pdfMaximumZoom
     zoomOrigin: Qt.point(view.width / 2, 0)
-    error: view.locked ? qsTr("This PDF is protected by a password.") : pdfDocument.status === PdfDocument.Error ? qsTr("This PDF could not be opened. It may be damaged.") : ""
+    password: view.controller !== null ? view.controller.keptPassword(view.source) : ""
+    error: view.locked ? (view.password !== "" ? qsTr("That password did not work. Try again.") : qsTr("This PDF is protected by a password.")) : pdfDocument.status === PdfDocument.Error ? qsTr("This PDF could not be opened. It may be damaged.") : ""
     preferredWidth: view.preferredZoom > 0 ? Math.round(view.firstPage.width * view.preferredZoom) + Metrics.margin * 2 : 0
     preferredHeight: view.preferredZoom > 0 ? Math.round(view.firstPage.height * view.preferredZoom) + Metrics.pageSpacing * 2 : 0
 
@@ -339,23 +339,35 @@ PreviewView {
     PdfDocument {
         id: pdfDocument
 
+        password: view.password
         source: view.source
         onSourceChanged: {
             view.firstPageShown = false;
             view.locked = false;
         }
         onPasswordRequired: view.locked = true
+        onStatusChanged: {
+            if (pdfDocument.status !== PdfDocument.Ready) {
+                return;
+            }
+            view.locked = false;
+            if (view.password !== "" && view.controller !== null) {
+                view.controller.keepPassword(view.source, view.password);
+            }
+        }
     }
 
     PdfText {
         id: pdfText
 
+        password: view.password
         source: view.locked ? "" : view.source
     }
 
     PdfSearch {
         id: pdfSearch
 
+        password: view.password
         source: view.locked ? "" : view.source
         matchCase: view.searchMatchCase
         onMatchChosen: view.selectMatch()

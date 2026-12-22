@@ -82,10 +82,30 @@ void PdfText::setSource(const QUrl &source)
         return;
     }
     m_source = source;
+    closeDocument();
+    Q_EMIT sourceChanged();
+}
+
+QString PdfText::password() const
+{
+    return m_password;
+}
+
+void PdfText::setPassword(const QString &password)
+{
+    if (m_password == password) {
+        return;
+    }
+    m_password = password;
+    closeDocument();
+    Q_EMIT passwordChanged();
+}
+
+void PdfText::closeDocument()
+{
     m_document.reset();
     m_loaded = false;
     m_pages.clear();
-    Q_EMIT sourceChanged();
 }
 
 QPdfDocument *PdfText::document()
@@ -94,6 +114,7 @@ QPdfDocument *PdfText::document()
         m_loaded = true;
         if (m_source.isLocalFile()) {
             auto document = std::make_unique<QPdfDocument>();
+            document->setPassword(m_password);
             if (document->load(m_source.toLocalFile()) == QPdfDocument::Error::None) {
                 m_document = std::move(document);
             }

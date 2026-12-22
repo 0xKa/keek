@@ -21,6 +21,7 @@ class PdfText : public QObject
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged FINAL)
+    Q_PROPERTY(QString password READ password WRITE setPassword NOTIFY passwordChanged FINAL)
 
 public:
     explicit PdfText(QObject *parent = nullptr);
@@ -28,6 +29,9 @@ public:
 
     QUrl source() const;
     void setSource(const QUrl &source);
+
+    QString password() const;
+    void setPassword(const QString &password);
 
     Q_INVOKABLE int pageCount();
     Q_INVOKABLE int length(int page);
@@ -43,6 +47,7 @@ public:
 
 Q_SIGNALS:
     void sourceChanged();
+    void passwordChanged();
 
 private:
     struct Line {
@@ -70,6 +75,7 @@ private:
     };
 
     QPdfDocument *document();
+    void closeDocument();
     Page *page(int index);
     Page *measuredPage(int index);
     const Link *linkAt(int index, QPointF point);
@@ -78,6 +84,7 @@ private:
     bool isRightToLeft(int pageIndex, Line &line);
 
     QUrl m_source;
+    QString m_password;
     std::unique_ptr<QPdfDocument> m_document;
     bool m_loaded = false;
     QHash<int, Page> m_pages;

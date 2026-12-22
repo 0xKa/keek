@@ -351,6 +351,12 @@ private Q_SLOTS:
         QCOMPARE(pdf.length(0), 0);
         QCOMPARE(pdf.text(0, 0, -1), QString());
         QCOMPARE(pdf.indexAt(0, QPointF(10, 10)), 0);
+
+        pdf.setPassword(u"wrong"_s);
+        QCOMPARE(pdf.pageCount(), 0);
+        pdf.setPassword(u"keek"_s);
+        QCOMPARE(pdf.pageCount(), 1);
+        QVERIFY(pdf.text(0, 0, -1).contains("Keek renders every page"_L1));
     }
 
     void textFileRejectsBinaryData()

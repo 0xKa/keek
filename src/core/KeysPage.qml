@@ -215,6 +215,11 @@ WindowPage {
         }
 
         KeyRow {
+            keys: qsTr("Enter")
+            action: qsTr("Unlock a PDF once you have typed its password")
+        }
+
+        KeyRow {
             keys: qsTr("Ctrl+click")
             action: qsTr("Open a link in a text file or a PDF")
         }

@@ -30,6 +30,7 @@ qt_add_qml_module(keekcore
         Metrics.qml
         Notice.qml
         PageSection.qml
+        PasswordPrompt.qml
         Popup.qml
         PdfPage.qml
         PdfView.qml

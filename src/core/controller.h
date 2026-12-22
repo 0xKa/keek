@@ -2,6 +2,7 @@
 
 #include "rendererregistry.h"
 
+#include <QHash>
 #include <QJsonObject>
 #include <QObject>
 #include <QStringList>
@@ -84,6 +85,8 @@ public:
     Q_INVOKABLE bool goForward();
     Q_INVOKABLE void openTitleBarSettings();
     Q_INVOKABLE bool copy(const QString &text);
+    Q_INVOKABLE QString keptPassword(const QUrl &file) const;
+    Q_INVOKABLE void keepPassword(const QUrl &file, const QString &password);
     Q_INVOKABLE void useFallback(const QString &reason = {});
     void setFileOpener(FileOpener opener);
     void setUrlOpener(UrlOpener opener);
@@ -159,6 +162,7 @@ private:
     bool m_pinned = false;
     bool m_canShowSource = false;
     std::optional<bool> m_sourceOverride;
+    QHash<QUrl, QString> m_passwords;
     quint64 m_popupGeneration = 0;
     int m_openingFiles = 0;
     QTimer m_idleTimer;

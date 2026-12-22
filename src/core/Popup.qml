@@ -24,6 +24,7 @@ Rectangle {
     property size availableSize: Qt.size(Metrics.popupDefaultWidth, Metrics.popupDefaultHeight)
     readonly property size contentAvailable: Qt.size(root.availableSize.width, root.availableSize.height - Metrics.titleHeight)
     readonly property bool failed: root.front.failed
+    readonly property bool locked: root.failed && root.view !== null && root.view.locked
     readonly property bool hasPreference: root.front.hasPreference
     readonly property bool sized: root.front.sized
     property real keptZoom: 0
@@ -204,13 +205,28 @@ Rectangle {
         return false;
     }
 
-    onSearchShownChanged: {
+    function restoreFocus() {
         if (root.searchShown) {
             searchBar.focusField();
+        } else if (root.locked && root.passwordItem !== null) {
+            root.passwordItem.focusField();
         } else {
             root.forceActiveFocus();
         }
     }
+
+    function unlock(password: string) {
+        if (!root.locked || root.switching) {
+            return;
+        }
+        root.view.unlock(password);
+        if (root.locked) {
+            root.passwordItem.selectPassword();
+        }
+    }
+
+    onSearchShownChanged: root.restoreFocus()
+    onLockedChanged: root.restoreFocus()
 
     function zoomBy(steps: real) {
         if (root.zoomable) {
@@ -252,7 +268,9 @@ Rectangle {
             root.finishReveal();
         }
     }
-    readonly property FileOverview errorItem: errorOverview.item as FileOverview
+    readonly property PasswordPrompt passwordItem: passwordPrompt.item as PasswordPrompt
+    readonly property FileOverview overviewItem: errorOverview.item as FileOverview
+    readonly property Item errorItem: root.locked ? root.passwordItem : root.overviewItem
     readonly property bool holdingSize: !root.failed && root.front.heldSize.width > 0 && root.front.heldSize.height > 0
     readonly property real wantedWidth: root.failed ? (root.errorItem !== null ? root.errorItem.implicitWidth : Metrics.popupDefaultWidth) : root.holdingSize ? root.front.heldSize.width : root.hasPreference && root.view !== null ? root.view.preferredWidth : Metrics.popupDefaultWidth
     readonly property real wantedHeight: root.holdingSize ? root.front.heldSize.height : (root.failed ? (root.errorItem !== null ? root.errorItem.implicitHeight : Metrics.popupDefaultHeight) : root.hasPreference && root.view !== null ? root.view.preferredHeight : Metrics.popupDefaultHeight) + Metrics.titleHeight
@@ -279,7 +297,10 @@ Rectangle {
     }
     function selectedText(): string {
         if (root.failed) {
-            return root.errorItem !== null ? root.errorItem.selectedText() : "";
+            if (root.passwordItem !== null) {
+                return root.passwordItem.selectedText();
+            }
+            return root.overviewItem !== null ? root.overviewItem.selectedText() : "";
         }
         return root.view !== null ? root.view.selectedText() : "";
     }
@@ -847,13 +868,32 @@ Rectangle {
         id: errorOverview
 
         anchors.fill: content
-        active: root.failed
-        visible: root.failed
+        active: root.failed && !root.locked
+        visible: errorOverview.active
         z: 1
         sourceComponent: FileOverview {
             source: root.failed ? root.front.source : ""
             thumbnails: false
             message: root.contentError
+        }
+    }
+
+    Loader {
+        id: passwordPrompt
+
+        anchors.fill: content
+        active: root.locked
+        visible: passwordPrompt.active
+        z: 1
+        onLoaded: root.restoreFocus()
+        sourceComponent: PasswordPrompt {
+            source: root.front.source
+            message: root.front.error
+            rejected: root.view !== null && root.view.password !== ""
+            onSubmitted: password => root.unlock(password)
+            onCopyRequested: root.copy(false)
+            onOpenRequested: root.controller.openCurrentFile()
+            onCloseRequested: root.controller.hide()
         }
     }
 }

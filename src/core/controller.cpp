@@ -101,6 +101,7 @@ Controller::Controller(QObject *parent)
         } else {
             setShowing(false);
             setPinned(false);
+            m_passwords.clear();
             if (m_sourceOverride) {
                 const bool wasShowingSource = isShowingSource();
                 m_sourceOverride.reset();
@@ -570,6 +571,16 @@ bool Controller::movedAwayFromRequest() const
     return m_requested.size() == 1 && !m_files.isEmpty() && QDir::cleanPath(currentFile()) != QDir::cleanPath(m_requested.constFirst());
 }
 
+QString Controller::keptPassword(const QUrl &file) const
+{
+    return m_passwords.value(file);
+}
+
+void Controller::keepPassword(const QUrl &file, const QString &password)
+{
+    m_passwords.insert(file, password);
+}
+
 void Controller::closePopup()
 {
     if (!m_window->isVisible()) {
@@ -824,6 +835,7 @@ QJsonObject Controller::state() const
         {u"pinned"_s, m_pinned},
         {u"resized"_s, m_window->isSizedByUser()},
         {u"status"_s, status()},
+        {u"locked"_s, m_window->isVisible() && m_window->isLocked()},
         {u"file"_s, hasFile ? QJsonValue(currentFile()) : QJsonValue()},
         {u"files"_s, QJsonArray::fromStringList(m_requested)},
         {u"index"_s, hasFile ? QJsonValue(m_index) : QJsonValue()},

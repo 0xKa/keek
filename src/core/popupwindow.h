@@ -45,6 +45,7 @@ public:
 
     bool isContentReady() const;
     QString contentError() const;
+    bool isLocked() const;
     int zoomPercent() const;
     void zoomBy(int steps);
     void zoomTo(int percent);

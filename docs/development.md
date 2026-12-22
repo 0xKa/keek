@@ -222,7 +222,7 @@ A view sets `error` to one sentence that says what went wrong. `Popup.qml` then 
 | No read permission | `Controller` | You do not have permission to read this file. (For a folder: to open this folder.) |
 | An image that cannot be decoded | `ImageView` | This image could not be decoded. It may be damaged or in a format that is not supported. |
 | A damaged PDF | `PdfView` | This PDF could not be opened. It may be damaged. |
-| A PDF with a password | `PdfView` | This PDF is protected by a password. |
+| A PDF with a password | `PdfView` | This PDF is protected by a password. Or, after a wrong one: That password did not work. Try again. The popup asks for the password below it; see "Locked PDFs". |
 | A text file that cannot be read | `TextView` | This file could not be read: the system's reason. |
 | A text file with NUL bytes | `TextView` | This file holds binary data, not text. |
 
@@ -254,6 +254,15 @@ Audio and video that cannot be played are not errors. The view calls `Controller
 - **Files that cannot be played fall back.** When the player reports an error, finds no picture in a video or no sound in an audio file, or no video frame arrives within 3 seconds, the view calls `Controller::useFallback()` and the popup shows the fallback view with the reason. This covers H.265 video on a Fedora install without RPM Fusion's codecs.
 - **A video is `ready`** once its first frame has arrived, so a screenshot taken then shows a picture.
 - **Qt reads tags only from the container.** FLAC and MP3 titles show; Ogg Vorbis and Opus titles do not, because they sit on the stream.
+
+### Locked PDFs
+
+A view that needs a password sets `locked` beside `error`, and `Popup.qml` then shows `PasswordPrompt.qml` instead of the plain error. Enter calls the view's `unlock()`, which sets its `password`. Only `PdfView` does this.
+
+- **Four objects open the file.** `PdfDocument` draws the pages, and `PdfText`, `PdfSearch` and `PdfPageMatches` open their own copies for selecting, searching and highlighting. Each needs the password.
+- **The password stays in memory.** `Controller` keeps it by file once it has worked, so moving away and back does not ask again, and drops them all when the popup closes. It is never written to disk, logged or printed by `keek state`, and there is no command that takes it.
+- **The field has the focus,** like the search field. While it is empty, Space closes the popup, Enter opens the file in its default application and ← and → change files. Once it holds text, they belong to the field. ↑, ↓ and Esc always work on the popup.
+- **The sample file** `pdf-password.pdf` opens with `keek`.
 
 ### Animated images
 
@@ -332,7 +341,7 @@ Ctrl + F, or the search button in the title bar, opens `SearchBar.qml` below the
 - **Words and lines.** A double click selects the letters, digits and underscores around the pointer, and a triple click selects the line with the `\r\n` PDFium puts after it.
 - **Across pages.** The first page is selected from the anchor to its end, the pages between in full, and the last page from its start to the cursor. Ctrl + C joins the pages with a newline. A pointer in the gap between pages counts as on the page next to it.
 - **Lines are measured only for the mouse.** `PdfText` reads a page's text when it is first needed and measures its line boxes only when a pointer position or a line is asked for, so stepping through search matches does not pay for them.
-- **Limits.** A scanned PDF has no text to select, and a password-protected one selects nothing. The order of copied text is PDFium's, so text in columns or tables can come out in an unexpected order.
+- **Limits.** A scanned PDF has no text to select. The order of copied text is PDFium's, so text in columns or tables can come out in an unexpected order.
 
 ### Searching in a PDF
 
@@ -465,6 +474,7 @@ The Audio and video page shows the two mute settings from `[Media]`. Pressing M 
 | Enter or F3, Shift + Enter or Shift + F3 | While searching, go to the next or the previous match. |
 | Alt + C | While searching, match upper and lower case, or stop matching it. |
 | Esc | While searching, close the search bar. |
+| Enter in the password field | Unlock the PDF. With an empty field, Enter and Space do what they do elsewhere. |
 | K | Play or pause audio, video or an animated image. |
 | M | Mute or unmute audio or video. |
 | Shift + ← or → | Go back or forward 5 seconds in audio or video. |
@@ -590,6 +600,7 @@ Dolphin shows nothing a command prints, so `keek show`, `keek toggle` and plain 
 | `pinned` | Whether the popup is pinned. |
 | `resized` | Whether the popup's size was set by hand or by KWin, so it no longer follows the file. |
 | `status` | `hidden`, `loading`, `ready` or `error`. Wait for `ready` or `error` before taking a screenshot. |
+| `locked` | Whether the popup is asking for the file's password. The `status` is then `error`. |
 | `file` | The file the popup is on, or `null`. Its preview may still be loading while an arrow is held. It keeps its value after the popup is hidden. |
 | `files` | Every file passed to the last `show`. |
 | `index` | The position of `file` in the list the arrows move through, from 0, or `null`. |
@@ -651,7 +662,7 @@ This shows every file in `tests/fixtures/` in an offscreen daemon and writes `bu
 |---|---|---|
 | `renderers` | `unit` | Which renderer each sample file gets, text loading (encodings, truncation, binary data, copying across chunks, finding a line, code-file detection, pixel line widths, right-to-left detection and Windows line ends), settings and `SettingsDraft`, finding characters, words and lines in a PDF, image sizes, which images are animated, and folder and archive listings. |
 | `listing` | `unit` | The order of the list the arrows move through, and which files it leaves out. |
-| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, playing and pausing animated images, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
+| `controller` | `offscreen` | The controller and the popup in one process: show, toggle, hide, moving between files, held arrows, Enter, the close keys, the copy keys, closing on losing focus, pinning and following, playing and pausing animated images, asking for a PDF's password, the title buttons, the move and resize areas, selecting in Dolphin and screenshots. Runs on a private bus. |
 | `previews` | `offscreen` | Every sample file shown in the popup and compared with its reference screenshot, plus the popup's size and how it fits each file while moving, the fade-in, the position in the title, keeping the old preview until the new one is ready, scrolling, the media keys and a thumbnail. Runs on a private bus. |
 | `selection` | `offscreen` | Selecting with the mouse and the keys, and copying: dragging, double and triple clicks, Shift + click, Ctrl + A, dragging past the edge across chunks, dragging the scroll bar, line numbers (alignment, wrapped arrows, chunk boundaries, selection highlighting, number-column dragging and visibility settings), word wrap (sideways scrolling with Shift + wheel, touchpad and edge dragging, horizontal scroll marker, chunked range stability and right-to-left wrapping), the details and error lines, the names in a folder and an archive, the same in a PDF from the margin and across pages, and that the wheel still scrolls text and PDFs. It compares no reference screenshots, so it runs in both CI jobs. Runs on a private bus. |
 | `search` | `offscreen` | Searching text files and PDFs: match positions, case, where a search starts, the keys and buttons of the search bar, moving to another file while searching, scrolling to a match down and sideways, highlights on wrapped and right-to-left lines, and in PDFs phrases across lines, a long file and scrolling to a match on another page. Runs on a private bus. |

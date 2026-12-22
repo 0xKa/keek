@@ -14,12 +14,13 @@ namespace
 {
 constexpr qint64 reportIntervalMs = 50;
 
-void measureMatches(QPromise<PdfPageMatches::MatchBoxes> &promise, const QString &path, int page, const QList<SearchMatch> &matches)
+void measureMatches(QPromise<PdfPageMatches::MatchBoxes> &promise, const QString &path, const QString &password, int page, const QList<SearchMatch> &matches)
 {
     if (promise.isCanceled()) {
         return;
     }
     QPdfDocument document;
+    document.setPassword(password);
     if (document.load(path) != QPdfDocument::Error::None) {
         return;
     }
@@ -116,7 +117,7 @@ void PdfPageMatches::findBoxes()
         }
         refreshBoxes();
     });
-    m_finder->setFuture(QtConcurrent::run(measureMatches, m_search->source().toLocalFile(), m_pageIndex, m_matches));
+    m_finder->setFuture(QtConcurrent::run(measureMatches, m_search->source().toLocalFile(), m_search->password(), m_pageIndex, m_matches));
 }
 
 void PdfPageMatches::stopFinding()

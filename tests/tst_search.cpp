@@ -681,6 +681,28 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_Space);
         QTRY_VERIFY(!controller.window()->isVisible());
     }
+
+    void anUnlockedPdfCanBeSearchedAndCopied()
+    {
+        Controller controller;
+        controller.show({fixture(u"pdf-password.pdf"_s)});
+        QTRY_COMPARE(status(controller), u"error"_s);
+        QQuickWindow *window = controller.window()->quickWindow();
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        type(window, u"keek"_s);
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_COMPARE(status(controller), u"ready"_s);
+
+        QTest::keyClick(window, Qt::Key_F, Qt::ControlModifier);
+        type(window, u"every page"_s);
+        QTRY_VERIFY(result(controller).startsWith(u"1 of "_s));
+        QTRY_VERIFY(!matchBoxes(controller, 0).isEmpty());
+        QCOMPARE(copied(window), u"every page"_s);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        QVERIFY(copied(window).contains("Keek renders every page of this PDF"_L1));
+    }
 };
 
 QTEST_MAIN(SearchTest)

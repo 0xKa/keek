@@ -19,6 +19,7 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeyEvent>
 #include <QQuickItem>
@@ -153,6 +154,19 @@ private:
             QTest::mouseMove(window, from + step * i);
         }
         QTest::mouseRelease(window, Qt::LeftButton, {}, from + step * 5);
+    }
+
+    static void type(QQuickWindow *window, const QString &text)
+    {
+        for (const QChar character : text) {
+            QTest::keyClick(window, character.toLatin1());
+        }
+    }
+
+    static QString typedPassword(const Controller &controller)
+    {
+        const QQuickItem *field = findItem(controller.window()->quickWindow()->contentItem(), u"passwordField"_s);
+        return field ? field->property("text").toString() : u"no field"_s;
     }
 
     static QJsonObject animation(const Controller &controller)
@@ -1050,6 +1064,101 @@ private Q_SLOTS:
         QVERIFY(controller.state()["animation"_L1].isNull());
         QTest::keyClick(controller.window()->quickWindow(), Qt::Key_K);
         QCOMPARE(status(controller), u"ready"_s);
+    }
+
+    void aLockedPdfAsksForItsPassword()
+    {
+        Controller controller;
+        QVERIFY(showAndActivate(controller, {fixture("pdf-password.pdf"), fileA()}));
+        QTRY_COMPARE(status(controller), u"error"_s);
+        QCOMPARE(controller.state()["locked"_L1].toBool(), true);
+        QQuickWindow *window = controller.window()->quickWindow();
+        const QSize asking = window->size();
+
+        type(window, u"not it"_s);
+        QCOMPARE(typedPassword(controller), u"not it"_s);
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(status(controller), u"error"_s);
+        QCOMPARE(controller.state()["lastError"_L1].toString(), u"That password did not work. Try again."_s);
+        QCOMPARE(typedPassword(controller), u"not it"_s);
+
+        type(window, u"keek"_s);
+        QCOMPARE(typedPassword(controller), u"keek"_s);
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(controller.state()["locked"_L1].toBool(), false);
+        QVERIFY(controller.state()["lastError"_L1].isNull());
+        QCOMPARE(typedPassword(controller), u"no field"_s);
+        QTRY_VERIFY(window->height() > asking.height());
+        QVERIFY(!QJsonDocument(controller.state()).toJson().contains("\"keek\""));
+
+        QTest::keyClick(window, Qt::Key_Down);
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(controller.currentFile(), fileA());
+        QTest::keyClick(window, Qt::Key_Up);
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QCOMPARE(current(controller), u"pdf-password.pdf"_s);
+
+        QTest::keyClick(window, Qt::Key_Space);
+        QVERIFY(!controller.window()->isVisible());
+        QVERIFY(showAndActivate(controller, fixture("pdf-password.pdf")));
+        QTRY_COMPARE(status(controller), u"error"_s);
+        QCOMPARE(typedPassword(controller), QString());
+    }
+
+    void thePasswordFieldLeavesThePopupsKeysAlone()
+    {
+        Controller controller;
+        QStringList opened;
+        controller.setFileOpener([&opened](const QString &file, const QString &) {
+            opened.append(file);
+        });
+        const QStringList files{fileA(), fixture("pdf-password.pdf"), fileB()};
+        QVERIFY(showAndActivate(controller, files));
+        QQuickWindow *window = controller.window()->quickWindow();
+        QTest::keyClick(window, Qt::Key_Right);
+        QTRY_COMPARE(status(controller), u"error"_s);
+        QTest::keyClick(window, Qt::Key_Right);
+        QCOMPARE(controller.currentFile(), fileB());
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QTest::keyClick(window, Qt::Key_Left);
+        QTRY_COMPARE(status(controller), u"error"_s);
+
+        type(window, u"p k"_s);
+        QCOMPARE(typedPassword(controller), u"p k"_s);
+        QVERIFY(controller.window()->isVisible());
+        QVERIFY(!controller.isPinned());
+        QTest::keyClick(window, Qt::Key_Right);
+        QTest::keyClick(window, Qt::Key_Home);
+        QTest::keyClick(window, Qt::Key_Left);
+        QCOMPARE(current(controller), u"pdf-password.pdf"_s);
+        QGuiApplication::clipboard()->clear();
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QGuiApplication::clipboard()->text(), fixture("pdf-password.pdf"));
+
+        const QQuickItem *field = findItem(window->contentItem(), u"passwordField"_s);
+        QVERIFY(field);
+        QVERIFY(!field->property("displayText").toString().contains(u'k'));
+        const QQuickItem *show = findItem(window->contentItem(), u"showPassword"_s);
+        QVERIFY(show);
+        QVERIFY(clickOnceSettled(window, show));
+        QCOMPARE(field->property("displayText").toString(), u"p k"_s);
+
+        QTest::keyClick(window, Qt::Key_Down);
+        QCOMPARE(controller.currentFile(), fileB());
+        QTRY_COMPARE(status(controller), u"ready"_s);
+        QTest::keyClick(window, Qt::Key_Up);
+        QTRY_COMPARE(status(controller), u"error"_s);
+        QCOMPARE(typedPassword(controller), QString());
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(opened, QStringList{fixture("pdf-password.pdf")});
+        QVERIFY(!controller.window()->isVisible());
+
+        QVERIFY(showAndActivate(controller, files.at(1)));
+        QTRY_COMPARE(status(controller), u"error"_s);
+        type(window, u"x"_s);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QVERIFY(!controller.window()->isVisible());
     }
 
     void cleanup()

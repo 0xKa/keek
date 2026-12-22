@@ -9,9 +9,10 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-void readText(QPromise<QString> &promise, const QString &path)
+void readText(QPromise<QString> &promise, const QString &path, const QString &password)
 {
     QPdfDocument document;
+    document.setPassword(password);
     if (document.load(path) != QPdfDocument::Error::None) {
         return;
     }
@@ -67,12 +68,33 @@ void PdfSearch::setSource(const QUrl &source)
     if (m_source == source) {
         return;
     }
-    stopReading();
     m_source = source;
-    m_pages.clear();
-    setRunning(false);
+    forgetPages();
     Q_EMIT sourceChanged();
     restart();
+}
+
+QString PdfSearch::password() const
+{
+    return m_password;
+}
+
+void PdfSearch::setPassword(const QString &password)
+{
+    if (m_password == password) {
+        return;
+    }
+    m_password = password;
+    forgetPages();
+    Q_EMIT passwordChanged();
+    restart();
+}
+
+void PdfSearch::forgetPages()
+{
+    stopReading();
+    m_pages.clear();
+    setRunning(false);
 }
 
 void PdfSearch::findMatches()
@@ -97,7 +119,7 @@ void PdfSearch::readPages()
         publish();
     });
     setRunning(true);
-    m_reader->setFuture(QtConcurrent::run(readText, m_source.toLocalFile()));
+    m_reader->setFuture(QtConcurrent::run(readText, m_source.toLocalFile(), m_password));
 }
 
 void PdfSearch::stopReading()

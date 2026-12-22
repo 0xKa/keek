@@ -450,6 +450,12 @@ QString PopupWindow::contentError() const
     return root ? root->property("contentError").toString() : QString();
 }
 
+bool PopupWindow::isLocked() const
+{
+    const QQuickItem *root = rootItem();
+    return root && root->property("locked").toBool();
+}
+
 int PopupWindow::zoomPercent() const
 {
     const QQuickItem *root = rootItem();

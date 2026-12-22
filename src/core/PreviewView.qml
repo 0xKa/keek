@@ -17,6 +17,8 @@ Item {
     property bool presentable: preview.ready
     property string error: ""
 
+    property bool locked: false
+    property string password
     property bool copiesText: false
 
     property bool animated: false
@@ -52,6 +54,10 @@ Item {
 
     function selectedText(): string {
         return "";
+    }
+
+    function unlock(password: string) {
+        preview.password = password;
     }
 
     function copyText() {

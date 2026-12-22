@@ -6,6 +6,7 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ### Added
 
+- A PDF protected by a password asks for it in the popup instead of only showing an error. Enter unlocks it, and Keek remembers the password until the popup closes, without saving it anywhere. `keek state` prints `locked`.
 - Animated images, such as GIF and WebP, play in the popup instead of showing only their first frame. K pauses and resumes them, and they start paused when Plasma's animation speed is set to instant. `keek state` prints `animation`.
 
 ## 1.6.0 - 2026-12-21

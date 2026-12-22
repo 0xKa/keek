@@ -89,6 +89,7 @@ QtObject {
     readonly property int searchBarPadding: 10
     readonly property int searchBarSpacing: 10
     readonly property real placeholderOpacity: 0.5
+    readonly property int passwordFieldWidth: 300
     readonly property real matchOpacity: 0.42
     readonly property int matchRadius: 2
     readonly property real matchRevealFraction: 0.33
