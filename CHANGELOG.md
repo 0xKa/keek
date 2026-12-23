@@ -4,6 +4,8 @@ Every change people using Keek would notice, newest first. The format follows [K
 
 ## Unreleased
 
+None.
+
 ## 1.7.0 - 2026-12-22
 
 ### Added

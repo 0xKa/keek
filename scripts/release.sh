@@ -47,7 +47,11 @@ section() {
 }
 
 has_entries() {
-    section "$1" | grep -q '[^[:space:]]'
+    section "$1" | grep -v '^None\.$' | grep -q '[^[:space:]]'
+}
+
+says_none() {
+    section "$1" | grep -q '^None\.$'
 }
 
 notes() {
@@ -88,6 +92,7 @@ prepare() {
         fail "$version is not higher than the current version, $current"
     grep -q '^## Unreleased$' "$changelog" || fail "CHANGELOG.md has no '## Unreleased' section"
     has_entries Unreleased || fail "the Unreleased section of CHANGELOG.md is empty"
+    ! says_none Unreleased || fail "the Unreleased section of CHANGELOG.md has entries, so remove its 'None.' line"
 
     run git fetch --quiet --tags origin main
     git merge-base --is-ancestor origin/main HEAD || fail "main is behind origin/main or has diverged from it"
@@ -101,7 +106,7 @@ prepare() {
     git diff --quiet || fail "clang-format changed files; commit the formatting first"
 
     sed -i "s/^project(keek VERSION $current /project(keek VERSION $version /" "$cmakelists"
-    sed -i "s/^## Unreleased$/## Unreleased\n\n## $version - $(date +%F)/" "$changelog"
+    sed -i "s/^## Unreleased$/## Unreleased\n\nNone.\n\n## $version - $(date +%F)/" "$changelog"
     [ "$(current_version)" = "$version" ] || fail "could not set the version in CMakeLists.txt"
     set_spec_version "$version"
     [ "$(spec_version)" = "$version" ] || fail "could not set the version in keek.spec"

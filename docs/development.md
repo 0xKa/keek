@@ -779,7 +779,9 @@ The header is rewritten only when the version changes, so only `keek` and `keekd
 
 ### The changelog
 
-`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Every change a person using Keek would notice adds a line under `## Unreleased`, in the same commit, grouped under `### Added`, `### Changed`, `### Fixed` or `### Removed`. Refactors, tests, CI and developer docs get no entry. A release turns `## Unreleased` into `## 1.1.0 - 2026-12-14` and starts a new empty `## Unreleased` above it.
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Every change a person using Keek would notice adds a line under `## Unreleased`, in the same commit, grouped under `### Added`, `### Changed`, `### Fixed` or `### Removed`. Refactors, tests, CI and developer docs get no entry. A release turns `## Unreleased` into `## 1.1.0 - 2026-12-14` and starts a new `## Unreleased` above it.
+
+**`## Unreleased` is never left empty.** While it has no entries it says `None.`, and the release script writes that line back. Remove it when you add the first entry; `prepare` refuses to go on if both are there.
 
 ### Making a release
 
