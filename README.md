@@ -24,6 +24,7 @@ Select a file in Dolphin and press **Space** to see what's in it, without openin
 | ![A formatted Markdown file with a task list, a table and a code block](docs/images/screenshot-markdown.png)<br>**Markdown**, formatted, with a switch to the source | ![A PDF with every match for "whale" highlighted](docs/images/screenshot-pdf.png)<br>**PDFs**, with search, text selection and password support |
 | ![A C++ file with syntax highlighting and line numbers](docs/images/screenshot-text.png)<br>**Text and code**, with syntax highlighting | ![A CSV file shown as a table](docs/images/screenshot-table.png)<br>**CSV and TSV**, as a table |
 | ![The contents of a zip archive](docs/images/screenshot-archive.png)<br>**Archives**: zip, 7-Zip and tar | ![The contents of a folder](docs/images/screenshot-folder.png)<br>**Folders**, with their size and contents |
+| ![The General page of Keek's settings, with the Space key turned on](docs/images/screenshot-settings-general.png)<br>**Settings** for the Space key and how Keek runs | ![The Title bar page of Keek's settings, with a list of buttons to show, hide and reorder](docs/images/screenshot-settings-title-bar.png)<br>**Title bar buttons** you can hide and reorder |
 
 It also shows **images**, including animated ones, and plays **audio and video**. For any other file, you see its thumbnail or icon, type, size and date.
 
