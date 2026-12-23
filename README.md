@@ -16,7 +16,8 @@ Select a file in Dolphin and press **Space** to see what's in it, without openin
   <img src="docs/images/demo.gif" width="860" alt="Pressing Space in Dolphin opens a preview of an image, then the arrow keys move through code, a PDF, a Markdown file and a table">
 </p>
 
-## What it previews
+<details>
+<summary><h2>What it previews</h2></summary>
 
 | | |
 |---|---|
@@ -25,6 +26,8 @@ Select a file in Dolphin and press **Space** to see what's in it, without openin
 | ![The contents of a zip archive](docs/images/screenshot-archive.png)<br>**Archives**: zip, 7-Zip and tar | ![The contents of a folder](docs/images/screenshot-folder.png)<br>**Folders**, with their size and contents |
 
 It also shows **images**, including animated ones, and plays **audio and video**. For any other file, you see its thumbnail or icon, type, size and date.
+
+</details>
 
 ## Install
 
@@ -51,7 +54,8 @@ There is no package yet, so [build it from source](#build-from-source).
 
 Space normally turns on Dolphin's selection mode, which stays available in Dolphin's menu. You can give Space back at any time on the same page.
 
-## Keys
+<details>
+<summary><h2>Keys</h2></summary>
 
 | Key | Action |
 |---|---|
@@ -67,13 +71,19 @@ Space normally turns on Dolphin's selection mode, which stays available in Dolph
 
 The **Keys** page in the Keek window lists them all.
 
-## Good to know
+</details>
+
+<details>
+<summary><h2>Good to know</h2></summary>
 
 - Keek is developed and tested on Fedora 45 with Wayland. It has not been tested on X11.
 - Some videos need codecs that your distribution may not install by default.
 - Keek stays in the background so previews open instantly. You can turn this off, or make Keek stop after a while, on the **General** page of its settings.
 
-## Build from source
+</details>
+
+<details>
+<summary><h2>Build from source</h2></summary>
 
 1. Install the [build requirements](docs/development.md#requirements). There are package lists for Fedora and Ubuntu 26.04.
 2. Build Keek:
@@ -88,6 +98,8 @@ The **Keys** page in the Keek window lists them all.
    ```
 
 If you use the Fedora package, remove it first, so you don't end up with two copies.
+
+</details>
 
 ## Uninstall
 
