@@ -72,9 +72,26 @@ To format the C++ code, which needs `clang-format` from the `clang-tools-extra` 
 cmake --build --preset dev --target clang-format
 ```
 
+## Make shortcuts
+
+The `Makefile` gives short names to the commands on this page. `make` lists them.
+
+| Command | What it does |
+|---|---|
+| `make build` | Builds Keek. |
+| `make dev` | Builds Keek, stops the running daemon and runs the new one until Ctrl+C. See "Trying a build in Dolphin". |
+| `make test` | Builds and runs every test. |
+| `make test-one T=zoom` | Builds and runs one test. |
+| `make check` | Formats the C++, lints the QML and runs the `unit` tests. Quick enough for before a commit. |
+| `make format`, `make lint` | Formats the C++, or lints the QML. |
+| `make screenshots` | Renders every sample file to one page. |
+| `make clean` | Deletes the build folder. |
+
+There is no `make install`, because a copy under `~/.local` hides the Fedora package, and no `make release`, because a release has more steps than one command.
+
 ## Trying a build in Dolphin
 
-Keep the packaged Keek installed and run the new daemon by hand. Dolphin's Space runs `/usr/bin/keek`, which talks over D-Bus to whichever `keekd` is running:
+`make dev` does this. Keep the packaged Keek installed and run the new daemon by hand. Dolphin's Space runs `/usr/bin/keek`, which talks over D-Bus to whichever `keekd` is running:
 
 ```bash
 cmake --workflow --preset build
