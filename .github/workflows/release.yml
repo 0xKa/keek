@@ -39,3 +39,13 @@ jobs:
           --title "Keek ${GITHUB_REF_NAME#v}"
           --notes-file notes.md
           --verify-tag
+
+      - name: Start the Fedora build on COPR
+        env:
+          COPR_WEBHOOK: ${{ secrets.COPR_WEBHOOK }}
+        run: |
+          if [ -z "$COPR_WEBHOOK" ]; then
+            echo "::warning::The COPR_WEBHOOK secret is not set, so COPR was not told to build."
+            exit 0
+          fi
+          curl --fail --silent --show-error --output /dev/null --retry 3 -X POST "$COPR_WEBHOOK"

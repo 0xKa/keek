@@ -4,12 +4,13 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 changelog=$root/CHANGELOG.md
 cmakelists=$root/CMakeLists.txt
+spec=$root/packaging/fedora/keek.spec
 
 usage() {
     echo "Usage: $0 prepare <version> | notes <version> | check <tag>"
     echo "  prepare <version>  test, set the version, date the changelog, commit and tag v<version>"
     echo "  notes <version>    print that version's changelog section"
-    echo "  check <tag>        fail unless the tag, CMakeLists.txt and CHANGELOG.md agree"
+    echo "  check <tag>        fail unless the tag, CMakeLists.txt, the spec file and CHANGELOG.md agree"
 }
 
 fail() {
@@ -19,6 +20,19 @@ fail() {
 
 current_version() {
     sed -n 's/^project(keek VERSION \([0-9.]*\) .*/\1/p' "$cmakelists"
+}
+
+spec_version() {
+    sed -n 's/^Version: *//p' "$spec"
+}
+
+set_spec_version() {
+    local version=$1
+    local entry
+    entry="* $(LC_ALL=C date '+%a %b %d %Y') $(git -C "$root" config user.name) - $version-1\\n- Update to $version"
+    sed -i -e "s/^\(Version: *\).*/\1$version/" \
+        -e 's/^\(Release: *\).*/\11%{?dist}/' \
+        -e "s/^%changelog$/%changelog\n$entry\n/" "$spec"
 }
 
 valid_version() {
@@ -50,8 +64,9 @@ check() {
     local version=${tag#v}
     valid_version "$version" || fail "$tag is not a tag like v1.2.3"
     [ "$(current_version)" = "$version" ] || fail "CMakeLists.txt says $(current_version), the tag says $version"
+    [ "$(spec_version)" = "$version" ] || fail "keek.spec says $(spec_version), the tag says $version"
     notes "$version" >/dev/null
-    echo "$tag matches CMakeLists.txt and CHANGELOG.md"
+    echo "$tag matches CMakeLists.txt, keek.spec and CHANGELOG.md"
 }
 
 run() {
@@ -88,8 +103,10 @@ prepare() {
     sed -i "s/^project(keek VERSION $current /project(keek VERSION $version /" "$cmakelists"
     sed -i "s/^## Unreleased$/## Unreleased\n\n## $version - $(date +%F)/" "$changelog"
     [ "$(current_version)" = "$version" ] || fail "could not set the version in CMakeLists.txt"
+    set_spec_version "$version"
+    [ "$(spec_version)" = "$version" ] || fail "could not set the version in keek.spec"
 
-    run git commit --quiet -m "Release $version" -- "$cmakelists" "$changelog"
+    run git commit --quiet -m "Release $version" -- "$cmakelists" "$changelog" "$spec"
     run git tag -a "v$version" -m "Keek $version"
     run cmake --build --preset dev
 

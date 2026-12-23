@@ -742,13 +742,16 @@ KEEK_UPDATE_REFERENCES=1 ctest --preset dev -R previews
 
 `packaging/fedora/keek.spec` builds the RPM for Fedora COPR. It downloads the release tarball from GitHub, so a version can be packaged only after its GitHub release exists.
 
-- **After a release**, set `Version` in the spec, reset `Release` to `1%{?dist}` and add a `%changelog` entry. `scripts/release.sh` does not touch the spec.
+- **A release updates it.** `scripts/release.sh prepare` sets `Version`, resets `Release` to `1%{?dist}` and adds a `%changelog` entry.
+- **COPR builds it by itself.** The last step of `release.yml` calls the webhook saved in the `COPR_WEBHOOK` secret. COPR then clones `main`, runs `.copr/Makefile` to make the source RPM, and builds it for every Fedora version the project [rhilal/keek](https://copr.fedorainfracloud.org/coprs/rhilal/keek/) has turned on. Without the secret, the step prints a warning and the release still succeeds.
+- **To change the packaging without a release**, raise `Release`, add a `%changelog` entry, push, and rebuild the package from the COPR page.
+- **A new dependency goes in the spec too**, under `BuildRequires`, and under `Requires` if it is a QML module or a program. COPR only builds after the release is published, so a missing one shows up late.
 - **`BUILD_TESTING=ON` is needed.** Fedora's `%cmake_kf6` turns tests off, and `%check` then finds none. It runs the tests CI runs; `previews`, `dolphinselection` and `dolphin` are left out.
 - **The service-menu file loses its executable bit** in the package. That is fine: KDE trusts a root-owned file under `/usr/share`. The copy under `~/.local` still needs the bit.
 - **The package does not bind Space.** People turn it on in the Keek window. See [dolphin-shortcut.md](dolphin-shortcut.md).
 - **A copy under `~/.local` hides the package**, so run `scripts/uninstall.sh` before trying the RPM on a machine that has one.
 
-To make the source RPM that COPR takes, on Fedora with `rpm-build` and `rpmdevtools`:
+To make the source RPM by hand, on Fedora with `rpm-build` and `rpmdevtools`:
 
 ```bash
 spectool -g -R packaging/fedora/keek.spec
@@ -784,14 +787,15 @@ The header is rewritten only when the version changes, so only `keek` and `keekd
 2. Run `scripts/release.sh prepare 1.1.0`.
 3. Run `git push --atomic origin main v1.1.0`.
 
-`prepare` refuses to go on unless it is on `main` with a clean tree, not behind `origin/main`, the version is higher than the current one, `v1.1.0` does not exist yet, and `## Unreleased` has entries. Then it configures and builds from scratch, runs every test group, the QML linter and the formatting check, and stops at the first failure without changing anything. Last, it sets the version, dates the changelog section, commits `Release 1.1.0`, tags `v1.1.0` and builds once more, so `build/` holds the release.
+`prepare` refuses to go on unless it is on `main` with a clean tree, not behind `origin/main`, the version is higher than the current one, `v1.1.0` does not exist yet, and `## Unreleased` has entries. Then it configures and builds from scratch, runs every test group, the QML linter and the formatting check, and stops at the first failure without changing anything. Last, it sets the version in `CMakeLists.txt` and the spec file, dates the changelog section, commits `Release 1.1.0`, tags `v1.1.0` and builds once more, so `build/` holds the release.
 
 Pushing the tag starts `release.yml`:
 
 1. It runs the same checks as CI, in `fedora:45`.
-2. `scripts/release.sh check v1.1.0` fails unless the tag, `CMakeLists.txt` and the changelog agree.
+2. `scripts/release.sh check v1.1.0` fails unless the tag, `CMakeLists.txt`, the spec file and the changelog agree.
 3. It makes `keek-1.1.0.tar.gz` with `git archive` and its `.sha256`. The same tag gives the same tarball with the same version of git, unlike the "Source code" archives GitHub makes on the fly.
 4. It publishes the GitHub release `Keek 1.1.0` with both files, and the changelog section from `scripts/release.sh notes 1.1.0` as the notes.
+5. It tells COPR to build the Fedora package. See "The Fedora package".
 
 To build a release from its tarball:
 
