@@ -120,6 +120,7 @@ scripts/uninstall.sh             # remove everything and give Space back
 | `src/version.cmake` | Writes `keek_version.h` with the version on every build. See "Releasing". |
 | `data/` | The service-menu file, the D-Bus service file and the autostart entry, filled in by CMake. |
 | `scripts/` | The install and uninstall scripts, the Dolphin shortcut script, the screenshot page and the release script. |
+| `packaging/` | The spec file for the Fedora package. See "The Fedora package". |
 | `CHANGELOG.md` | What changed in each release, for people using Keek. |
 | `tests/` | The automated tests, the sample files in `fixtures/` and the reference screenshots in `reference/`. |
 
@@ -735,6 +736,23 @@ The references depend on the fonts and the Breeze icons installed on the machine
 
 ```bash
 KEEK_UPDATE_REFERENCES=1 ctest --preset dev -R previews
+```
+
+## The Fedora package
+
+`packaging/fedora/keek.spec` builds the RPM for Fedora COPR. It downloads the release tarball from GitHub, so a version can be packaged only after its GitHub release exists.
+
+- **After a release**, set `Version` in the spec, reset `Release` to `1%{?dist}` and add a `%changelog` entry. `scripts/release.sh` does not touch the spec.
+- **`BUILD_TESTING=ON` is needed.** Fedora's `%cmake_kf6` turns tests off, and `%check` then finds none. It runs the tests CI runs; `previews`, `dolphinselection` and `dolphin` are left out.
+- **The service-menu file loses its executable bit** in the package. That is fine: KDE trusts a root-owned file under `/usr/share`. The copy under `~/.local` still needs the bit.
+- **The package does not bind Space.** People turn it on in the Keek window. See [dolphin-shortcut.md](dolphin-shortcut.md).
+- **A copy under `~/.local` hides the package**, so run `scripts/uninstall.sh` before trying the RPM on a machine that has one.
+
+To make the source RPM that COPR takes, on Fedora with `rpm-build` and `rpmdevtools`:
+
+```bash
+spectool -g -R packaging/fedora/keek.spec
+rpmbuild -bs packaging/fedora/keek.spec
 ```
 
 ## Releasing
