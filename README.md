@@ -101,16 +101,22 @@ If you use the Fedora package, remove it first, so you don't end up with two cop
 
 </details>
 
-## Uninstall
+<details>
+<summary><h2>Uninstall</h2></summary>
 
 - **Fedora package:** close Dolphin, open Keek and click **Give Space back to Dolphin**. Then run `sudo dnf remove keek`.
 - **Built from source:** close Dolphin and run `scripts/uninstall.sh`. This also deletes your Keek settings.
 
-## Help and feedback
+</details>
+
+<details>
+<summary><h2>Help and feedback</h2></summary>
 
 Found a bug, or a file that doesn't preview well? [Open an issue](https://github.com/0xKa/keek/issues) with your distribution and the output of `keek --version`.
 
 [Changelog](CHANGELOG.md) · [Development guide](docs/development.md)
+
+</details>
 
 ## License
 
