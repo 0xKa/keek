@@ -99,7 +99,7 @@ keek quit
 build/bin/keekd
 ```
 
-Its log appears in the terminal. Ctrl+C or `keek quit` ends it, and D-Bus starts the packaged daemon again on the next Space press.
+`keek quit` says so when Keek is not running, which is fine here. The log appears in the terminal. Ctrl+C or `keek quit` ends it, and D-Bus starts the packaged daemon again on the next Space press.
 
 - **`keek` is still the packaged client.** Run `build/bin/keek` to test a new command.
 - **Settings are shared.** Both daemons use `~/.config/keekrc`.

@@ -19,7 +19,7 @@ build:
 	cmake --workflow --preset build
 
 dev: build
-	build/bin/keek quit
+	@build/bin/keek quit 2>/dev/null || true
 	KEEK_SHORTCUT_SCRIPT=$(CURDIR)/scripts/dolphin-shortcut.sh build/bin/keekd
 
 test:
