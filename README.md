@@ -13,7 +13,7 @@
 Select a file in Dolphin and press **Space** to see what's in it, without opening an application. Use the arrow keys to look through the rest of the folder, and press Space again to close the preview.
 
 <p align="center">
-  <img src="docs/images/screenshot-image.png" width="860" alt="Keek previewing an image on top of Dolphin">
+  <img src="docs/images/demo.gif" width="860" alt="Pressing Space in Dolphin opens a preview of an image, then the arrow keys move through code, a PDF, a Markdown file and a table">
 </p>
 
 ## What it previews
