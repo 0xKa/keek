@@ -72,7 +72,27 @@ To format the C++ code, which needs `clang-format` from the `clang-tools-extra` 
 cmake --build --preset dev --target clang-format
 ```
 
+## Trying a build in Dolphin
+
+Keep the packaged Keek installed and run the new daemon by hand. Dolphin's Space runs `/usr/bin/keek`, which talks over D-Bus to whichever `keekd` is running:
+
+```bash
+cmake --workflow --preset build
+keek quit
+build/bin/keekd
+```
+
+Its log appears in the terminal. Ctrl+C or `keek quit` ends it, and D-Bus starts the packaged daemon again on the next Space press.
+
+- **`keek` is still the packaged client.** Run `build/bin/keek` to test a new command.
+- **Settings are shared.** Both daemons use `~/.config/keekrc`.
+- **To test the "Space key" setting**, start it with `KEEK_SHORTCUT_SCRIPT=$PWD/scripts/dolphin-shortcut.sh build/bin/keekd`. Without it, the daemon looks for the script under the install prefix, `~/.local`. This changes the real Dolphin shortcut.
+- **With "Stop Keek after" on**, the new daemon stops too, and the next press starts the packaged one.
+- **Do not run `cmake --install build`** while the package is installed. A copy under `~/.local` hides it, even after updates.
+
 ## Install and uninstall
+
+This is for a machine without the Fedora package.
 
 Everything installs under `~/.local`, with no `sudo`. `keekd` also writes `~/.config/keekrc` the first time a setting changes, from the Keek window or a mute button.
 
@@ -107,7 +127,7 @@ scripts/uninstall.sh             # remove everything and give Space back
 - **Starting at login is optional.** Without it, D-Bus starts `keekd` on the first Space press, which makes that one press slower. If D-Bus has already started a daemon, the one from autostart logs "keekd is already running" and exits.
 - **`uninstall.sh` reverses all of it:** it stops the daemon, unbinds Space, removes the autostart copy and `~/.config/keekrc`, and runs the `uninstall` target, which reads `build/install_manifest.txt`. It too refuses while a Dolphin window is open, if Space is still bound.
 - **Both scripts read the prefix from `build/`.** Set `KEEK_BUILD_DIR` to use another build folder.
-- **During development**, `cmake --install build && keek quit` is enough to try a new build. It does not touch Dolphin's shortcuts. After the first install, send `busctl --user emit /KIconLoader org.kde.KIconLoader iconChanged i 0` once so Plasma finds the icon.
+- **During development**, run the build from its folder instead of installing it. See "Trying a build in Dolphin".
 
 ## Layout
 
@@ -664,7 +684,7 @@ Run the daemon in one terminal and send it commands from another:
 
 The real popup opens on the desktop. Space or Esc closes it. The first `keek quit` stops an installed daemon so that the one from `build/` can take the name.
 
-To try the change from Dolphin, install it: `cmake --install build && keek quit`.
+To try the change from Dolphin, see "Trying a build in Dolphin" above.
 
 ## The screenshot page
 

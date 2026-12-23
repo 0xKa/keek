@@ -120,7 +120,7 @@ From source:
 - **Each window keeps its own copy.** A Dolphin window reads the service-menu actions, command line included, when it sets up, and again when the context-menu settings are applied. A window opened before the file was installed has no Preview with Keek action.
 - **A missing file can erase the binding.** When the shortcuts dialog is opened, Dolphin removes saved shortcuts for service-menu actions that no longer exist.
 
-For development this means the `Exec` line should keep pointing at one stable path, `~/.local/bin/keek`. Installing a new build over that path takes effect at once; changing the `Exec` line needs a Dolphin restart.
+This means the `Exec` line should keep pointing at one stable path: `/usr/bin/keek` in the package, or `~/.local/bin/keek` in a source install. Installing a new version over that path takes effect at once; changing the `Exec` line needs a Dolphin restart.
 
 ## Triggering the action without a keyboard
 
